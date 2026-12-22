@@ -1,0 +1,11 @@
+# 测试全局配置。
+#
+# 【为什么限并发】
+# `lit_download_test.dart` 会起真实 loopback HttpServer，跑的是真网络栈。
+# 默认并发 = CPU 核数（这台机器 32 核 → 几十个测试 isolate 同时起临时服务 +
+# 同时跑 flutter_test 的 mock，内存与文件句柄峰值极高），全量跑时测试进程会
+# 被系统直接回收（表面像「卡在某个用例」，实际是整个进程没了）。把并发压到
+# 4 之后全量一次跑完、不再崩，整体耗时也只多十几秒。
+#
+# 单文件跑（flutter test test/xxx.dart）不受此限，仍按各文件内默认。
+concurrency: 4

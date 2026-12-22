@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  启动窗口底色（API 21 以下回退版）。
+
+  实际不可达：minSdk = 24（FlutterExtension.kt:26），任何设备都会优先命中
+  drawable-v21/launch_background.xml。保留此文件只为资源树完整，并防止
+  将来有人把 minSdk 降回去时它退化成 `@android:color/white`
+  ——那正是最初白闪的来源。内容与 drawable-v21 版保持一致。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_bg" />
+    <item android:drawable="@drawable/launch_icon" />
+</layer-list>

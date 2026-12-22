@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  启动窗口（LaunchTheme 的 windowBackground）。
+
+  【为什么要动它】
+  原来这里是 `?android:colorBackground`，浅色模式解析成 #FAFAFA，
+  而 Flutter 首帧画的是 AppColors.bg = #F2F2F7 —— 差 8 个灰阶，
+  用户看到的就是「点开 App 先闪一下白」。深色模式两者恰好都是 #000000，
+  所以只有浅色模式闪。现在两边都钉死到 `@color/launch_bg`
+  （values/colors.xml 与 values-night/colors.xml 各一份），
+  与 lib/core/ios27.dart 的色板逐像素对齐，首帧接上时不可见。
+
+  注意 minSdk = 24，drawable-v21/ 永远压过 drawable/，两处内容保持一致。
+
+  【为什么加图标】
+  壳显示的这一帧到 Flutter 首帧之间，Dart 侧还在跑 SourceRepo.init
+  （实测 243ms，1198 条书源）。这段时间用户看到的不该是一块空底色。
+  图标走 `@drawable/launch_icon` 这一层间接引用，明暗各选一张：
+    · 浅色底 → 深色版主体（原图白色主体在 #F2F2F7 上有 59% 撞色，看不清）
+    · 深色底 → 原版白色主体（黑底上 0% 撞色）
+  为什么不能在这里直接判断明暗：drawable-v21 的优先级高于 drawable-night，
+  夜里命中的仍是本文件。所以「选哪张」下沉到 launch_icon.xml，
+  由资源系统按 Configuration 单独匹配（详见 drawable/launch_icon.xml 的注释）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 底色：必须等于 AppColors.bg -->
+    <item android:drawable="@color/launch_bg" />
+
+    <item android:drawable="@drawable/launch_icon" />
+</layer-list>

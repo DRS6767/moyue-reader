@@ -1,0 +1,110 @@
+import '../data/models.dart';
+import '../data/source_repo.dart';
+import 'search_merge.dart';
+import 'search_sort.dart';
+
+/// 只活一轮搜索。先按时间或热度，再依次按相关性、源权重、首次到达顺序。
+/// 每批只重排有变化的组，旧列表仍供上一帧的网格按原下标访问。
+class SearchResultIndex {
+  SearchResultIndex(String keyword, {DateTime? reference})
+    : _terms = SourceRepo.relevanceTerms(keyword),
+      _reference = reference ?? DateTime.now();
+
+  final List<String> _terms;
+  final DateTime _reference;
+  final _groups = <String, BookGroup>{};
+  final _ranks = <BookGroup, _Rank>{};
+  final _dirty = <BookGroup>{};
+  List<BookGroup> _ordered = const [];
+  SearchSortMode? _mode;
+
+  int get length => _groups.length;
+  bool get isNotEmpty => _groups.isNotEmpty;
+
+  void add(Iterable<Book> books) {
+    mergeSearchBooks(
+      _groups,
+      books.where(
+        (b) => SourceRepo.relevanceWithTerms(_terms, b.name, b.author) > 0,
+      ),
+      weight: SourceRepo.weightOfBook,
+      onChanged: (group, book, replaced) {
+        final rank = _ranks.putIfAbsent(
+          group,
+          () => _Rank(
+            _ranks.length,
+            SourceRepo.relevanceWithTerms(_terms, group.name, group.author),
+          ),
+        );
+        // 更完整的同源版本也可能丢失原来的最高评分或更新时间。
+        if (replaced) {
+          rank.latest = null;
+          rank.hot = null;
+          for (final item in group.items) {
+            rank.include(item, _reference);
+          }
+        } else {
+          rank.include(book, _reference);
+        }
+        rank.weight = SourceRepo.weightOfBook(group.items.first);
+        _dirty.add(group);
+      },
+    );
+  }
+
+  List<BookGroup> sorted(SearchSortMode mode) {
+    if (_mode == mode && _dirty.isEmpty) return _ordered;
+    int compare(BookGroup a, BookGroup b) {
+      final x = _ranks[a]!;
+      final y = _ranks[b]!;
+      final primary = mode == SearchSortMode.hot
+          ? compareSearchKeys(x.hot, y.hot, mode)
+          : compareSearchKeys(x.latest, y.latest, mode);
+      if (primary != 0) return primary;
+      final relevance = y.relevance.compareTo(x.relevance);
+      if (relevance != 0) return relevance;
+      final weight = y.weight.compareTo(x.weight);
+      return weight != 0 ? weight : x.order.compareTo(y.order);
+    }
+
+    if (mode != _mode || _ordered.isEmpty) {
+      _ordered = _groups.values.toList()..sort(compare);
+    } else {
+      final changes = _dirty.toList()..sort(compare);
+      final merged = <BookGroup>[];
+      var i = 0;
+      for (final old in _ordered) {
+        if (_dirty.contains(old)) continue;
+        while (i < changes.length && compare(changes[i], old) < 0) {
+          merged.add(changes[i++]);
+        }
+        merged.add(old);
+      }
+      merged.addAll(changes.skip(i));
+      _ordered = merged;
+    }
+    _mode = mode;
+    _dirty.clear();
+    return _ordered;
+  }
+}
+
+class _Rank {
+  _Rank(this.order, this.relevance);
+  final int order;
+  final int relevance;
+  int weight = 0;
+  int? latest;
+  double? hot;
+
+  void include(Book book, DateTime reference) {
+    final updated = parseSearchTimeMillis(
+      book.updateTime,
+      reference: reference,
+    );
+    if (updated != null && (latest == null || updated > latest!))
+      latest = updated;
+    final score = searchHotScore(rating: book.rating, heat: book.heat);
+    if (score != null && (hot == null || score > hot!)) hot = score;
+  }
+}

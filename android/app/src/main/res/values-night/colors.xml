@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  深色模式的启动窗口底色。与 values/colors.xml 同名覆盖，
+  取值 = Ios27Colors.dark['bg']（lib/core/ios27.dart:45）。
+
+  注意这里不是「配色偏好」，是硬对齐：只要与 AppColors.bg 不同，
+  首帧就会闪一下。改色板时两边必须一起改。
+-->
+<resources>
+    <color name="launch_bg">#FF000000</color>
+</resources>

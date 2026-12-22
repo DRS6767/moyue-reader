@@ -1,0 +1,133 @@
+# ============================================================
+# 耄耋阅读（moyue_reader / com.writer.assistant）
+# 仓库专用 .gitignore —— 只收「源码 + 资源 + 文档」；
+# 构建产物 / 工具链缓存 / 模拟器 / 调试截图 / APK / 密钥 一律不入库。
+# ============================================================
+
+# ---------- 密钥与签名（绝不入库；泄露即无法挽回） ----------
+/android/key.properties
+# 早期备份 key.properties.maodie.bak 里同样是明文口令，必须排除
+/android/key.properties*.bak*
+/android/key.properties*
+*.jks
+*.keystore
+/android/maodie-release.jks
+
+# ---------- 构建产物 ----------
+/build/
+/dist/
+/verify/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/captures/
+/android/.cxx/
+/android/app/debug
+/android/app/profile
+/android/app/release
+# Flutter/Android 生成的本地配置（含 sdk.dir 绝对路径）
+/android/local.properties
+/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+
+# ---------- 所有构建出来的安装包（根目录历史产物 + dist 里的） ----------
+*.apk
+*.aab
+*.ap_
+*.ipa
+
+# ---------- Flutter / Dart ----------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+/coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+.metadata
+
+# ---------- 本机工具链 / 缓存 / 模拟器（单这些目录就十几 GB） ----------
+/.gradle-home/
+/.pub-cache/
+/.avd-home/
+/.avd-run/
+/.edge-cwm-profile/
+/.demo/
+/.recover/
+/.health/
+/.probe/
+/.shots/
+/.screenshots/
+/.design-backup/
+/.tmp/
+/.tmp_src/
+/.tmp_tools/
+/.tools/
+/.idea/
+
+# ---------- 调试截图 / 日志 / 临时探针（根目录散落的一堆） ----------
+/*.png
+/*.jpg
+/*.jpeg
+/*.log
+/*.html
+/*.txt
+/*.iml
+/.font-*.txt
+
+# ---------- 杂项 ----------
+*.class
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+*.iml
+*.ipr
+*.iws
+.widget_preview/
+
+# ---------- handoff 里的历史「源码快照 zip」（27MB，与 git 自身历史重复） ----------
+/handoff/*.zip
+
+# ---------- tool/ 下的探针数据产物（保留 .py/.dart 工具，排除跑出来的数据/截图/dump） ----------
+/tool/*.log
+/tool/*.html
+/tool/*_probe.json
+/tool/health_report*.json
+/tool/core_report.json
+/tool/cwm_paid_real.png
+
+# ---------- Android 侧补充 ----------
+/android/gradle/wrapper/gradle-wrapper.jar
+/android/GeneratedPluginRegistrant.java
+
+# ---------- 开源仓库清理：本地工作区 / 探针 / 备份 ----------
+/.workbuddy/
+/.tmp*
+/_probe_*
+/nul
+/we
+*.bak*
+/android/.kotlin/
+/tool/node_modules/
+/tool/_*
+/tool/fixdump/
+/tool/*.json
+/tool/*.jsonl
+/tool/hanmap_rs/golden/
+/tool/hanmap_rs/zip_check/
+/tool/hanmap_rs/*.json
+/tool/hanmap_rs/*.jsonl
+/tool/hanmap_rs/*.mjs
+/tool/hanmap_rs/*.cjs
+/tool/hanmap_rs/*.py
+/tool/hanmap_rs/gen_*.dart

@@ -1,0 +1,243 @@
+/// 批 95：看漫 / 漫画号详情与标准电子书检索/简介原生查询、first/meta 缓存，
+/// 以及 mangapill / mangakatana / 漫画号搜索空属性回退回归。
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:moyue_reader/lit/lit_repo.dart';
+import 'package:moyue_reader/lit/standard_ebooks_source.dart';
+import 'package:moyue_reader/manga/manga_models.dart';
+import 'package:moyue_reader/manga/sources/kanman_comic_source.dart';
+import 'package:moyue_reader/manga/sources/mangakatana_comic_source.dart';
+import 'package:moyue_reader/manga/sources/mangapill_comic_source.dart';
+import 'package:moyue_reader/manga/sources/manhuahao_comic_source.dart';
+
+void main() {
+  test('看漫详情：空 data-src 回退 src，meta/简介/章节去重正常', () {
+    const html = '''
+    <html><head>
+    <meta property="og:novel:book_name" content="凤逆天下">
+    <meta property="og:novel:author" content="飒飒动漫">
+    <meta property="og:novel:status" content="连载">
+    <meta property="og:novel:category" content="冒险,神魔">
+    </head><body>
+      <div class="frontcover-container">
+        <img class="frontcover" src="//image.yqmh.com/cover.jpg" data-src="">
+      </div>
+      <div class="introduce"><div class="desc-box"><div class="content"> 简介正文 </div></div></div>
+      <a href="/17745/1004.html"> 第1话 标题 </a>
+      <a href="/17745/2007.html">第2话</a>
+      <a href="/17745/2007.html">重复</a>
+      <a href="/17746/2007.html">别的作品</a>
+    </body></html>''';
+    const brief = MangaBrief(
+      id: '17745',
+      title: '旧标题',
+      cover: '',
+      sourceId: 'kanman',
+      url: 'https://www.kanman.com/17745/',
+    );
+    final d = parseKanmanDetailHtml(html, brief);
+    expect(d.title, '凤逆天下');
+    expect(d.author, '飒飒动漫');
+    expect(d.status, '连载');
+    expect(d.categories, '冒险,神魔');
+    expect(d.intro, '简介正文');
+    expect(d.cover, 'https://image.yqmh.com/cover.jpg');
+    expect(d.chapters.map((e) => e.name).toList(), ['第1话 标题', '第2话']);
+    expect(d.lastChapter, '第2话');
+  });
+
+  test('看漫详情：首页 meta 缺失时回退 h1', () {
+    const html = '<html><body><h1> 只用 h1 的标题 </h1></body></html>';
+    const brief = MangaBrief(
+      id: '1',
+      title: '',
+      cover: '',
+      sourceId: 'kanman',
+      url: 'https://www.kanman.com/1/',
+    );
+    final d = parseKanmanDetailHtml(html, brief);
+    expect(d.title, '只用 h1 的标题');
+  });
+
+  test('漫画号详情：空 src 回退 data-src，dt/dd 作者状态、章节排序空名兜底', () {
+    const html = '''
+    <html><body>
+      <h1> 漫画号作品 </h1>
+      <div class="detail-cover"><img src="" data-src="https://img.mh/cover.webp"></div>
+      <dl><dt>作者</dt><dd> 作者乙 </dd><dt>状态</dt><dd>连载</dd></dl>
+      <div class="comic-content"> 简介第一行 </div>
+      <div class="chapter-grid">
+        <a href="/slug/2.html">第2话</a>
+        <a href="/slug/1.html">   </a>
+        <a href="/slug/3.html">第3话</a>
+      </div>
+    </body></html>''';
+    const brief = MangaBrief(
+      id: 'slug',
+      title: '旧标题',
+      cover: 'https://img.mh/old.jpg',
+      sourceId: 'manhuahao',
+      url: 'https://www.manhuahao.com/slug',
+    );
+    final d = parseManhuahaoDetailHtml(html, brief);
+    expect(d.title, '漫画号作品');
+    expect(d.cover, 'https://img.mh/cover.webp');
+    expect(d.author, '作者乙');
+    expect(d.status, '连载');
+    expect(d.intro, '简介第一行');
+    expect(d.chapters.map((e) => e.name).toList(), ['第1话', '第2话', '第3话']);
+    expect(
+      d.chapters.map((e) => e.url).toList(),
+      [
+        'https://www.manhuahao.com/slug/1.html',
+        'https://www.manhuahao.com/slug/2.html',
+        'https://www.manhuahao.com/slug/3.html',
+      ],
+    );
+  });
+
+  test('漫画号搜索：空 h3 回退锚点 title，空 src 回退 data-src', () {
+    const html = '''
+    <article class="comic-card">
+      <a class="comic-cover" href="/haizeiwang-3gn5G" title="回退标题">
+        <img src="" data-src="https://img.manhuahao.com/cover/h.webp">
+      </a>
+      <h3>   </h3>
+    </article>''';
+    final out = parseManhuahaoSearchHtml(html);
+    expect(out, hasLength(1));
+    expect(out.first.title, '回退标题');
+    expect(out.first.cover, 'https://img.manhuahao.com/cover/h.webp');
+    expect(out.first.id, 'haizeiwang-3gn5G');
+  });
+
+  test('标准电子书检索：无 schema:name 回退外层文本，空 schema:name 仍跳过，重复去重', () {
+    const html = '''
+    <a property="schema:url" href="/ebooks/jane-austen/pride"><span property="schema:name"> Pride
+       and Prejudice </span></a>
+    <a property="schema:url" href="/ebooks/jane-austen/pride"><img src="/cover.jpg"></a>
+    <a property="schema:url" href="/ebooks/mary/shelley"><span property="schema:name"> </span>应跳过</a>
+    <a property="schema:url" href="/ebooks/mary/shelley">Frankenstein</a>''';
+    final out = StandardEbooksSource.parseSearch(html);
+    expect(out, hasLength(2));
+    expect(out[0].id, 'jane-austen/pride');
+    expect(out[0].title, 'Pride and Prejudice');
+    expect(out[0].author, 'jane-austen');
+    expect(out[1].id, 'mary/shelley');
+    expect(out[1].title, 'Frankenstein');
+    expect(out[1].directUrl, contains('mary_shelley.epub?source=download'));
+  });
+
+  test('标准电子书简介：过滤募捐话术并压空白', () {
+    const html = '''
+    <div id="description">
+      <p>Please consider a donation to support our efforts.</p>
+      <p>  Real
+      summary  </p>
+      <p> </p>
+      <p>Second &amp; last.</p>
+    </div>''';
+    expect(
+      LitRepo.parseSeDescription(html),
+      'Real summary\n\nSecond & last.',
+    );
+    expect(LitRepo.parseSeDescription('<div>none</div>'), '');
+  });
+
+  test('MangaPill 空属性回退：标题、封面与章节图', () {
+    const search = '''
+    <a href="/manga/123/slug"><img data-src="" src="https://img/m.jpg"></a>
+    <a href="/manga/123/slug">Title</a>''';
+    final hits = MangapillComicSource.parseSearch(search);
+    expect(hits, hasLength(1));
+    expect(hits.first.title, 'Title');
+    expect(hits.first.cover, 'https://img/m.jpg');
+
+    const detail = '''
+    <a href="/chapters/123/ch-2" title="">Chapter 2</a>
+    <a href="/chapters/123/ch-1" title="Chapter 1">fallback</a>''';
+    const brief = MangaBrief(
+      id: '123',
+      title: 'T',
+      cover: '',
+      sourceId: 'mangapill',
+      url: 'https://mangapill.com/manga/123/slug',
+    );
+    final d = MangapillComicSource.parseDetail(detail, brief);
+    expect(d.chapters.map((e) => e.name).toList(), ['第 2 话', '第 1 话']);
+
+    const pages = '''
+    <img class="js-page" data-src="" src="https://img/1.jpg" width="800" height="1200">
+    <img data-src="https://img/2.jpg" src="">''';
+    final ps = MangapillComicSource.parsePages(pages);
+    expect(ps.map((e) => e.url).toList(), [
+      'https://img/1.jpg',
+      'https://img/2.jpg',
+    ]);
+  });
+
+  test('MangaKatana 搜索：空 src 回退 data-src', () {
+    const html = '''
+    <div id="book_list"><div class="item">
+      <a href="/manga/slug.123"><img src="" data-src="https://img/k.jpg"></a>
+      <h3 class="title">Katana Title</h3>
+    </div></div>''';
+    final out = MangakatanaComicSource.parseSearch(html);
+    expect(out, hasLength(1));
+    expect(out.first.cover, 'https://img/k.jpg');
+    expect(out.first.title, 'Katana Title');
+  });
+
+  test('原生查询接线与 Rust first/meta 缓存静态断言', () {
+    String bodyOf(String path, String start, String end) {
+      final s = File(path).readAsStringSync();
+      final i = s.indexOf(start);
+      expect(i, isNonNegative, reason: '找不到 $start @ $path');
+      final j = s.indexOf(end, i + start.length);
+      expect(j, isNonNegative, reason: '找不到 $end @ $path');
+      return s.substring(i, j);
+    }
+
+    final kanman = bodyOf(
+      'lib/manga/sources/kanman_comic_source.dart',
+      'MangaDetail parseKanmanDetailHtml(',
+      'List<MangaPage> parseKanmanChapterJson(',
+    );
+    expect(kanman, contains('GoHtmlNative.query(body, const ['));
+    expect(kanman, contains("GoQuery.meta('og:novel:book_name')"));
+    expect(kanman, contains("GoQuery.firstAttr('.frontcover-container img.frontcover', 'data-src')"));
+    expect(kanman, contains('html_parser.parse(body)'));
+
+    final mh = bodyOf(
+      'lib/manga/sources/manhuahao_comic_source.dart',
+      'MangaDetail parseManhuahaoDetailHtml(',
+      'class ManhuahaoComicSource',
+    );
+    expect(mh, contains('GoHtmlNative.query(body, const ['));
+    expect(mh, contains("GoQuery.firstNextSiblingText('dl dt', '作者', 'dd')"));
+    expect(mh, contains("GoQuery.allAttr('div.chapter-grid a[href]', 'href')"));
+    expect(mh, contains('html_parser.parse(body)'));
+
+    final se = File('lib/lit/standard_ebooks_source.dart').readAsStringSync();
+    expect(se, contains('GoHtmlNative.query(source, const ['));
+    expect(se, contains('GoQuery.allFirstText(sel, \'[property="schema:name"]\')'));
+    expect(se, contains('GoQuery.allFirstAttr(sel, \'[property="schema:name"]\', \'property\')'));
+    expect(se, contains('html.parse(source)'));
+
+    final repo = File('lib/lit/lit_repo.dart').readAsStringSync();
+    expect(repo, contains("GoQuery.allText('#description p')"));
+    expect(repo, contains('html.parse(source)'));
+
+    final rule = File('tool/hanmap_rs/src/rule.rs').readAsStringSync();
+    expect(rule, contains('fn first_by_priority_cached<'));
+    expect(rule, contains("go_query_meta<'s>("));
+    expect(rule, contains('select_cached(doc, cache, sel)'));
+    final cachedFirst = RegExp(
+      r'first_by_priority_cached\(&doc, &mut sel_cache, spec\.selector\)',
+    ).allMatches(rule).length;
+    expect(cachedFirst, greaterThanOrEqualTo(4));
+  });
+}

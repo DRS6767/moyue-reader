@@ -1,0 +1,7811 @@
+{
+ "generatedAt": "2026-12-09T11:51:56.977926",
+ "note": "tool/_probe_all_sources.dart 全池实网探活：0=2xx+>3KB+规则齐全，1=2xx但瘦/规则不全，2=跳转，3=4xx，4=连不上。只用于搜索排池与书源页排序，不拒绝任何源。",
+ "total": 1242,
+ "byRank": {
+  "0": 683,
+  "1": 67,
+  "2": 0,
+  "3": 64,
+  "4": 428
+ },
+ "items": {
+  "http://www.rulianshi.org/#pb1101": {
+   "r": 4,
+   "ms": 164,
+   "b": 109,
+   "st": 502
+  },
+  "https://www.shibashuwu.net/": {
+   "r": 4,
+   "ms": 221,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.shibashuwu.net:443"
+  },
+  "https://s.sfacg.com": {
+   "r": 0,
+   "ms": 358,
+   "b": 5787,
+   "st": 200
+  },
+  "https://www.linovel.net": {
+   "r": 0,
+   "ms": 374,
+   "b": 13141,
+   "st": 200
+  },
+  "https://b.faloo.com": {
+   "r": 0,
+   "ms": 395,
+   "b": 225425,
+   "st": 200
+  },
+  "http://m.isiluke.net/": {
+   "r": 4,
+   "ms": 17,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.qidian.com": {
+   "r": 0,
+   "ms": 420,
+   "b": 86554,
+   "st": 200
+  },
+  "https://search.17k.com": {
+   "r": 3,
+   "ms": 421,
+   "b": 13,
+   "st": 404
+  },
+  "https://book.qq.com": {
+   "r": 0,
+   "ms": 507,
+   "b": 212354,
+   "st": 200
+  },
+  "https://www.qidian.com": {
+   "r": 1,
+   "ms": 92,
+   "b": 209,
+   "st": 202
+  },
+  "https://m.ltxswu.net": {
+   "r": 4,
+   "ms": 517,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.69shuba.com": {
+   "r": 3,
+   "ms": 529,
+   "b": 14,
+   "st": 403
+  },
+  "http://www.aiyinbei.com/": {
+   "r": 0,
+   "ms": 317,
+   "b": 110654,
+   "st": 200
+  },
+  "http://www.ujxsw.org": {
+   "r": 0,
+   "ms": 554,
+   "b": 45878,
+   "st": 200
+  },
+  "https://www.52dzxy.com": {
+   "r": 0,
+   "ms": 558,
+   "b": 33526,
+   "st": 200
+  },
+  "http://www.mcxs.la": {
+   "r": 0,
+   "ms": 587,
+   "b": 50622,
+   "st": 200
+  },
+  "https://www.lnovel.org": {
+   "r": 3,
+   "ms": 566,
+   "b": 5115,
+   "st": 403
+  },
+  "http://www.yeudusk.com": {
+   "r": 0,
+   "ms": 576,
+   "b": 49423,
+   "st": 200
+  },
+  "https://www.biquge7.xyz": {
+   "r": 0,
+   "ms": 571,
+   "b": 40863,
+   "st": 200
+  },
+  "http://www.wtzw.com": {
+   "r": 0,
+   "ms": 600,
+   "b": 68570,
+   "st": 200
+  },
+  "https://www.ruochu.com": {
+   "r": 0,
+   "ms": 613,
+   "b": 46060,
+   "st": 200
+  },
+  "https://www.8novel.com": {
+   "r": 3,
+   "ms": 640,
+   "b": 4912,
+   "st": 403
+  },
+  "http://m.bbiquge8.net": {
+   "r": 0,
+   "ms": 517,
+   "b": 26281,
+   "st": 200
+  },
+  "http://m.suixkan.com": {
+   "r": 0,
+   "ms": 130,
+   "b": 75220,
+   "st": 200
+  },
+  "http://appi.kuwo.cn": {
+   "r": 1,
+   "ms": 249,
+   "b": 0,
+   "st": 200
+  },
+  "https://www.23qb.com": {
+   "r": 3,
+   "ms": 781,
+   "b": 6024,
+   "st": 403
+  },
+  "http://www.xuankuge.com/": {
+   "r": 0,
+   "ms": 796,
+   "b": 29088,
+   "st": 200
+  },
+  "http://www.yetianlian.info": {
+   "r": 0,
+   "ms": 815,
+   "b": 30119,
+   "st": 200
+  },
+  "https://m.ttshu12.com/": {
+   "r": 0,
+   "ms": 488,
+   "b": 20999,
+   "st": 200
+  },
+  "http://www.biquw.info/": {
+   "r": 0,
+   "ms": 886,
+   "b": 32227,
+   "st": 200
+  },
+  "http://www.mxjtedu.com": {
+   "r": 0,
+   "ms": 912,
+   "b": 63135,
+   "st": 200
+  },
+  "http://www.biqusk.com/": {
+   "r": 0,
+   "ms": 912,
+   "b": 35073,
+   "st": 200
+  },
+  "http://www.xtangsanshu.com": {
+   "r": 0,
+   "ms": 935,
+   "b": 32943,
+   "st": 200
+  },
+  "http://www.xuanhuange.net": {
+   "r": 0,
+   "ms": 944,
+   "b": 29088,
+   "st": 200
+  },
+  "https://www.po5.net/": {
+   "r": 0,
+   "ms": 951,
+   "b": 26799,
+   "st": 200
+  },
+  "http://www.pfwx.com": {
+   "r": 0,
+   "ms": 969,
+   "b": 18241,
+   "st": 200
+  },
+  "https://www.ciweimao.com": {
+   "r": 0,
+   "ms": 986,
+   "b": 35755,
+   "st": 200
+  },
+  "http://www.xuanyge.net/": {
+   "r": 0,
+   "ms": 627,
+   "b": 29088,
+   "st": 200
+  },
+  "http://www.92xs.info": {
+   "r": 0,
+   "ms": 416,
+   "b": 53121,
+   "st": 200
+  },
+  "http://www.xqiushu.com": {
+   "r": 0,
+   "ms": 991,
+   "b": 29016,
+   "st": 200
+  },
+  "https://m.ciyuanji.com": {
+   "r": 0,
+   "ms": 997,
+   "b": 116951,
+   "st": 200
+  },
+  "http://www.xs5200.com/": {
+   "r": 0,
+   "ms": 1001,
+   "b": 37504,
+   "st": 200
+  },
+  "http://www.booksky.cc": {
+   "r": 0,
+   "ms": 1007,
+   "b": 43478,
+   "st": 200
+  },
+  "https://www.biquge5.com": {
+   "r": 0,
+   "ms": 1022,
+   "b": 42515,
+   "st": 200
+  },
+  "https://www.81zw2.com": {
+   "r": 3,
+   "ms": 425,
+   "b": 5191,
+   "st": 403
+  },
+  "https://www.50zw.so": {
+   "r": 4,
+   "ms": 412,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://wap.wangshuge.info": {
+   "r": 0,
+   "ms": 1032,
+   "b": 21671,
+   "st": 200
+  },
+  "https://www.ciyuanji.com": {
+   "r": 3,
+   "ms": 1044,
+   "b": 169,
+   "st": 403
+  },
+  "https://www.fsshu.com": {
+   "r": 0,
+   "ms": 1063,
+   "b": 43399,
+   "st": 200
+  },
+  "http://www.biquw.com/": {
+   "r": 0,
+   "ms": 1063,
+   "b": 32227,
+   "st": 200
+  },
+  "http://m.xiaxs.la": {
+   "r": 0,
+   "ms": 658,
+   "b": 28207,
+   "st": 200
+  },
+  "https://m.laikan9.com": {
+   "r": 0,
+   "ms": 532,
+   "b": 53831,
+   "st": 200
+  },
+  "https://www.alphapolis.co.jp": {
+   "r": 1,
+   "ms": 1131,
+   "b": 2021,
+   "st": 202
+  },
+  "https://www.buguxs.com": {
+   "r": 0,
+   "ms": 1140,
+   "b": 52485,
+   "st": 200
+  },
+  "https://hetushu.com": {
+   "r": 3,
+   "ms": 586,
+   "b": 5162,
+   "st": 403
+  },
+  "https://m.po18wx.com": {
+   "r": 0,
+   "ms": 1145,
+   "b": 25267,
+   "st": 200
+  },
+  "https://www.suduguu.com": {
+   "r": 0,
+   "ms": 1153,
+   "b": 13412,
+   "st": 200
+  },
+  "http://www.txtshuku.org": {
+   "r": 0,
+   "ms": 1166,
+   "b": 36706,
+   "st": 200
+  },
+  "https://cn.bzmanga.com": {
+   "r": 0,
+   "ms": 1189,
+   "b": 205421,
+   "st": 200
+  },
+  "https://www.kuaishu5.com": {
+   "r": 0,
+   "ms": 693,
+   "b": 5544,
+   "st": 200
+  },
+  "http://www.35ge.info": {
+   "r": 0,
+   "ms": 470,
+   "b": 66149,
+   "st": 200
+  },
+  "http://www.123yqw.com": {
+   "r": 0,
+   "ms": 1240,
+   "b": 49068,
+   "st": 200
+  },
+  "https://www.xbiquge345.com": {
+   "r": 0,
+   "ms": 1247,
+   "b": 25858,
+   "st": 200
+  },
+  "http://www.bequ6.info": {
+   "r": 0,
+   "ms": 438,
+   "b": 32449,
+   "st": 200
+  },
+  "http://www.aixiashu.la": {
+   "r": 0,
+   "ms": 486,
+   "b": 35193,
+   "st": 200
+  },
+  "https://www.ixdzs8.com": {
+   "r": 3,
+   "ms": 1315,
+   "b": 576,
+   "st": 403
+  },
+  "http://www.biqugere.net": {
+   "r": 0,
+   "ms": 419,
+   "b": 30434,
+   "st": 200
+  },
+  "http://www.aidusk.info": {
+   "r": 0,
+   "ms": 585,
+   "b": 29016,
+   "st": 200
+  },
+  "https://www.readnovel.com": {
+   "r": 0,
+   "ms": 307,
+   "b": 162777,
+   "st": 200
+  },
+  "http://23.225.143.232": {
+   "r": 0,
+   "ms": 750,
+   "b": 61201,
+   "st": 200
+  },
+  "http://m.elkoparts.info": {
+   "r": 0,
+   "ms": 450,
+   "b": 63820,
+   "st": 200
+  },
+  "http://www.idingdiange.com": {
+   "r": 0,
+   "ms": 477,
+   "b": 51155,
+   "st": 200
+  },
+  "http://23.224.242.55": {
+   "r": 0,
+   "ms": 814,
+   "b": 61841,
+   "st": 200
+  },
+  "https://www.16kbook.net": {
+   "r": 0,
+   "ms": 892,
+   "b": 42725,
+   "st": 200
+  },
+  "http://www.tycqzw.info": {
+   "r": 0,
+   "ms": 400,
+   "b": 34382,
+   "st": 200
+  },
+  "https://m.aitbooks.com": {
+   "r": 0,
+   "ms": 987,
+   "b": 6149,
+   "st": 200
+  },
+  "https://m.po18.xyz": {
+   "r": 0,
+   "ms": 1554,
+   "b": 25934,
+   "st": 200
+  },
+  "http://www.shuqusk.net": {
+   "r": 0,
+   "ms": 488,
+   "b": 48753,
+   "st": 200
+  },
+  "https://wenxue.iqiyi.com": {
+   "r": 0,
+   "ms": 1574,
+   "b": 91136,
+   "st": 200
+  },
+  "https://www.yeshuyuan.com/": {
+   "r": 0,
+   "ms": 1578,
+   "b": 24133,
+   "st": 200
+  },
+  "https://m.douyinxs.com": {
+   "r": 0,
+   "ms": 1588,
+   "b": 10978,
+   "st": 200
+  },
+  "[图片]http://www.sfacg.com": {
+   "r": 4,
+   "ms": 0,
+   "b": 0,
+   "st": -1,
+   "n": "地址无效"
+  },
+  "http://www.txtshuku.info": {
+   "r": 0,
+   "ms": 454,
+   "b": 36706,
+   "st": 200
+  },
+  "https://www.wanwx.com": {
+   "r": 0,
+   "ms": 380,
+   "b": 75009,
+   "st": 200
+  },
+  "http://www.ibiquge.info": {
+   "r": 0,
+   "ms": 632,
+   "b": 48299,
+   "st": 200
+  },
+  "http://www.weilaitianwang.cc": {
+   "r": 0,
+   "ms": 414,
+   "b": 51054,
+   "st": 200
+  },
+  "http://s.sfacg.com": {
+   "r": 0,
+   "ms": 68,
+   "b": 5787,
+   "st": 200
+  },
+  "https://ubook.reader.qq.com/?g_f=4000001": {
+   "r": 0,
+   "ms": 552,
+   "b": 210160,
+   "st": 200
+  },
+  "https://www.deqixs.com": {
+   "r": 0,
+   "ms": 1208,
+   "b": 7342,
+   "st": 200
+  },
+  "http://m.timeread.com": {
+   "r": 4,
+   "ms": 107,
+   "b": 326,
+   "st": 503
+  },
+  "http://www.tycqzw.com": {
+   "r": 0,
+   "ms": 599,
+   "b": 34382,
+   "st": 200
+  },
+  "http://book.sfacg.com": {
+   "r": 0,
+   "ms": 250,
+   "b": 226557,
+   "st": 200
+  },
+  "https://mm.xyuzhaiwu.xyz": {
+   "r": 0,
+   "ms": 1846,
+   "b": 25902,
+   "st": 200
+  },
+  "http://wap.ddsk.la": {
+   "r": 0,
+   "ms": 622,
+   "b": 14739,
+   "st": 200
+  },
+  "https://biquge7.xyz": {
+   "r": 0,
+   "ms": 926,
+   "b": 41117,
+   "st": 200
+  },
+  "http://www.weilaitianwang.org": {
+   "r": 0,
+   "ms": 611,
+   "b": 51054,
+   "st": 200
+  },
+  "http://tongren.faloo.com": {
+   "r": 0,
+   "ms": 177,
+   "b": 67475,
+   "st": 200
+  },
+  "https://www.biqvge99.cc": {
+   "r": 0,
+   "ms": 949,
+   "b": 38782,
+   "st": 200
+  },
+  "http://www.wujiwx.info": {
+   "r": 0,
+   "ms": 610,
+   "b": 46788,
+   "st": 200
+  },
+  "http://www.xbiqukun.com": {
+   "r": 0,
+   "ms": 454,
+   "b": 30825,
+   "st": 200
+  },
+  "https://bqg139.com": {
+   "r": 0,
+   "ms": 948,
+   "b": 48560,
+   "st": 200
+  },
+  "http://weilaitianwang.net": {
+   "r": 0,
+   "ms": 680,
+   "b": 51054,
+   "st": 200
+  },
+  "https://book.sfacg.com": {
+   "r": 0,
+   "ms": 362,
+   "b": 12317,
+   "st": 200
+  },
+  "http://wujixsw.cc": {
+   "r": 0,
+   "ms": 598,
+   "b": 46788,
+   "st": 200
+  },
+  "https://m.hongxiu.com": {
+   "r": 0,
+   "ms": 216,
+   "b": 109521,
+   "st": 200
+  },
+  "http://www.vipsk.org": {
+   "r": 0,
+   "ms": 781,
+   "b": 31112,
+   "st": 200
+  },
+  "https://www.sudugu.co": {
+   "r": 0,
+   "ms": 1484,
+   "b": 17860,
+   "st": 200
+  },
+  "http://wujixsw.la": {
+   "r": 0,
+   "ms": 632,
+   "b": 46788,
+   "st": 200
+  },
+  "http://www.tshu8.com": {
+   "r": 0,
+   "ms": 871,
+   "b": 42194,
+   "st": 200
+  },
+  "https://m.zongheng.com": {
+   "r": 4,
+   "ms": 205,
+   "b": 148,
+   "st": 500
+  },
+  "https://www.shoujix.com": {
+   "r": 0,
+   "ms": 1517,
+   "b": 32289,
+   "st": 200
+  },
+  "http://www.156zw.com": {
+   "r": 0,
+   "ms": 2060,
+   "b": 51094,
+   "st": 200
+  },
+  "http://www.weilaitianwang.com": {
+   "r": 0,
+   "ms": 820,
+   "b": 51054,
+   "st": 200
+  },
+  "http://www.xuankuge.com": {
+   "r": 0,
+   "ms": 581,
+   "b": 29088,
+   "st": 200
+  },
+  "https://www.ypppt.com": {
+   "r": 0,
+   "ms": 207,
+   "b": 21841,
+   "st": 200
+  },
+  "http://wxkushu.info": {
+   "r": 0,
+   "ms": 661,
+   "b": 67659,
+   "st": 200
+  },
+  "http://m.9191net.com": {
+   "r": 0,
+   "ms": 409,
+   "b": 24552,
+   "st": 200
+  },
+  "https://m.zhulang.com": {
+   "r": 0,
+   "ms": 293,
+   "b": 17849,
+   "st": 200
+  },
+  "https://www.blxs.la": {
+   "r": 0,
+   "ms": 1189,
+   "b": 33920,
+   "st": 200
+  },
+  "https://www.hongxiu.com": {
+   "r": 0,
+   "ms": 332,
+   "b": 163200,
+   "st": 200
+  },
+  "http://novel.tingroom.com": {
+   "r": 0,
+   "ms": 281,
+   "b": 54021,
+   "st": 200
+  },
+  "https://search.douban.com": {
+   "r": 3,
+   "ms": 262,
+   "b": 7885,
+   "st": 403
+  },
+  "http://shuquzw.la": {
+   "r": 0,
+   "ms": 1085,
+   "b": 48753,
+   "st": 200
+  },
+  "http://novel.tingroom.com/wap/index.php": {
+   "r": 0,
+   "ms": 565,
+   "b": 25021,
+   "st": 200
+  },
+  "http://m.zhangyue.com": {
+   "r": 1,
+   "ms": 315,
+   "b": 1697,
+   "st": 200
+  },
+  "http://zzs5.net": {
+   "r": 0,
+   "ms": 701,
+   "b": 65831,
+   "st": 200
+  },
+  "http://www.ciweimao.com": {
+   "r": 0,
+   "ms": 415,
+   "b": 35755,
+   "st": 200
+  },
+  "https://www.wtzw.com": {
+   "r": 0,
+   "ms": 392,
+   "b": 68570,
+   "st": 200
+  },
+  "https://www.4yt.net": {
+   "r": 0,
+   "ms": 359,
+   "b": 50121,
+   "st": 200
+  },
+  "http://m.kujiang.com": {
+   "r": 0,
+   "ms": 716,
+   "b": 31607,
+   "st": 200
+  },
+  "http://novel.tingroom.com/wap": {
+   "r": 0,
+   "ms": 693,
+   "b": 25021,
+   "st": 200
+  },
+  "https://www.biqu5200.com": {
+   "r": 0,
+   "ms": 1491,
+   "b": 42316,
+   "st": 200
+  },
+  "https://www.xxsy.net": {
+   "r": 0,
+   "ms": 396,
+   "b": 219294,
+   "st": 200
+  },
+  "https://www.douban.com": {
+   "r": 0,
+   "ms": 420,
+   "b": 5304,
+   "st": 200
+  },
+  "https://sesebooks.com": {
+   "r": 0,
+   "ms": 401,
+   "b": 45918,
+   "st": 200
+  },
+  "http://m.zhanvxs.cc": {
+   "r": 0,
+   "ms": 185,
+   "b": 27534,
+   "st": 200
+  },
+  "http://m.gulongbbs.com/wuxia": {
+   "r": 0,
+   "ms": 538,
+   "b": 20940,
+   "st": 200
+  },
+  "https://m.u9mm.com": {
+   "r": 0,
+   "ms": 1457,
+   "b": 25806,
+   "st": 200
+  },
+  "http://www.huoyzw.com": {
+   "r": 0,
+   "ms": 1523,
+   "b": 66149,
+   "st": 200
+  },
+  "http://www.xsabc.com": {
+   "r": 0,
+   "ms": 610,
+   "b": 42662,
+   "st": 200
+  },
+  "https://m.canglangwx.com": {
+   "r": 0,
+   "ms": 458,
+   "b": 46610,
+   "st": 200
+  },
+  "https://wujixsw.info": {
+   "r": 0,
+   "ms": 1214,
+   "b": 46788,
+   "st": 200
+  },
+  "http://www.yetianlian.net": {
+   "r": 0,
+   "ms": 1046,
+   "b": 30119,
+   "st": 200
+  },
+  "https://dawenxue.xyz": {
+   "r": 0,
+   "ms": 1610,
+   "b": 15536,
+   "st": 200
+  },
+  "https://m.xxsy.net": {
+   "r": 0,
+   "ms": 464,
+   "b": 216631,
+   "st": 200
+  },
+  "https://m.ibbxs.com": {
+   "r": 0,
+   "ms": 1597,
+   "b": 25723,
+   "st": 200
+  },
+  "https://www.seyoumanhua.top": {
+   "r": 0,
+   "ms": 628,
+   "b": 28589,
+   "st": 200
+  },
+  "https://biquge345.com": {
+   "r": 0,
+   "ms": 1737,
+   "b": 25855,
+   "st": 200
+  },
+  "http://m.111bz.cc": {
+   "r": 0,
+   "ms": 655,
+   "b": 13824,
+   "st": 200
+  },
+  "http://m.dybz123.com": {
+   "r": 0,
+   "ms": 720,
+   "b": 12890,
+   "st": 200
+  },
+  "https://m.longtengxiaoshuo.org": {
+   "r": 0,
+   "ms": 609,
+   "b": 27118,
+   "st": 200
+  },
+  "https://www.conglianhao.com": {
+   "r": 0,
+   "ms": 1703,
+   "b": 38458,
+   "st": 200
+  },
+  "http://www.7kbook.com": {
+   "r": 0,
+   "ms": 636,
+   "b": 42750,
+   "st": 200
+  },
+  "http://liudatxt.com": {
+   "r": 0,
+   "ms": 1685,
+   "b": 36706,
+   "st": 200
+  },
+  "http://www.xiyangwx.com": {
+   "r": 0,
+   "ms": 443,
+   "b": 48009,
+   "st": 200
+  },
+  "https://m.xyuzhaiwu3.com": {
+   "r": 0,
+   "ms": 1713,
+   "b": 25950,
+   "st": 200
+  },
+  "https://www.7shuwu.org": {
+   "r": 0,
+   "ms": 371,
+   "b": 25129,
+   "st": 200
+  },
+  "https://www.111bz.cc": {
+   "r": 0,
+   "ms": 711,
+   "b": 31159,
+   "st": 200
+  },
+  "https://m.xyuzhaiwu5.com": {
+   "r": 0,
+   "ms": 1722,
+   "b": 26013,
+   "st": 200
+  },
+  "https://m.shufahouse.com": {
+   "r": 0,
+   "ms": 653,
+   "b": 10855,
+   "st": 200
+  },
+  "https://www.biquge365.net": {
+   "r": 0,
+   "ms": 627,
+   "b": 26908,
+   "st": 200
+  },
+  "http://m.qisexs.com": {
+   "r": 0,
+   "ms": 192,
+   "b": 4993,
+   "st": 200
+  },
+  "https://m.yuzhai.life": {
+   "r": 0,
+   "ms": 648,
+   "b": 19891,
+   "st": 200
+  },
+  "http://i.12bz.net": {
+   "r": 0,
+   "ms": 803,
+   "b": 12708,
+   "st": 200
+  },
+  "http://www.susuzw.com": {
+   "r": 0,
+   "ms": 197,
+   "b": 26009,
+   "st": 200
+  },
+  "http://www.ygzww.com": {
+   "r": 0,
+   "ms": 802,
+   "b": 42983,
+   "st": 200
+  },
+  "http://biqubao9.com": {
+   "r": 0,
+   "ms": 2057,
+   "b": 61721,
+   "st": 200
+  },
+  "http://www.fbook.net": {
+   "r": 0,
+   "ms": 1221,
+   "b": 37591,
+   "st": 200
+  },
+  "https://zhanvxs.net": {
+   "r": 0,
+   "ms": 630,
+   "b": 27536,
+   "st": 200
+  },
+  "http://www.ebookbao.org": {
+   "r": 0,
+   "ms": 2019,
+   "b": 62332,
+   "st": 200
+  },
+  "https://www.biquge7.top": {
+   "r": 0,
+   "ms": 771,
+   "b": 41275,
+   "st": 200
+  },
+  "https://www.jingdianbook.com": {
+   "r": 0,
+   "ms": 516,
+   "b": 16986,
+   "st": 200
+  },
+  "http://www.16kbook.net": {
+   "r": 0,
+   "ms": 782,
+   "b": 42724,
+   "st": 200
+  },
+  "https://www.wenku8.net": {
+   "r": 3,
+   "ms": 3064,
+   "b": 5215,
+   "st": 403
+  },
+  "https://www.po5.net": {
+   "r": 0,
+   "ms": 724,
+   "b": 26799,
+   "st": 200
+  },
+  "http://www.26ks.cc": {
+   "r": 0,
+   "ms": 949,
+   "b": 15893,
+   "st": 200
+  },
+  "http://m.xiaobanzhu.com": {
+   "r": 0,
+   "ms": 825,
+   "b": 12356,
+   "st": 200
+  },
+  "https://www.dbxsd.com": {
+   "r": 1,
+   "ms": 1076,
+   "b": 1072,
+   "st": 200
+  },
+  "https://fqapi.komr.cn": {
+   "r": 4,
+   "ms": 2756,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = https://parklogicchannel.com/?d=komr.cn&clickid=c9b9d322-f383-11f1-8809-0affc4b84677"
+  },
+  "http://www.sfwx.com": {
+   "r": 0,
+   "ms": 584,
+   "b": 42416,
+   "st": 200
+  },
+  "https://www.po18site.com": {
+   "r": 1,
+   "ms": 580,
+   "b": 114,
+   "st": 200
+  },
+  "www.kptxt.com": {
+   "r": 4,
+   "ms": 0,
+   "b": 0,
+   "st": -1,
+   "n": "地址无效"
+  },
+  "https://xiaoshuo59.com": {
+   "r": 0,
+   "ms": 1722,
+   "b": 74417,
+   "st": 200
+  },
+  "https://m.qbiqus.com": {
+   "r": 0,
+   "ms": 994,
+   "b": 12163,
+   "st": 200
+  },
+  "https://m.zhongtianwen.cn": {
+   "r": 0,
+   "ms": 942,
+   "b": 18869,
+   "st": 200
+  },
+  "https://yeshuyuan.net": {
+   "r": 0,
+   "ms": 1750,
+   "b": 76660,
+   "st": 200
+  },
+  "https://iyueba.net": {
+   "r": 0,
+   "ms": 1063,
+   "b": 80224,
+   "st": 200
+  },
+  "https://www.esjzone.one": {
+   "r": 0,
+   "ms": 3364,
+   "b": 12345,
+   "st": 200
+  },
+  "https://m.yuwangshe.one": {
+   "r": 0,
+   "ms": 966,
+   "b": 17376,
+   "st": 200
+  },
+  "http://www.mifengxs.com": {
+   "r": 0,
+   "ms": 199,
+   "b": 26322,
+   "st": 200
+  },
+  "http://m.qqxcw.com": {
+   "r": 0,
+   "ms": 373,
+   "b": 16048,
+   "st": 200
+  },
+  "http://m.3renwx.com": {
+   "r": 0,
+   "ms": 650,
+   "b": 15932,
+   "st": 200
+  },
+  "https://www.shuq.net": {
+   "r": 0,
+   "ms": 2397,
+   "b": 22542,
+   "st": 200
+  },
+  "https://kakuyomu.jp": {
+   "r": 0,
+   "ms": 679,
+   "b": 229577,
+   "st": 200
+  },
+  "http://www.zhuishushenqi.com停": {
+   "r": 4,
+   "ms": 5,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.kuuai.com": {
+   "r": 0,
+   "ms": 601,
+   "b": 43160,
+   "st": 200
+  },
+  "https://m.liehuozw.com": {
+   "r": 0,
+   "ms": 1347,
+   "b": 25795,
+   "st": 200
+  },
+  "https://www.gaysay.com": {
+   "r": 0,
+   "ms": 951,
+   "b": 24614,
+   "st": 200
+  },
+  "https://www.zhuishushenqi.com": {
+   "r": 0,
+   "ms": 62,
+   "b": 36713,
+   "st": 200
+  },
+  "https://m.3322t.com": {
+   "r": 0,
+   "ms": 1114,
+   "b": 28048,
+   "st": 200
+  },
+  "https://www.znxdxs.com": {
+   "r": 0,
+   "ms": 2055,
+   "b": 23583,
+   "st": 200
+  },
+  "https://m.qingrenyouxi.com": {
+   "r": 0,
+   "ms": 1062,
+   "b": 17503,
+   "st": 200
+  },
+  "https://www.dtxsw.com": {
+   "r": 0,
+   "ms": 1031,
+   "b": 42366,
+   "st": 200
+  },
+  "https://wap.po18bl.com": {
+   "r": 0,
+   "ms": 949,
+   "b": 17955,
+   "st": 200
+  },
+  "http://zhuishushenqi.com": {
+   "r": 0,
+   "ms": 136,
+   "b": 36713,
+   "st": 200
+  },
+  "https://m.yuwangshe.net": {
+   "r": 0,
+   "ms": 1109,
+   "b": 17423,
+   "st": 200
+  },
+  "https://www.kushuge.com": {
+   "r": 0,
+   "ms": 868,
+   "b": 42296,
+   "st": 200
+  },
+  "http://www.lsds.cn/search": {
+   "r": 3,
+   "ms": 129,
+   "b": 81375,
+   "st": 404
+  },
+  "http://www.zhuishushenqi.com/nansheng": {
+   "r": 0,
+   "ms": 241,
+   "b": 53981,
+   "st": 200
+  },
+  "http://www.zhuishushenqi.com/nvsheng": {
+   "r": 0,
+   "ms": 229,
+   "b": 53981,
+   "st": 200
+  },
+  "http://www.zzdushu.com": {
+   "r": 0,
+   "ms": 803,
+   "b": 43032,
+   "st": 200
+  },
+  "https://wap.haitangshuwu.info": {
+   "r": 0,
+   "ms": 1261,
+   "b": 21237,
+   "st": 200
+  },
+  "http://www.zhuishushenqi.com/chuban": {
+   "r": 0,
+   "ms": 207,
+   "b": 53981,
+   "st": 200
+  },
+  "https://www.kanshuw.com": {
+   "r": 0,
+   "ms": 1003,
+   "b": 42221,
+   "st": 200
+  },
+  "https://www.roushuwu.com": {
+   "r": 0,
+   "ms": 1468,
+   "b": 59994,
+   "st": 200
+  },
+  "http://www.lsds.cn": {
+   "r": 0,
+   "ms": 238,
+   "b": 205026,
+   "st": 200
+  },
+  "http://m.aiquxs.la": {
+   "r": 3,
+   "ms": 169,
+   "b": 5131,
+   "st": 403
+  },
+  "http://www.yunxuange.cc": {
+   "r": 0,
+   "ms": 1494,
+   "b": 44697,
+   "st": 200
+  },
+  "https://book.vik.im": {
+   "r": 0,
+   "ms": 1205,
+   "b": 26398,
+   "st": 200
+  },
+  "https://www.rouwennp.org": {
+   "r": 0,
+   "ms": 1191,
+   "b": 42278,
+   "st": 200
+  },
+  "https://www.nidedizhi1.com": {
+   "r": 0,
+   "ms": 1226,
+   "b": 28100,
+   "st": 200
+  },
+  "https://so.ihuaben.com/search?keyword=我是": {
+   "r": 0,
+   "ms": 337,
+   "b": 63184,
+   "st": 200
+  },
+  "https://zhongtianwen.cn": {
+   "r": 0,
+   "ms": 1107,
+   "b": 18567,
+   "st": 200
+  },
+  "https://m.yy228.com": {
+   "r": 0,
+   "ms": 1256,
+   "b": 21053,
+   "st": 200
+  },
+  "https://www.xs177.com": {
+   "r": 0,
+   "ms": 1016,
+   "b": 35751,
+   "st": 200
+  },
+  "https://wap.sou78.com": {
+   "r": 0,
+   "ms": 1404,
+   "b": 19696,
+   "st": 200
+  },
+  "https://m.lulushu18.com": {
+   "r": 0,
+   "ms": 382,
+   "b": 20504,
+   "st": 200
+  },
+  "http://www.ihuaben.com": {
+   "r": 0,
+   "ms": 462,
+   "b": 40919,
+   "st": 200
+  },
+  "https://m.ttshu12.com": {
+   "r": 0,
+   "ms": 378,
+   "b": 20999,
+   "st": 200
+  },
+  "https://m.shuhaige.net": {
+   "r": 0,
+   "ms": 1045,
+   "b": 14656,
+   "st": 200
+  },
+  "http://www.jiqinw.com": {
+   "r": 3,
+   "ms": 541,
+   "b": 5659,
+   "st": 403
+  },
+  "https://so.ihuaben.com": {
+   "r": 0,
+   "ms": 617,
+   "b": 40919,
+   "st": 200
+  },
+  "https://www.dcrbk.com": {
+   "r": 0,
+   "ms": 1624,
+   "b": 25122,
+   "st": 200
+  },
+  "https://m.xyushuwu.me": {
+   "r": 0,
+   "ms": 1401,
+   "b": 21154,
+   "st": 200
+  },
+  "http://wap.wangshugu.info": {
+   "r": 0,
+   "ms": 398,
+   "b": 21671,
+   "st": 200
+  },
+  "https://www.360tingshu.cc": {
+   "r": 0,
+   "ms": 959,
+   "b": 14749,
+   "st": 200
+  },
+  "https://www.blshuge.com": {
+   "r": 0,
+   "ms": 1175,
+   "b": 42860,
+   "st": 200
+  },
+  "http://seshuwu.com": {
+   "r": 0,
+   "ms": 495,
+   "b": 25629,
+   "st": 200
+  },
+  "http://www.xbiquta.com": {
+   "r": 0,
+   "ms": 683,
+   "b": 33763,
+   "st": 200
+  },
+  "https://www.auwxw.com": {
+   "r": 0,
+   "ms": 1642,
+   "b": 107766,
+   "st": 200
+  },
+  "https://biqudu.com": {
+   "r": 0,
+   "ms": 3542,
+   "b": 22421,
+   "st": 200
+  },
+  "https://mobile.zongcai666.com": {
+   "r": 0,
+   "ms": 1542,
+   "b": 22906,
+   "st": 200
+  },
+  "http://www.fushubook.com": {
+   "r": 0,
+   "ms": 782,
+   "b": 78196,
+   "st": 200
+  },
+  "http://wap.qiliuwx.com": {
+   "r": 0,
+   "ms": 704,
+   "b": 13558,
+   "st": 200
+  },
+  "http://www.ixuanquge.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.23hh.la": {
+   "r": 0,
+   "ms": 1296,
+   "b": 12555,
+   "st": 200
+  },
+  "http://wap.dingdiansk.com": {
+   "r": 0,
+   "ms": 788,
+   "b": 14739,
+   "st": 200
+  },
+  "http://www.hunhun.cc": {
+   "r": 0,
+   "ms": 1510,
+   "b": 42522,
+   "st": 200
+  },
+  "http://www.feisuwx.org": {
+   "r": 0,
+   "ms": 396,
+   "b": 57382,
+   "st": 200
+  },
+  "https://www.23hh.la": {
+   "r": 0,
+   "ms": 1446,
+   "b": 12555,
+   "st": 200
+  },
+  "http://www.aixiawx.com": {
+   "r": 0,
+   "ms": 689,
+   "b": 35193,
+   "st": 200
+  },
+  "http://m.3322t.com": {
+   "r": 0,
+   "ms": 1506,
+   "b": 28048,
+   "st": 200
+  },
+  "https://www.jjjjxs.com": {
+   "r": 0,
+   "ms": 1744,
+   "b": 132348,
+   "st": 200
+  },
+  "https://m.b483.com": {
+   "r": 0,
+   "ms": 1337,
+   "b": 21031,
+   "st": 200
+  },
+  "https://wap.po18.in": {
+   "r": 0,
+   "ms": 2071,
+   "b": 41751,
+   "st": 200
+  },
+  "https://www.kxwx.org": {
+   "r": 0,
+   "ms": 2215,
+   "b": 85672,
+   "st": 200
+  },
+  "https://www.bqg.info": {
+   "r": 0,
+   "ms": 4890,
+   "b": 46444,
+   "st": 200
+  },
+  "http://m.xinbqg.com": {
+   "r": 0,
+   "ms": 944,
+   "b": 13419,
+   "st": 200
+  },
+  "http://2kxs.me": {
+   "r": 0,
+   "ms": 3380,
+   "b": 65067,
+   "st": 200
+  },
+  "https://www.yingsx.com": {
+   "r": 0,
+   "ms": 880,
+   "b": 35914,
+   "st": 200
+  },
+  "http://www.95shubao.la": {
+   "r": 0,
+   "ms": 621,
+   "b": 48660,
+   "st": 200
+  },
+  "https://wap.yingsx.com": {
+   "r": 0,
+   "ms": 1100,
+   "b": 46057,
+   "st": 200
+  },
+  "http://www.xinbqg.org": {
+   "r": 0,
+   "ms": 748,
+   "b": 34877,
+   "st": 200
+  },
+  "http://m.yunxs.info": {
+   "r": 0,
+   "ms": 888,
+   "b": 12931,
+   "st": 200
+  },
+  "https://m.roushuwu.com": {
+   "r": 0,
+   "ms": 1250,
+   "b": 19950,
+   "st": 200
+  },
+  "https://m.nprouwen.net": {
+   "r": 4,
+   "ms": 17,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.nprouwen.net:443"
+  },
+  "http://m.shuhuanghuang.com": {
+   "r": 0,
+   "ms": 912,
+   "b": 27004,
+   "st": 200
+  },
+  "https://www.ybswa.com": {
+   "r": 0,
+   "ms": 2286,
+   "b": 21584,
+   "st": 200
+  },
+  "http://www.xinbqg.com": {
+   "r": 0,
+   "ms": 584,
+   "b": 34877,
+   "st": 200
+  },
+  "http://www.xqishuta.com": {
+   "r": 0,
+   "ms": 1178,
+   "b": 60653,
+   "st": 200
+  },
+  "http://m.kk169.net": {
+   "r": 0,
+   "ms": 799,
+   "b": 10962,
+   "st": 200
+  },
+  "http://www.xbiqugeo.com": {
+   "r": 1,
+   "ms": 114,
+   "b": 600,
+   "st": 200
+  },
+  "http://wap.wangshuge.la": {
+   "r": 0,
+   "ms": 836,
+   "b": 21671,
+   "st": 200
+  },
+  "http://www.maojiuxs.com": {
+   "r": 0,
+   "ms": 112,
+   "b": 98251,
+   "st": 200
+  },
+  "http://www.baoshus.com": {
+   "r": 0,
+   "ms": 1871,
+   "b": 37571,
+   "st": 200
+  },
+  "http://www.paoshu8.com": {
+   "r": 0,
+   "ms": 666,
+   "b": 32002,
+   "st": 200
+  },
+  "http://www.kshuwx.com": {
+   "r": 0,
+   "ms": 847,
+   "b": 30434,
+   "st": 200
+  },
+  "http://www.ddsk.la": {
+   "r": 0,
+   "ms": 988,
+   "b": 29588,
+   "st": 200
+  },
+  "http://www.bbqsk.net": {
+   "r": 0,
+   "ms": 748,
+   "b": 29588,
+   "st": 200
+  },
+  "http://top.17k.com": {
+   "r": 1,
+   "ms": 294,
+   "b": 304,
+   "st": 200
+  },
+  "http://www.zhuishushenqi.com": {
+   "r": 0,
+   "ms": 46,
+   "b": 36713,
+   "st": 200
+  },
+  "http://www.kenshuwx.com": {
+   "r": 0,
+   "ms": 839,
+   "b": 62231,
+   "st": 200
+  },
+  "https://www.dushu.com/sheke": {
+   "r": 3,
+   "ms": 179,
+   "b": 7145,
+   "st": 404
+  },
+  "https://www.dushu.com": {
+   "r": 0,
+   "ms": 180,
+   "b": 43045,
+   "st": 200
+  },
+  "https://www.dushu.com/xiaoshuo": {
+   "r": 3,
+   "ms": 181,
+   "b": 7148,
+   "st": 404
+  },
+  "https://p.jiugangbi.com": {
+   "r": 0,
+   "ms": 82,
+   "b": 43361,
+   "st": 200
+  },
+  "http://www.azycjd.com": {
+   "r": 1,
+   "ms": 65,
+   "b": 1722,
+   "st": 200
+  },
+  "https://www.zhizhuxs.com": {
+   "r": 0,
+   "ms": 1373,
+   "b": 26295,
+   "st": 200
+  },
+  "http://www.17k.com": {
+   "r": 0,
+   "ms": 418,
+   "b": 207617,
+   "st": 200
+  },
+  "http://www.xbookben.org": {
+   "r": 0,
+   "ms": 215,
+   "b": 11874,
+   "st": 200
+  },
+  "http://www.ibiqu.net": {
+   "r": 0,
+   "ms": 216,
+   "b": 5536,
+   "st": 200
+  },
+  "https://m.biquge.one": {
+   "r": 0,
+   "ms": 1373,
+   "b": 12312,
+   "st": 200
+  },
+  "https://www.haitangshuwu.info": {
+   "r": 0,
+   "ms": 1697,
+   "b": 95124,
+   "st": 200
+  },
+  "https://www.20xs.org": {
+   "r": 0,
+   "ms": 2259,
+   "b": 34650,
+   "st": 200
+  },
+  "http://m.kygnew.com": {
+   "r": 4,
+   "ms": 215,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = http://m.kygnew.com"
+  },
+  "http://m.ibiqu.net": {
+   "r": 0,
+   "ms": 216,
+   "b": 5532,
+   "st": 200
+  },
+  "http://www.siluwu.com": {
+   "r": 0,
+   "ms": 890,
+   "b": 48753,
+   "st": 200
+  },
+  "https://www.yingyuxiaoshuo.com": {
+   "r": 0,
+   "ms": 262,
+   "b": 142266,
+   "st": 200
+  },
+  "https://www.aahhss.com": {
+   "r": 4,
+   "ms": 123,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.aahhss.com:443"
+  },
+  "https://www.dushu.com/lianzai": {
+   "r": 0,
+   "ms": 392,
+   "b": 33263,
+   "st": 200
+  },
+  "http://www.biquge5200.net": {
+   "r": 4,
+   "ms": 21,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.3yt.la": {
+   "r": 0,
+   "ms": 867,
+   "b": 42976,
+   "st": 200
+  },
+  "https://m.hmba.vip": {
+   "r": 0,
+   "ms": 297,
+   "b": 44924,
+   "st": 200
+  },
+  "http://www.swangwx.info": {
+   "r": 0,
+   "ms": 1010,
+   "b": 46831,
+   "st": 200
+  },
+  "http://www.yjcat.com": {
+   "r": 0,
+   "ms": 1031,
+   "b": 25493,
+   "st": 200
+  },
+  "http://www.biquge001.com": {
+   "r": 0,
+   "ms": 1931,
+   "b": 49082,
+   "st": 200
+  },
+  "http://www.iwurexs.com": {
+   "r": 0,
+   "ms": 659,
+   "b": 58802,
+   "st": 200
+  },
+  "https://m.eyushuwu.com": {
+   "r": 0,
+   "ms": 2690,
+   "b": 19973,
+   "st": 200
+  },
+  "https://m.jhsssd.com": {
+   "r": 0,
+   "ms": 359,
+   "b": 15625,
+   "st": 200
+  },
+  "http://m.pingshuku.com": {
+   "r": 0,
+   "ms": 913,
+   "b": 16916,
+   "st": 200
+  },
+  "http://www.95shubao.info": {
+   "r": 0,
+   "ms": 1078,
+   "b": 48660,
+   "st": 200
+  },
+  "http://tiantangxiangzuoshenzhenwangyou.qwyd.net": {
+   "r": 0,
+   "ms": 397,
+   "b": 11303,
+   "st": 200
+  },
+  "https://www.yamibo.com/site/novel": {
+   "r": 0,
+   "ms": 368,
+   "b": 63365,
+   "st": 200
+  },
+  "https://m.newbiquge.org": {
+   "r": 0,
+   "ms": 382,
+   "b": 11874,
+   "st": 200
+  },
+  "https://www.tiao1.cc": {
+   "r": 0,
+   "ms": 392,
+   "b": 11874,
+   "st": 200
+  },
+  "https://m.youdian5.com": {
+   "r": 3,
+   "ms": 380,
+   "b": 110,
+   "st": 403
+  },
+  "https://www.aixiawx.com": {
+   "r": 0,
+   "ms": 1722,
+   "b": 35193,
+   "st": 200
+  },
+  "http://www.balingtxt.com": {
+   "r": 0,
+   "ms": 864,
+   "b": 81284,
+   "st": 200
+  },
+  "https://www.fuwenge.com": {
+   "r": 0,
+   "ms": 2050,
+   "b": 25210,
+   "st": 200
+  },
+  "http://www.23uswx.la": {
+   "r": 0,
+   "ms": 457,
+   "b": 45543,
+   "st": 200
+  },
+  "https://lnovel.tw": {
+   "r": 0,
+   "ms": 375,
+   "b": 32734,
+   "st": 200
+  },
+  "http://www.sgwaa.com": {
+   "r": 1,
+   "ms": 469,
+   "b": 1766,
+   "st": 200
+  },
+  "http://www.heiyan.info": {
+   "r": 0,
+   "ms": 1155,
+   "b": 103253,
+   "st": 200
+  },
+  "http://m.uuxsw8.cc": {
+   "r": 1,
+   "ms": 465,
+   "b": 1766,
+   "st": 200
+  },
+  "http://www.3uww.cc": {
+   "r": 0,
+   "ms": 951,
+   "b": 64879,
+   "st": 200
+  },
+  "http://m.utexs.com": {
+   "r": 1,
+   "ms": 466,
+   "b": 1766,
+   "st": 200
+  },
+  "http://www.kongfz.com": {
+   "r": 0,
+   "ms": 622,
+   "b": 219914,
+   "st": 200
+  },
+  "https://comic.tibiu.net": {
+   "r": 0,
+   "ms": 1643,
+   "b": 40731,
+   "st": 200
+  },
+  "http://www.moxidongman.com": {
+   "r": 1,
+   "ms": 456,
+   "b": 1796,
+   "st": 200
+  },
+  "http://www.mingyuewenxue.cn": {
+   "r": 0,
+   "ms": 614,
+   "b": 88966,
+   "st": 200
+  },
+  "http://m.yqxxs.com": {
+   "r": 0,
+   "ms": 562,
+   "b": 16578,
+   "st": 200
+  },
+  "https://www.56zw.com": {
+   "r": 0,
+   "ms": 1335,
+   "b": 29448,
+   "st": 200
+  },
+  "https://www.shenhuazhihou.com": {
+   "r": 0,
+   "ms": 1404,
+   "b": 21951,
+   "st": 200
+  },
+  "https://www.qishuzw.com": {
+   "r": 0,
+   "ms": 637,
+   "b": 233463,
+   "st": 200
+  },
+  "http://www.xmayitxt.com": {
+   "r": 0,
+   "ms": 1352,
+   "b": 136878,
+   "st": 200
+  },
+  "http://m.ibiqu.org": {
+   "r": 4,
+   "ms": 124,
+   "b": 70,
+   "st": 502
+  },
+  "http://m.shfljx.com": {
+   "r": 0,
+   "ms": 3328,
+   "b": 24370,
+   "st": 200
+  },
+  "http://www.yueleshow.com": {
+   "r": 1,
+   "ms": 452,
+   "b": 1786,
+   "st": 200
+  },
+  "https://www.sudugu.com": {
+   "r": 0,
+   "ms": 704,
+   "b": 5540,
+   "st": 200
+  },
+  "http://www.gaohbook.net": {
+   "r": 0,
+   "ms": 383,
+   "b": 5544,
+   "st": 200
+  },
+  "https://m.qqduw.com": {
+   "r": 4,
+   "ms": 687,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = https://m.qqduw.com"
+  },
+  "https://m.kxiaoshuo.com": {
+   "r": 0,
+   "ms": 686,
+   "b": 5544,
+   "st": 200
+  },
+  "http://hao8.net": {
+   "r": 0,
+   "ms": 896,
+   "b": 4979,
+   "st": 200
+  },
+  "http://www.pi12345.com": {
+   "r": 1,
+   "ms": 450,
+   "b": 1776,
+   "st": 200
+  },
+  "https://m.quge9.cc": {
+   "r": 0,
+   "ms": 702,
+   "b": 5532,
+   "st": 200
+  },
+  "https://m.bq7.cc": {
+   "r": 0,
+   "ms": 858,
+   "b": 5524,
+   "st": 200
+  },
+  "https://www.uuks5.com": {
+   "r": 0,
+   "ms": 711,
+   "b": 5548,
+   "st": 200
+  },
+  "https://www.sxkszsw.com": {
+   "r": 0,
+   "ms": 682,
+   "b": 5540,
+   "st": 200
+  },
+  "https://www.feibzw.com": {
+   "r": 0,
+   "ms": 702,
+   "b": 5540,
+   "st": 200
+  },
+  "http://www.podlook.com": {
+   "r": 0,
+   "ms": 473,
+   "b": 4671,
+   "st": 200
+  },
+  "https://qbtr.me": {
+   "r": 4,
+   "ms": 676,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = https://qbtr.me"
+  },
+  "http://m.yushuwu12.com": {
+   "r": 1,
+   "ms": 685,
+   "b": 1786,
+   "st": 200
+  },
+  "https://www.qbtr.me": {
+   "r": 0,
+   "ms": 670,
+   "b": 5532,
+   "st": 200
+  },
+  "http://www.123txt.cc": {
+   "r": 0,
+   "ms": 715,
+   "b": 4376,
+   "st": 200
+  },
+  "https://www.52ggdxs.com/m": {
+   "r": 0,
+   "ms": 847,
+   "b": 5545,
+   "st": 200
+  },
+  "https://www.52ggdxs.com": {
+   "r": 0,
+   "ms": 692,
+   "b": 5544,
+   "st": 200
+  },
+  "https://www.qqduw.com": {
+   "r": 0,
+   "ms": 697,
+   "b": 5536,
+   "st": 200
+  },
+  "https://m.aofce.com": {
+   "r": 0,
+   "ms": 669,
+   "b": 5532,
+   "st": 200
+  },
+  "https://www.xbiqusa.com": {
+   "r": 0,
+   "ms": 1664,
+   "b": 50381,
+   "st": 200
+  },
+  "https://readbook.men": {
+   "r": 0,
+   "ms": 665,
+   "b": 5540,
+   "st": 200
+  },
+  "https://www.wcxs5.com": {
+   "r": 4,
+   "ms": 671,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = https://www.wcxs5.com"
+  },
+  "https://www.kdzw.net": {
+   "r": 0,
+   "ms": 704,
+   "b": 5532,
+   "st": 200
+  },
+  "http://m.123wgk.com": {
+   "r": 0,
+   "ms": 749,
+   "b": 24464,
+   "st": 200
+  },
+  "http://m.yuyuzw.com": {
+   "r": 0,
+   "ms": 807,
+   "b": 10456,
+   "st": 200
+  },
+  "https://www.biquge2023.com": {
+   "r": 0,
+   "ms": 890,
+   "b": 77620,
+   "st": 200
+  },
+  "http://www.kptxt.com": {
+   "r": 0,
+   "ms": 3550,
+   "b": 29950,
+   "st": 200
+  },
+  "http://m.lulushuwu.com": {
+   "r": 0,
+   "ms": 543,
+   "b": 18228,
+   "st": 200
+  },
+  "http://www.duanqiufeng.com": {
+   "r": 0,
+   "ms": 700,
+   "b": 4701,
+   "st": 200
+  },
+  "http://www.qkzw.cc": {
+   "r": 4,
+   "ms": 17,
+   "b": 109,
+   "st": 502
+  },
+  "http://m.ixsw.cc": {
+   "r": 0,
+   "ms": 702,
+   "b": 21609,
+   "st": 200
+  },
+  "http://www.lwxstxt.com": {
+   "r": 0,
+   "ms": 739,
+   "b": 58300,
+   "st": 200
+  },
+  "http://www.liyuxiang.cc": {
+   "r": 0,
+   "ms": 676,
+   "b": 4683,
+   "st": 200
+  },
+  "http://www.23us.tw": {
+   "r": 0,
+   "ms": 677,
+   "b": 45543,
+   "st": 200
+  },
+  "https://www.mianfeixiaoshuoyueduwang.com": {
+   "r": 4,
+   "ms": 2034,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.mianfeixiaoshuoyueduwang.com:443"
+  },
+  "http://www.qudushu.org": {
+   "r": 0,
+   "ms": 741,
+   "b": 47720,
+   "st": 200
+  },
+  "http://m.hbpas.org": {
+   "r": 0,
+   "ms": 589,
+   "b": 21722,
+   "st": 200
+  },
+  "http://www.baba5.cc": {
+   "r": 0,
+   "ms": 1295,
+   "b": 3112,
+   "st": 200
+  },
+  "https://wap2.xinbiquge.org": {
+   "r": 0,
+   "ms": 915,
+   "b": 15239,
+   "st": 200
+  },
+  "http://www.biqusk.com": {
+   "r": 0,
+   "ms": 686,
+   "b": 35073,
+   "st": 200
+  },
+  "https://m.jxgxlc.com": {
+   "r": 0,
+   "ms": 932,
+   "b": 5536,
+   "st": 200
+  },
+  "http://www.yruan.com": {
+   "r": 0,
+   "ms": 755,
+   "b": 31648,
+   "st": 200
+  },
+  "http://www.shengxuxu.net": {
+   "r": 0,
+   "ms": 995,
+   "b": 55068,
+   "st": 200
+  },
+  "https://www.po18yq.com": {
+   "r": 0,
+   "ms": 1145,
+   "b": 44965,
+   "st": 200
+  },
+  "https://m.seyours.com": {
+   "r": 0,
+   "ms": 1576,
+   "b": 5540,
+   "st": 200
+  },
+  "http://www.mxz.cc": {
+   "r": 0,
+   "ms": 901,
+   "b": 22791,
+   "st": 200
+  },
+  "http://www.mxz.cc/qb": {
+   "r": 0,
+   "ms": 880,
+   "b": 16998,
+   "st": 200
+  },
+  "http://www.6lg.org": {
+   "r": 0,
+   "ms": 967,
+   "b": 42813,
+   "st": 200
+  },
+  "https://www.babazw.com": {
+   "r": 1,
+   "ms": 947,
+   "b": 1771,
+   "st": 200
+  },
+  "http://www.biquw.info": {
+   "r": 0,
+   "ms": 689,
+   "b": 32227,
+   "st": 200
+  },
+  "http://www.liudatxt.net": {
+   "r": 0,
+   "ms": 927,
+   "b": 36706,
+   "st": 200
+  },
+  "https://m.wucuoxs.com": {
+   "r": 0,
+   "ms": 1080,
+   "b": 22574,
+   "st": 200
+  },
+  "http://m.qudushu.org": {
+   "r": 0,
+   "ms": 1210,
+   "b": 10500,
+   "st": 200
+  },
+  "https://seseclub.com": {
+   "r": 0,
+   "ms": 1107,
+   "b": 6990,
+   "st": 200
+  },
+  "http://www.zzs5.com": {
+   "r": 0,
+   "ms": 619,
+   "b": 65831,
+   "st": 200
+  },
+  "https://www.quanmianxs.com": {
+   "r": 1,
+   "ms": 1150,
+   "b": 1791,
+   "st": 200
+  },
+  "https://hao8.net": {
+   "r": 0,
+   "ms": 1174,
+   "b": 4979,
+   "st": 200
+  },
+  "https://m.bqg113.com": {
+   "r": 0,
+   "ms": 1126,
+   "b": 6990,
+   "st": 200
+  },
+  "http://www.qudushu.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.liudatxt.org": {
+   "r": 0,
+   "ms": 695,
+   "b": 36706,
+   "st": 200
+  },
+  "https://www.po18.in": {
+   "r": 0,
+   "ms": 1236,
+   "b": 45651,
+   "st": 200
+  },
+  "https://xn--vcsx64d.alicesw2.sbs": {
+   "r": 0,
+   "ms": 1089,
+   "b": 5556,
+   "st": 200
+  },
+  "https://www.kunnu.com": {
+   "r": 0,
+   "ms": 745,
+   "b": 11424,
+   "st": 200
+  },
+  "https://bestlightnovel.com": {
+   "r": 0,
+   "ms": 1091,
+   "b": 6990,
+   "st": 200
+  },
+  "http://www.jjjxsw.com": {
+   "r": 0,
+   "ms": 1137,
+   "b": 132348,
+   "st": 200
+  },
+  "https://m.52blxs.com": {
+   "r": 0,
+   "ms": 3490,
+   "b": 22197,
+   "st": 200
+  },
+  "http://www.cxbz958.info": {
+   "r": 0,
+   "ms": 644,
+   "b": 33343,
+   "st": 200
+  },
+  "http://www.xiaxs.la": {
+   "r": 0,
+   "ms": 641,
+   "b": 64526,
+   "st": 200
+  },
+  "https://www.3uxiaoshuo.com": {
+   "r": 0,
+   "ms": 997,
+   "b": 6990,
+   "st": 200
+  },
+  "https://www.linovel.net:443": {
+   "r": 0,
+   "ms": 562,
+   "b": 13154,
+   "st": 200
+  },
+  "https://m.888zjd.com": {
+   "r": 0,
+   "ms": 954,
+   "b": 14166,
+   "st": 200
+  },
+  "http://www.ixiatxt.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 109,
+   "st": 502
+  },
+  "https://m.ysfwxc.com": {
+   "r": 3,
+   "ms": 927,
+   "b": 2740,
+   "st": 403
+  },
+  "http://www.yqw.com": {
+   "r": 1,
+   "ms": 294,
+   "b": 1041,
+   "st": 200
+  },
+  "https://fu44.pw": {
+   "r": 0,
+   "ms": 672,
+   "b": 30418,
+   "st": 200
+  },
+  "https://novel.seseclub.com": {
+   "r": 0,
+   "ms": 1273,
+   "b": 6990,
+   "st": 200
+  },
+  "https://www.aaatxt.com": {
+   "r": 4,
+   "ms": 8001,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.alicesw.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.kadokado.com.tw": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.bqg227.com": {
+   "r": 1,
+   "ms": 1142,
+   "b": 1532,
+   "st": 200
+  },
+  "https://jmdw6.org": {
+   "r": 0,
+   "ms": 1139,
+   "b": 39871,
+   "st": 200
+  },
+  "http://www.gdbzkz.com": {
+   "r": 0,
+   "ms": 676,
+   "b": 33970,
+   "st": 200
+  },
+  "http://www.xbiquge.laa": {
+   "r": 4,
+   "ms": 66,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.fx361.com": {
+   "r": 0,
+   "ms": 727,
+   "b": 16629,
+   "st": 200
+  },
+  "http://www.soduzw.com": {
+   "r": 0,
+   "ms": 1197,
+   "b": 32621,
+   "st": 200
+  },
+  "http://m.rulianshi.la": {
+   "r": 0,
+   "ms": 838,
+   "b": 19571,
+   "st": 200
+  },
+  "http://www.998ds.net": {
+   "r": 0,
+   "ms": 5121,
+   "b": 13436,
+   "st": 200
+  },
+  "http://m.elkoparts.net": {
+   "r": 0,
+   "ms": 857,
+   "b": 63820,
+   "st": 200
+  },
+  "http://www.dushu.com": {
+   "r": 0,
+   "ms": 267,
+   "b": 43045,
+   "st": 200
+  },
+  "https://www.xiaxs.la": {
+   "r": 0,
+   "ms": 1320,
+   "b": 64526,
+   "st": 200
+  },
+  "http://m.doupocangqiong1.com": {
+   "r": 0,
+   "ms": 864,
+   "b": 60272,
+   "st": 200
+  },
+  "https://m.xhwx3.com": {
+   "r": 0,
+   "ms": 1100,
+   "b": 29806,
+   "st": 200
+  },
+  "http://www.mhtwx.la": {
+   "r": 0,
+   "ms": 816,
+   "b": 43858,
+   "st": 200
+  },
+  "https://m.bqg223.com": {
+   "r": 0,
+   "ms": 1001,
+   "b": 13534,
+   "st": 200
+  },
+  "http://www.8kbook.com": {
+   "r": 0,
+   "ms": 5034,
+   "b": 29788,
+   "st": 200
+  },
+  "http://www.yetianlian.cc": {
+   "r": 0,
+   "ms": 845,
+   "b": 30119,
+   "st": 200
+  },
+  "http://www.lewenge.la": {
+   "r": 0,
+   "ms": 917,
+   "b": 26248,
+   "st": 200
+  },
+  "http://www.yetianlian.com": {
+   "r": 0,
+   "ms": 1029,
+   "b": 30119,
+   "st": 200
+  },
+  "http://www.doupocangqiong.info": {
+   "r": 0,
+   "ms": 897,
+   "b": 49879,
+   "st": 200
+  },
+  "https://www.eyushuwu.com": {
+   "r": 0,
+   "ms": 5404,
+   "b": 43881,
+   "st": 200
+  },
+  "http://m.elkoparts.com": {
+   "r": 0,
+   "ms": 851,
+   "b": 63820,
+   "st": 200
+  },
+  "https://m.ruochuwx.com": {
+   "r": 0,
+   "ms": 1291,
+   "b": 15127,
+   "st": 200
+  },
+  "https://www.ddxs.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xbotaodz.com": {
+   "r": 0,
+   "ms": 888,
+   "b": 43478,
+   "st": 200
+  },
+  "http://www.cxbz958.com": {
+   "r": 0,
+   "ms": 841,
+   "b": 33343,
+   "st": 200
+  },
+  "http://www.80zw.la": {
+   "r": 0,
+   "ms": 884,
+   "b": 81284,
+   "st": 200
+  },
+  "https://i7txt.net": {
+   "r": 0,
+   "ms": 1398,
+   "b": 201107,
+   "st": 200
+  },
+  "http://www.wrltxt.com": {
+   "r": 0,
+   "ms": 1010,
+   "b": 58802,
+   "st": 200
+  },
+  "https://m.56zw.com": {
+   "r": 0,
+   "ms": 1329,
+   "b": 14316,
+   "st": 200
+  },
+  "https://www.luoxia.com": {
+   "r": 0,
+   "ms": 1086,
+   "b": 11424,
+   "st": 200
+  },
+  "http://www.yetianlian.la": {
+   "r": 0,
+   "ms": 842,
+   "b": 30119,
+   "st": 200
+  },
+  "https://www.mengruan.com": {
+   "r": 0,
+   "ms": 1097,
+   "b": 11424,
+   "st": 200
+  },
+  "http://www.23uswx.org": {
+   "r": 0,
+   "ms": 898,
+   "b": 45543,
+   "st": 200
+  },
+  "https://m.yuzhaiwude.com": {
+   "r": 0,
+   "ms": 5601,
+   "b": 22621,
+   "st": 200
+  },
+  "http://www.31xs.net": {
+   "r": 0,
+   "ms": 1439,
+   "b": 35215,
+   "st": 200
+  },
+  "https://www.xsbiquge.net": {
+   "r": 1,
+   "ms": 965,
+   "b": 1781,
+   "st": 200
+  },
+  "http://www.yingsx.com": {
+   "r": 0,
+   "ms": 1304,
+   "b": 35914,
+   "st": 200
+  },
+  "http://www.xuanyge.net": {
+   "r": 0,
+   "ms": 614,
+   "b": 29088,
+   "st": 200
+  },
+  "http://www.zuowenjing.com": {
+   "r": 1,
+   "ms": 1454,
+   "b": 641,
+   "st": 200
+  },
+  "https://www.ibiquta.info": {
+   "r": 0,
+   "ms": 1296,
+   "b": 64879,
+   "st": 200
+  },
+  "http://www.gdbzkz.org": {
+   "r": 0,
+   "ms": 678,
+   "b": 33970,
+   "st": 200
+  },
+  "http://www.pc7043.com": {
+   "r": 0,
+   "ms": 561,
+   "b": 51754,
+   "st": 200
+  },
+  "https://www.31xs.net": {
+   "r": 0,
+   "ms": 966,
+   "b": 35215,
+   "st": 200
+  },
+  "https://m.huaxiangju.com": {
+   "r": 1,
+   "ms": 1186,
+   "b": 1791,
+   "st": 200
+  },
+  "http://www.shuquzw.info": {
+   "r": 0,
+   "ms": 894,
+   "b": 48753,
+   "st": 200
+  },
+  "https://www.lalashuwu.com": {
+   "r": 0,
+   "ms": 1779,
+   "b": 54638,
+   "st": 200
+  },
+  "https://m.yundu9.com": {
+   "r": 0,
+   "ms": 947,
+   "b": 4959,
+   "st": 200
+  },
+  "http://www.kk169.net": {
+   "r": 0,
+   "ms": 853,
+   "b": 46849,
+   "st": 200
+  },
+  "http://www.zmccx.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.00xs.net": {
+   "r": 0,
+   "ms": 628,
+   "b": 6425,
+   "st": 200
+  },
+  "https://www.biqusa.com": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.biqusa.com:443"
+  },
+  "https://m.leanclo.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.leanclo.com:443"
+  },
+  "https://www.ibiquge.la": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ibiquge.la:443"
+  },
+  "https://www.91zww.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.91zww.com:443"
+  },
+  "https://www.wuliushu.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.wuliushu.com:443"
+  },
+  "http://www.560xs.com": {
+   "r": 0,
+   "ms": 1433,
+   "b": 67853,
+   "st": 200
+  },
+  "https://www.biquge99.cc": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.biquge99.cc:443"
+  },
+  "http://www.biqusa.com": {
+   "r": 4,
+   "ms": 4,
+   "b": 109,
+   "st": 502
+  },
+  "https://m.myxzm.com": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.myxzm.com:443"
+  },
+  "https://www.jhssd.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.jhssd.com:443"
+  },
+  "https://www.po18gw.com": {
+   "r": 0,
+   "ms": 3133,
+   "b": 43676,
+   "st": 200
+  },
+  "http://www.rulianshi.org": {
+   "r": 4,
+   "ms": 3,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.biduju.net": {
+   "r": 4,
+   "ms": 13,
+   "b": 109,
+   "st": 502
+  },
+  "http://book.yuntuxs.com": {
+   "r": 4,
+   "ms": 38,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.rouwenwu3.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.rouwenwu3.com:443"
+  },
+  "http://www.xinshuge.net": {
+   "r": 0,
+   "ms": 824,
+   "b": 33187,
+   "st": 200
+  },
+  "https://www.iswsk.com": {
+   "r": 4,
+   "ms": 19,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.iswsk.com:443"
+  },
+  "http://www.80zw.info": {
+   "r": 4,
+   "ms": 14,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.wrlwx.com": {
+   "r": 0,
+   "ms": 878,
+   "b": 58802,
+   "st": 200
+  },
+  "https://www.shibashuwu.net": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.shibashuwu.net:443"
+  },
+  "http://www.duqu.net": {
+   "r": 4,
+   "ms": 18,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.77dushu.com": {
+   "r": 4,
+   "ms": 17,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.bgwxc.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.daizhige.org": {
+   "r": 0,
+   "ms": 1415,
+   "b": 39875,
+   "st": 200
+  },
+  "https://www.zhijiandoukou.net": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zhijiandoukou.net:443"
+  },
+  "https://www.630book.io": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.630book.io:443"
+  },
+  "http://m.bixiange.me": {
+   "r": 4,
+   "ms": 11,
+   "b": 70,
+   "st": 502
+  },
+  "http://m.xhytd.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 109,
+   "st": 502
+  },
+  "https://m.mbgbook.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.mbgbook.com:443"
+  },
+  "https://www.xsyz.cc": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xsyz.cc:443"
+  },
+  "http://m.duqu.net/modules/article/articlefilter.php": {
+   "r": 4,
+   "ms": 12,
+   "b": 109,
+   "st": 502
+  },
+  "https://m.soushuwang.cc": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.soushuwang.cc:443"
+  },
+  "https://m.ecc6.com": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.ecc6.com:443"
+  },
+  "https://www.diyitxt.com": {
+   "r": 0,
+   "ms": 825,
+   "b": 57524,
+   "st": 200
+  },
+  "https://www.xiangtxsw.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xiangtxsw.com:443"
+  },
+  "https://www.biqugecom.cc": {
+   "r": 0,
+   "ms": 1410,
+   "b": 47902,
+   "st": 200
+  },
+  "http://www.ujxs.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 109,
+   "st": 502
+  },
+  "https://www.zmccx.com": {
+   "r": 4,
+   "ms": 5,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zmccx.com:443"
+  },
+  "http://www.jwdushu.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.xhytd.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.xbiquge.la": {
+   "r": 0,
+   "ms": 866,
+   "b": 33842,
+   "st": 200
+  },
+  "https://m.yushuwu.uk": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.yushuwu.uk:443"
+  },
+  "https://www.qishuta.info": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.qishuta.info:443"
+  },
+  "http://www.minguoqiren.net": {
+   "r": 4,
+   "ms": 11,
+   "b": 109,
+   "st": 502
+  },
+  "http://m.ranwen.me！": {
+   "r": 4,
+   "ms": 4,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.wxscs.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.wxscs.com:443"
+  },
+  "https://m.22biqu.net": {
+   "r": 4,
+   "ms": 17,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.22biqu.net:443"
+  },
+  "https://wap.jhssd.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //wap.jhssd.com:443"
+  },
+  "http://www.loubiqu.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 109,
+   "st": 502
+  },
+  "https://stxt.top": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //stxt.top:443"
+  },
+  "https://blnovelhub.com": {
+   "r": 0,
+   "ms": 1571,
+   "b": 23505,
+   "st": 200
+  },
+  "https://www.zkblg.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zkblg.com:443"
+  },
+  "http://m.isiluke.net": {
+   "r": 4,
+   "ms": 11,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.22biqu.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.22biqu.com:443"
+  },
+  "https://www.swskw.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.swskw.com:443"
+  },
+  "http://www.x23us.us": {
+   "r": 4,
+   "ms": 11,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.yunxs.info": {
+   "r": 0,
+   "ms": 1093,
+   "b": 113368,
+   "st": 200
+  },
+  "http://m.bgwxc.com/M/novel/search?keyword=我是": {
+   "r": 4,
+   "ms": 11,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.yuanzunxs.cc": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.yuanzunxs.cc:443"
+  },
+  "https://www.xshuyaya.cc": {
+   "r": 4,
+   "ms": 53,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xshuyaya.cc:443"
+  },
+  "http://www.uu234.net": {
+   "r": 4,
+   "ms": 28,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.liyuxiangall.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.liyuxiangall.com:443"
+  },
+  "https://www.dbxs123.com": {
+   "r": 4,
+   "ms": 17,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.dbxs123.com:443"
+  },
+  "http://www.uuxsw8.net": {
+   "r": 4,
+   "ms": 26,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.longtansw.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.longtansw.com:443"
+  },
+  "https://wap.fdsrxx.com": {
+   "r": 4,
+   "ms": 22,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //wap.fdsrxx.com:443"
+  },
+  "https://www.oldtimescc.net": {
+   "r": 4,
+   "ms": 27,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.oldtimescc.net:443"
+  },
+  "https://www.genwohua.com": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.genwohua.com:443"
+  },
+  "https://www.489d.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.489d.com:443"
+  },
+  "https://www.17imoe.com": {
+   "r": 4,
+   "ms": 19,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.17imoe.com:443"
+  },
+  "https://www.bequgew.net": {
+   "r": 4,
+   "ms": 17,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.bequgew.net:443"
+  },
+  "https://m.bqg70.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.bqg70.com:443"
+  },
+  "http://m.bgwxc.com": {
+   "r": 4,
+   "ms": 5,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.yunhai9.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.yunhai9.com:443"
+  },
+  "http://m.zhizihuan.com": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xuanyge.com": {
+   "r": 4,
+   "ms": 16,
+   "b": 109,
+   "st": 502
+  },
+  "http://m.uuxsw8.com": {
+   "r": 4,
+   "ms": 23,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.x23us.us": {
+   "r": 4,
+   "ms": 2,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.x23us.us:443"
+  },
+  "https://www.bxwx5.cc": {
+   "r": 0,
+   "ms": 1586,
+   "b": 35568,
+   "st": 200
+  },
+  "https://www.oldtimeswx.cc": {
+   "r": 4,
+   "ms": 59,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.swsk.org": {
+   "r": 4,
+   "ms": 9,
+   "b": 109,
+   "st": 502
+  },
+  "http://h5.duduxiaoshuo.top": {
+   "r": 4,
+   "ms": 9,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.bsxiaoshuo.com": {
+   "r": 4,
+   "ms": 30,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.bsxiaoshuo.com:443"
+  },
+  "https://m.dmx5.com": {
+   "r": 4,
+   "ms": 210,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.dmx5.com:443"
+  },
+  "https://www.xxbiqu.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xxbiqu.com:443"
+  },
+  "http://www.yanmoxuan.net": {
+   "r": 4,
+   "ms": 40,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.boluobook.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.boluobook.com:443"
+  },
+  "https://www.shenmaxiaoshuo.com": {
+   "r": 4,
+   "ms": 23,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.shenmaxiaoshuo.com:443"
+  },
+  "https://www.xkushu.com": {
+   "r": 4,
+   "ms": 16,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xkushu.com:443"
+  },
+  "http://www.tianshuwx.com": {
+   "r": 4,
+   "ms": 51,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.548xs.com": {
+   "r": 4,
+   "ms": 17,
+   "b": 109,
+   "st": 502
+  },
+  "https://www.ixuanshu.net": {
+   "r": 4,
+   "ms": 37,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ixuanshu.net:443"
+  },
+  "http://www.gazww.com": {
+   "r": 4,
+   "ms": 23,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.xiusexx.fun": {
+   "r": 4,
+   "ms": 211,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xiusexx.fun:443"
+  },
+  "https://m.23sk.net": {
+   "r": 4,
+   "ms": 21,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.23sk.net:443"
+  },
+  "https://www.duread8.com": {
+   "r": 4,
+   "ms": 40,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.yqxz.org": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.yqxz.org:443"
+  },
+  "http://www.7zzw.net": {
+   "r": 4,
+   "ms": 39,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.biquw.com": {
+   "r": 0,
+   "ms": 963,
+   "b": 32227,
+   "st": 200
+  },
+  "https://m.lamei2.com": {
+   "r": 4,
+   "ms": 54,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.biqudu.tv": {
+   "r": 0,
+   "ms": 891,
+   "b": 35073,
+   "st": 200
+  },
+  "https://m.7wav.com": {
+   "r": 4,
+   "ms": 345,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_UNRECOGNIZED_NAME(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://www.xs5200.com": {
+   "r": 0,
+   "ms": 853,
+   "b": 37504,
+   "st": 200
+  },
+  "http://www.ujxsw.net": {
+   "r": 0,
+   "ms": 847,
+   "b": 45878,
+   "st": 200
+  },
+  "https://m.rourouwu2.com": {
+   "r": 4,
+   "ms": 55,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://cn.baozimh.com": {
+   "r": 4,
+   "ms": 55,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://m.scamssm.com": {
+   "r": 4,
+   "ms": 187,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.kuimh.com": {
+   "r": 4,
+   "ms": 63,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.wkxs.net": {
+   "r": 0,
+   "ms": 1706,
+   "b": 49289,
+   "st": 200
+  },
+  "http://www.wu-cp.com": {
+   "r": 4,
+   "ms": 211,
+   "b": 7510,
+   "st": 500
+  },
+  "https://www.10zw.com": {
+   "r": 0,
+   "ms": 1453,
+   "b": 11712,
+   "st": 200
+  },
+  "https://m.gushiwen.cn": {
+   "r": 0,
+   "ms": 55,
+   "b": 48681,
+   "st": 200
+  },
+  "https://m.lwxs.com": {
+   "r": 0,
+   "ms": 1733,
+   "b": 14861,
+   "st": 200
+  },
+  "http://www.ujxsw.com": {
+   "r": 0,
+   "ms": 873,
+   "b": 45878,
+   "st": 200
+  },
+  "https://m.xbiqugeo.com": {
+   "r": 1,
+   "ms": 214,
+   "b": 600,
+   "st": 200
+  },
+  "http://www.biqu.ge": {
+   "r": 4,
+   "ms": 93,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = http://www.biqu.ge"
+  },
+  "http://www.aslwx.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.po18xs.com": {
+   "r": 0,
+   "ms": 1146,
+   "b": 46299,
+   "st": 200
+  },
+  "http://www.39txt.com": {
+   "r": 4,
+   "ms": 12,
+   "b": 109,
+   "st": 502
+  },
+  "http://www.tiandizw.com": {
+   "r": 0,
+   "ms": 136,
+   "b": 53888,
+   "st": 200
+  },
+  "http://www.txt86w.com": {
+   "r": 4,
+   "ms": 21,
+   "b": 70,
+   "st": 502
+  },
+  "http://m.tiandizw.com": {
+   "r": 0,
+   "ms": 128,
+   "b": 53888,
+   "st": 200
+  },
+  "https://m.bqg234.com": {
+   "r": 4,
+   "ms": 179,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.bqg234.com:443"
+  },
+  "https://www.shuku99.com": {
+   "r": 4,
+   "ms": 103,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://m.mpo18.com": {
+   "r": 4,
+   "ms": 460,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.cxinbz.com": {
+   "r": 0,
+   "ms": 861,
+   "b": 33187,
+   "st": 200
+  },
+  "http://m.9ku.com": {
+   "r": 3,
+   "ms": 107,
+   "b": 548,
+   "st": 404
+  },
+  "https://www.xinshuw.com": {
+   "r": 4,
+   "ms": 119,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://book.tiexue.net": {
+   "r": 0,
+   "ms": 114,
+   "b": 12551,
+   "st": 200
+  },
+  "https://www.soumal.com": {
+   "r": 4,
+   "ms": 143,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://crxs.me": {
+   "r": 4,
+   "ms": 128,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://lingjingxingzhe.com": {
+   "r": 4,
+   "ms": 114,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.bixia66.cc": {
+   "r": 4,
+   "ms": 131,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = http://www.bixia66.cc"
+  },
+  "https://seqing001.com": {
+   "r": 4,
+   "ms": 123,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.9ggd.com": {
+   "r": 1,
+   "ms": 137,
+   "b": 39,
+   "st": 200
+  },
+  "http://m.9ggd.com": {
+   "r": 1,
+   "ms": 138,
+   "b": 39,
+   "st": 200
+  },
+  "http://www.jingzhi5.com": {
+   "r": 4,
+   "ms": 149,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.kanunu8.com": {
+   "r": 4,
+   "ms": 149,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.bsxiaoshuo.com": {
+   "r": 1,
+   "ms": 168,
+   "b": 469,
+   "st": 200
+  },
+  "http://www.shujige.cc": {
+   "r": 4,
+   "ms": 169,
+   "b": 70,
+   "st": 502
+  },
+  "不可能的世界": {
+   "r": 4,
+   "ms": 0,
+   "b": 0,
+   "st": -1,
+   "n": "地址无效"
+  },
+  "https://www.zmcc": {
+   "r": 4,
+   "ms": 974,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zmcc:443"
+  },
+  "http://m.81ht.com": {
+   "r": 3,
+   "ms": 169,
+   "b": 4910,
+   "st": 403
+  },
+  "http://www.bixia99.co": {
+   "r": 4,
+   "ms": 174,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.31xs.com": {
+   "r": 0,
+   "ms": 2002,
+   "b": 48740,
+   "st": 200
+  },
+  "http://www.xs5.la": {
+   "r": 3,
+   "ms": 173,
+   "b": 110,
+   "st": 403
+  },
+  "http://www.booksos.net": {
+   "r": 3,
+   "ms": 164,
+   "b": 5156,
+   "st": 403
+  },
+  "https://www.31xs.com": {
+   "r": 0,
+   "ms": 1970,
+   "b": 48740,
+   "st": 200
+  },
+  "https://www.lnwow.co": {
+   "r": 4,
+   "ms": 176,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.lnwow.co:443"
+  },
+  "https://m.wxc.cc": {
+   "r": 4,
+   "ms": 19,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.wxc.cc:443"
+  },
+  "https://www.17k.com": {
+   "r": 0,
+   "ms": 261,
+   "b": 207605,
+   "st": 200
+  },
+  "http://baitxt.com": {
+   "r": 1,
+   "ms": 456,
+   "b": 1771,
+   "st": 200
+  },
+  "http://www.qixinge.net": {
+   "r": 4,
+   "ms": 317,
+   "b": 152,
+   "st": 503
+  },
+  "https://m.x5200.com": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.x5200.com:443"
+  },
+  "http://www.kanunu8.com": {
+   "r": 4,
+   "ms": 383,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://m.ppxs.net": {
+   "r": 0,
+   "ms": 1435,
+   "b": 20522,
+   "st": 200
+  },
+  "http://m.qudushu.com": {
+   "r": 0,
+   "ms": 894,
+   "b": 10500,
+   "st": 200
+  },
+  "https://wenxue.bkneng.com/wap": {
+   "r": 0,
+   "ms": 243,
+   "b": 35283,
+   "st": 200
+  },
+  "https://www.jiuhuaiwenxue.com": {
+   "r": 0,
+   "ms": 363,
+   "b": 73339,
+   "st": 200
+  },
+  "https://m.23ggd.com": {
+   "r": 4,
+   "ms": 136,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.kandzww.com": {
+   "r": 1,
+   "ms": 188,
+   "b": 500,
+   "st": 200
+  },
+  "http://www.trxs.cc": {
+   "r": 3,
+   "ms": 165,
+   "b": 1,
+   "st": 403
+  },
+  "https://zerifeisheng.com": {
+   "r": 4,
+   "ms": 198,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.ttshu8.org": {
+   "r": 0,
+   "ms": 2146,
+   "b": 63081,
+   "st": 200
+  },
+  "https://wenxue.bkneng.com": {
+   "r": 0,
+   "ms": 226,
+   "b": 57166,
+   "st": 200
+  },
+  "https://www.xiongmaoxy.com": {
+   "r": 3,
+   "ms": 228,
+   "b": 435,
+   "st": 404
+  },
+  "https://www.mayiwxw.com": {
+   "r": 0,
+   "ms": 1277,
+   "b": 36724,
+   "st": 200
+  },
+  "https://www.jx.la": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.jx.la:443"
+  },
+  "http://m.baihexsw.com": {
+   "r": 4,
+   "ms": 105,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = http://m.baihexsw.com"
+  },
+  "http://m.x2552.com": {
+   "r": 1,
+   "ms": 181,
+   "b": 586,
+   "st": 200
+  },
+  "http://books.hblmjs.com": {
+   "r": 4,
+   "ms": 257,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.biqusk.com": {
+   "r": 0,
+   "ms": 1376,
+   "b": 35073,
+   "st": 200
+  },
+  "https://m.qinqinxsw.cc": {
+   "r": 0,
+   "ms": 2134,
+   "b": 35226,
+   "st": 200
+  },
+  "https://m.fqxs123.com": {
+   "r": 0,
+   "ms": 321,
+   "b": 22302,
+   "st": 200
+  },
+  "https://103.188.121.74/h5": {
+   "r": 4,
+   "ms": 244,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://www.tu93.biz": {
+   "r": 4,
+   "ms": 265,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.yeziwx.com": {
+   "r": 1,
+   "ms": 205,
+   "b": 54,
+   "st": 200
+  },
+  "https://m.rourouwu10.com": {
+   "r": 4,
+   "ms": 275,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.jcdf99.com": {
+   "r": 4,
+   "ms": 465,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.read52.com": {
+   "r": 4,
+   "ms": 278,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://m.xpxs.net": {
+   "r": 4,
+   "ms": 305,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.xpxs.net:443"
+  },
+  "http://www.66story.com": {
+   "r": 0,
+   "ms": 336,
+   "b": 36451,
+   "st": 200
+  },
+  "https://m.richvv.com": {
+   "r": 0,
+   "ms": 2083,
+   "b": 34290,
+   "st": 200
+  },
+  "https://m.quanbenwo.com": {
+   "r": 4,
+   "ms": 265,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.bulasw.com": {
+   "r": 0,
+   "ms": 1262,
+   "b": 3658,
+   "st": 200
+  },
+  "http://www.aixiashu.net": {
+   "r": 0,
+   "ms": 949,
+   "b": 35193,
+   "st": 200
+  },
+  "https://m.doufuyuedu.com": {
+   "r": 1,
+   "ms": 285,
+   "b": 478,
+   "st": 200
+  },
+  "https://www.ysg0.com": {
+   "r": 4,
+   "ms": 2215,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = https://www.eplsports365.com"
+  },
+  "https://m.xs7.com": {
+   "r": 4,
+   "ms": 299,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.6yxs.com": {
+   "r": 0,
+   "ms": 321,
+   "b": 148948,
+   "st": 200
+  },
+  "https://www.xinruipai.cn": {
+   "r": 1,
+   "ms": 333,
+   "b": 39,
+   "st": 200
+  },
+  "https://m.pzshen.com": {
+   "r": 4,
+   "ms": 2024,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://www.xbiquwx.la": {
+   "r": 0,
+   "ms": 1467,
+   "b": 33999,
+   "st": 200
+  },
+  "https://m.rouwenwu14.com": {
+   "r": 0,
+   "ms": 6897,
+   "b": 19965,
+   "st": 200
+  },
+  "http://www.daomubiji.org": {
+   "r": 1,
+   "ms": 340,
+   "b": 114,
+   "st": 200
+  },
+  "https://m.yuzhaiwen.com": {
+   "r": 4,
+   "ms": 336,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_UNRECOGNIZED_NAME(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://m.xbbxs.com": {
+   "r": 1,
+   "ms": 347,
+   "b": 114,
+   "st": 200
+  },
+  "https://www.00shu.la": {
+   "r": 0,
+   "ms": 2026,
+   "b": 35959,
+   "st": 200
+  },
+  "https://syosetu.org/?r18": {
+   "r": 3,
+   "ms": 367,
+   "b": 5212,
+   "st": 403
+  },
+  "https://m.ahfgb.com": {
+   "r": 3,
+   "ms": 359,
+   "b": 5183,
+   "st": 403
+  },
+  "https://www.wukongkanshu.com": {
+   "r": 4,
+   "ms": 461,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.sudugu.org": {
+   "r": 0,
+   "ms": 1929,
+   "b": 13372,
+   "st": 200
+  },
+  "http://www.81zw.tv": {
+   "r": 0,
+   "ms": 391,
+   "b": 6425,
+   "st": 200
+  },
+  "https://www.dmxs.org": {
+   "r": 3,
+   "ms": 368,
+   "b": 1,
+   "st": 403
+  },
+  "http://www.ikanshuba.com": {
+   "r": 0,
+   "ms": 339,
+   "b": 15929,
+   "st": 200
+  },
+  "https://trxs.cc": {
+   "r": 3,
+   "ms": 366,
+   "b": 1,
+   "st": 403
+  },
+  "http://www.daomubiji.org/?yuedu": {
+   "r": 1,
+   "ms": 349,
+   "b": 121,
+   "st": 200
+  },
+  "https://www.iwurexs.com": {
+   "r": 0,
+   "ms": 1313,
+   "b": 58802,
+   "st": 200
+  },
+  "https://wap.kanshushi.com": {
+   "r": 3,
+   "ms": 366,
+   "b": 5203,
+   "st": 403
+  },
+  "https://www.wfxs.tw": {
+   "r": 3,
+   "ms": 373,
+   "b": 5193,
+   "st": 403
+  },
+  "https://m.bqg221.com": {
+   "r": 4,
+   "ms": 275,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.xiguaks.com": {
+   "r": 3,
+   "ms": 394,
+   "b": 5089,
+   "st": 403
+  },
+  "https://www.37yq.com": {
+   "r": 0,
+   "ms": 2466,
+   "b": 27211,
+   "st": 200
+  },
+  "https://www.99csw.com": {
+   "r": 3,
+   "ms": 367,
+   "b": 5158,
+   "st": 403
+  },
+  "http://m.yuzhaiwu520.org": {
+   "r": 4,
+   "ms": 356,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed before full header was received, uri = http://m.yuzhaiwu520.org"
+  },
+  "https://lnovel.org": {
+   "r": 3,
+   "ms": 391,
+   "b": 5093,
+   "st": 403
+  },
+  "http://www.31xs.com": {
+   "r": 0,
+   "ms": 2395,
+   "b": 48740,
+   "st": 200
+  },
+  "https://wap.18biquge.com": {
+   "r": 1,
+   "ms": 2546,
+   "b": 0,
+   "st": 200
+  },
+  "https://www.biqukun.com": {
+   "r": 0,
+   "ms": 1441,
+   "b": 29942,
+   "st": 200
+  },
+  "https://www.30dushu.com": {
+   "r": 3,
+   "ms": 360,
+   "b": 5117,
+   "st": 403
+  },
+  "https://www.qiuxiaoshuo.org": {
+   "r": 3,
+   "ms": 517,
+   "b": 4917,
+   "st": 403
+  },
+  "https://m.52biquge.com": {
+   "r": 1,
+   "ms": 608,
+   "b": 163,
+   "st": 200
+  },
+  "https://www.baokuzw.com": {
+   "r": 0,
+   "ms": 399,
+   "b": 56735,
+   "st": 200
+  },
+  "http://www.soshu8.com": {
+   "r": 4,
+   "ms": 387,
+   "b": 6984,
+   "st": 521
+  },
+  "http://www.yysk.net": {
+   "r": 4,
+   "ms": 386,
+   "b": 6972,
+   "st": 521
+  },
+  "http://www.shuqi.cc": {
+   "r": 4,
+   "ms": 385,
+   "b": 6972,
+   "st": 521
+  },
+  "https://m.lazhaiwu.com": {
+   "r": 4,
+   "ms": 8176,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.zhaishulou.net": {
+   "r": 3,
+   "ms": 383,
+   "b": 110,
+   "st": 403
+  },
+  "http://www.lwxs.net": {
+   "r": 4,
+   "ms": 388,
+   "b": 6972,
+   "st": 521
+  },
+  "https://readnovelfull.com": {
+   "r": 4,
+   "ms": 413,
+   "b": 7006,
+   "st": 521
+  },
+  "https://www.shutuwx.com": {
+   "r": 0,
+   "ms": 427,
+   "b": 46476,
+   "st": 200
+  },
+  "https://www.tianjizw.com": {
+   "r": 0,
+   "ms": 475,
+   "b": 52710,
+   "st": 200
+  },
+  "https://m.biqugl.com": {
+   "r": 4,
+   "ms": 19,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.biqugl.com:443"
+  },
+  "http://www.kmwx.net": {
+   "r": 0,
+   "ms": 341,
+   "b": 12305,
+   "st": 200
+  },
+  "https://www.lianyiwx.com": {
+   "r": 0,
+   "ms": 687,
+   "b": 44657,
+   "st": 200
+  },
+  "http://www.38wx.net": {
+   "r": 4,
+   "ms": 391,
+   "b": 6972,
+   "st": 521
+  },
+  "https://www.xiaoxiaobook.com": {
+   "r": 0,
+   "ms": 562,
+   "b": 65637,
+   "st": 200
+  },
+  "https://m.po18yu.com": {
+   "r": 4,
+   "ms": 8011,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.52cake.net": {
+   "r": 1,
+   "ms": 420,
+   "b": 267,
+   "st": 200
+  },
+  "http://m.qunshu.net": {
+   "r": 4,
+   "ms": 397,
+   "b": 6974,
+   "st": 521
+  },
+  "http://www.acgzc.com": {
+   "r": 4,
+   "ms": 98,
+   "b": 362,
+   "st": 503
+  },
+  "http://m.dushuge.com": {
+   "r": 4,
+   "ms": 554,
+   "b": 6980,
+   "st": 521
+  },
+  "http://m.gugexs.com": {
+   "r": 0,
+   "ms": 2407,
+   "b": 59806,
+   "st": 200
+  },
+  "https://m.yiqushuku.com": {
+   "r": 4,
+   "ms": 447,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.qixinge.com": {
+   "r": 4,
+   "ms": 586,
+   "b": 6990,
+   "st": 521
+  },
+  "https://www.huangdizhijia.com": {
+   "r": 4,
+   "ms": 445,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.iwurexs.net": {
+   "r": 4,
+   "ms": 428,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.myyqxs.cc": {
+   "r": 3,
+   "ms": 480,
+   "b": 477,
+   "st": 403
+  },
+  "https://www.rouwennp.club": {
+   "r": 4,
+   "ms": 496,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_UNRECOGNIZED_NAME(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://m.shuqixs.cc": {
+   "r": 3,
+   "ms": 180,
+   "b": 5143,
+   "st": 403
+  },
+  "http://www.qududu.com": {
+   "r": 4,
+   "ms": 576,
+   "b": 6984,
+   "st": 521
+  },
+  "https://www.23us.tw": {
+   "r": 4,
+   "ms": 469,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.zhonghuashici.com": {
+   "r": 0,
+   "ms": 391,
+   "b": 26840,
+   "st": 200
+  },
+  "https://wap.xyushuwu11.com": {
+   "r": 4,
+   "ms": 439,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.shuqixs.cc": {
+   "r": 3,
+   "ms": 176,
+   "b": 5147,
+   "st": 403
+  },
+  "https://www.aixiaxsw.com": {
+   "r": 0,
+   "ms": 1890,
+   "b": 35193,
+   "st": 200
+  },
+  "https://www.58kanshu.cc": {
+   "r": 4,
+   "ms": 386,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://m.po18wen.xyz": {
+   "r": 4,
+   "ms": 8891,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.23uswx.net": {
+   "r": 4,
+   "ms": 469,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.52c.net": {
+   "r": 4,
+   "ms": 473,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.huangdizhijia.com": {
+   "r": 4,
+   "ms": 464,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://m.xinbanzhu.net": {
+   "r": 1,
+   "ms": 485,
+   "b": 1019,
+   "st": 200
+  },
+  "https://m.qianyege.com": {
+   "r": 0,
+   "ms": 3096,
+   "b": 62499,
+   "st": 200
+  },
+  "https://www.doufu.me": {
+   "r": 4,
+   "ms": 235,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://yunqi.qq.com": {
+   "r": 0,
+   "ms": 1626,
+   "b": 207364,
+   "st": 200
+  },
+  "https://wap.powenwu6.com": {
+   "r": 4,
+   "ms": 484,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.yizhiyc.com": {
+   "r": 4,
+   "ms": 2166,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.yizhiyc.com:443"
+  },
+  "https://www.maxreader.la": {
+   "r": 4,
+   "ms": 463,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://syosetu.org": {
+   "r": 3,
+   "ms": 374,
+   "b": 5212,
+   "st": 403
+  },
+  "http://www.bqg36.com": {
+   "r": 0,
+   "ms": 498,
+   "b": 29573,
+   "st": 200
+  },
+  "http://www.taijizhidian.com": {
+   "r": 0,
+   "ms": 1987,
+   "b": 113571,
+   "st": 200
+  },
+  "http://www.shubang.net/book": {
+   "r": 0,
+   "ms": 517,
+   "b": 20750,
+   "st": 200
+  },
+  "https://m.sdhear.com": {
+   "r": 4,
+   "ms": 483,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.uidzhx.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ibiquges.com": {
+   "r": 4,
+   "ms": 448,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.qiangkezu.com": {
+   "r": 0,
+   "ms": 823,
+   "b": 205688,
+   "st": 200
+  },
+  "http://www.20zw.com": {
+   "r": 0,
+   "ms": 710,
+   "b": 43875,
+   "st": 200
+  },
+  "http://123xiaoqiang.me": {
+   "r": 0,
+   "ms": 627,
+   "b": 24716,
+   "st": 200
+  },
+  "https://m.yuzhaiwuone.com": {
+   "r": 4,
+   "ms": 8581,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.kanshuba.org": {
+   "r": 4,
+   "ms": 383,
+   "b": 6986,
+   "st": 521
+  },
+  "https://www.baimalou123.com": {
+   "r": 0,
+   "ms": 2952,
+   "b": 27338,
+   "st": 200
+  },
+  "http://www.fuxiaoshu.com": {
+   "r": 3,
+   "ms": 532,
+   "b": 5662,
+   "st": 403
+  },
+  "https://69shu.net": {
+   "r": 0,
+   "ms": 719,
+   "b": 101898,
+   "st": 200
+  },
+  "http://m.90bole.com": {
+   "r": 4,
+   "ms": 552,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Connection closed while receiving data, uri = https://m.90bole.com/"
+  },
+  "http://m.yunxs.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xiaoshuobuluo.com": {
+   "r": 0,
+   "ms": 716,
+   "b": 17544,
+   "st": 200
+  },
+  "https://www.sjks88.com": {
+   "r": 0,
+   "ms": 527,
+   "b": 16817,
+   "st": 200
+  },
+  "https://www.changyeyuhuo.com": {
+   "r": 0,
+   "ms": 1172,
+   "b": 188383,
+   "st": 200
+  },
+  "http://www.83xs.com": {
+   "r": 4,
+   "ms": 437,
+   "b": 6972,
+   "st": 521
+  },
+  "https://www.esjzone.me": {
+   "r": 4,
+   "ms": 362,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://chuangshi.qq.com": {
+   "r": 0,
+   "ms": 1908,
+   "b": 209886,
+   "st": 200
+  },
+  "http://www.lvzhu.cc": {
+   "r": 1,
+   "ms": 501,
+   "b": 1507,
+   "st": 200
+  },
+  "https://m.ibiquge.info": {
+   "r": 4,
+   "ms": 427,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.timotxt.com": {
+   "r": 3,
+   "ms": 370,
+   "b": 6021,
+   "st": 403
+  },
+  "https://www.rouwenwu12.com": {
+   "r": 1,
+   "ms": 577,
+   "b": 114,
+   "st": 200
+  },
+  "http://m.lvzhu.cc": {
+   "r": 1,
+   "ms": 502,
+   "b": 1505,
+   "st": 200
+  },
+  "http://www.zhuishu.cc": {
+   "r": 4,
+   "ms": 720,
+   "b": 6984,
+   "st": 521
+  },
+  "http://www.shubang.net": {
+   "r": 0,
+   "ms": 498,
+   "b": 87978,
+   "st": 200
+  },
+  "http://www.u33.me": {
+   "r": 3,
+   "ms": 797,
+   "b": 138,
+   "st": 404
+  },
+  "http://www.yunxs.com": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.92wx.la": {
+   "r": 0,
+   "ms": 629,
+   "b": 53121,
+   "st": 200
+  },
+  "https://www.jianpan.la": {
+   "r": 4,
+   "ms": 411,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.ibiquge.info": {
+   "r": 4,
+   "ms": 435,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.qsyz.net": {
+   "r": 0,
+   "ms": 761,
+   "b": 33396,
+   "st": 200
+  },
+  "http://www.kushuge.com": {
+   "r": 0,
+   "ms": 1624,
+   "b": 42295,
+   "st": 200
+  },
+  "https://m.po18yun.com": {
+   "r": 4,
+   "ms": 1445,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.25zw.net": {
+   "r": 0,
+   "ms": 614,
+   "b": 6425,
+   "st": 200
+  },
+  "http://www.huanhuanzw.com": {
+   "r": 3,
+   "ms": 741,
+   "b": 4993,
+   "st": 403
+  },
+  "https://www.hzxsw.com": {
+   "r": 4,
+   "ms": 581,
+   "b": 6978,
+   "st": 521
+  },
+  "http://m.kk169.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.ynnjmy.com": {
+   "r": 3,
+   "ms": 2874,
+   "b": 87212,
+   "st": 404
+  },
+  "http://www.sgxiaoshuo.com": {
+   "r": 0,
+   "ms": 835,
+   "b": 43420,
+   "st": 200
+  },
+  "https://aaread.space": {
+   "r": 3,
+   "ms": 396,
+   "b": 4914,
+   "st": 403
+  },
+  "https://www.nanyou15.com": {
+   "r": 0,
+   "ms": 1085,
+   "b": 67374,
+   "st": 200
+  },
+  "https://www.tycqzw.la": {
+   "r": 4,
+   "ms": 704,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.bookxuan.org": {
+   "r": 0,
+   "ms": 677,
+   "b": 18226,
+   "st": 200
+  },
+  "http://www.ik555.net": {
+   "r": 0,
+   "ms": 474,
+   "b": 44894,
+   "st": 200
+  },
+  "http://m.bgnovel.com": {
+   "r": 0,
+   "ms": 1133,
+   "b": 34894,
+   "st": 200
+  },
+  "https://wap.ibiquges.org": {
+   "r": 4,
+   "ms": 616,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.15zw.com": {
+   "r": 0,
+   "ms": 480,
+   "b": 27861,
+   "st": 200
+  },
+  "https://www.changduzw.com": {
+   "r": 4,
+   "ms": 600,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.256zw.cc": {
+   "r": 4,
+   "ms": 672,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.xichubao.com": {
+   "r": 1,
+   "ms": 754,
+   "b": 452,
+   "st": 200
+  },
+  "http://www.jdxs.cc": {
+   "r": 0,
+   "ms": 1590,
+   "b": 14355,
+   "st": 200
+  },
+  "https://www.zrfsxs.com": {
+   "r": 1,
+   "ms": 713,
+   "b": 1509,
+   "st": 200
+  },
+  "https://m.1qxs.com": {
+   "r": 4,
+   "ms": 677,
+   "b": 556,
+   "st": 502
+  },
+  "http://www.diyibanzhu.buzz": {
+   "r": 0,
+   "ms": 1250,
+   "b": 36007,
+   "st": 200
+  },
+  "http://www.zzrx.net": {
+   "r": 0,
+   "ms": 1359,
+   "b": 26460,
+   "st": 200
+  },
+  "https://m.woo15.com": {
+   "r": 0,
+   "ms": 1341,
+   "b": 77448,
+   "st": 200
+  },
+  "http://www.ppxsw.cc": {
+   "r": 0,
+   "ms": 703,
+   "b": 59623,
+   "st": 200
+  },
+  "https://69shuba.cx": {
+   "r": 3,
+   "ms": 726,
+   "b": 14,
+   "st": 403
+  },
+  "https://www.mengyuanshuchengcn.com": {
+   "r": 0,
+   "ms": 1320,
+   "b": 24706,
+   "st": 200
+  },
+  "https://xakxsw.com": {
+   "r": 0,
+   "ms": 691,
+   "b": 9993,
+   "st": 200
+  },
+  "https://www.pilisf.com": {
+   "r": 3,
+   "ms": 729,
+   "b": 5027,
+   "st": 403
+  },
+  "https://m.juzixs.vip": {
+   "r": 4,
+   "ms": 626,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.wenxuedu.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.242xs.info": {
+   "r": 1,
+   "ms": 691,
+   "b": 1509,
+   "st": 200
+  },
+  "https://www.wenxuesk.net": {
+   "r": 4,
+   "ms": 710,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.daomubiji.com": {
+   "r": 0,
+   "ms": 975,
+   "b": 42068,
+   "st": 200
+  },
+  "https://www.iwurexs.info": {
+   "r": 4,
+   "ms": 708,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.shumilou.co": {
+   "r": 3,
+   "ms": 755,
+   "b": 110,
+   "st": 403
+  },
+  "https://www.xbiquge.la": {
+   "r": 4,
+   "ms": 636,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.biqooge.com": {
+   "r": 4,
+   "ms": 2425,
+   "b": 7181,
+   "st": 523
+  },
+  "http://www.97mv.cn": {
+   "r": 1,
+   "ms": 2186,
+   "b": 0,
+   "st": 200
+  },
+  "https://www.ibiquges.org": {
+   "r": 4,
+   "ms": 638,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.i7wx.net": {
+   "r": 0,
+   "ms": 1133,
+   "b": 42842,
+   "st": 200
+  },
+  "http://m.dhzw.cc": {
+   "r": 0,
+   "ms": 606,
+   "b": 4730,
+   "st": 200
+  },
+  "https://www.piaotian.so": {
+   "r": 0,
+   "ms": 812,
+   "b": 12998,
+   "st": 200
+  },
+  "http://7778877.com": {
+   "r": 1,
+   "ms": 1630,
+   "b": 296,
+   "st": 200
+  },
+  "http://www.szhhlt.com": {
+   "r": 0,
+   "ms": 1931,
+   "b": 26004,
+   "st": 200
+  },
+  "https://www.tycqzw.com": {
+   "r": 4,
+   "ms": 389,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.bixiange.top": {
+   "r": 0,
+   "ms": 618,
+   "b": 29617,
+   "st": 200
+  },
+  "https://m.bqg18.cc": {
+   "r": 0,
+   "ms": 611,
+   "b": 10916,
+   "st": 200
+  },
+  "https://www.huanyuan.app": {
+   "r": 1,
+   "ms": 1134,
+   "b": 452,
+   "st": 200
+  },
+  "http://m.diyibanzhu.buzz": {
+   "r": 0,
+   "ms": 1771,
+   "b": 36007,
+   "st": 200
+  },
+  "https://www.wodexs.com": {
+   "r": 1,
+   "ms": 770,
+   "b": 114,
+   "st": 200
+  },
+  "https://www.yanqinggang.com": {
+   "r": 0,
+   "ms": 4183,
+   "b": 39932,
+   "st": 200
+  },
+  "http://www.biquge5200.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.b520.cc": {
+   "r": 0,
+   "ms": 1075,
+   "b": 27757,
+   "st": 200
+  },
+  "http://m.6lg.org": {
+   "r": 0,
+   "ms": 896,
+   "b": 23392,
+   "st": 200
+  },
+  "http://m.biqugedd.com": {
+   "r": 4,
+   "ms": 10,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.zw43.com": {
+   "r": 1,
+   "ms": 874,
+   "b": 114,
+   "st": 200
+  },
+  "https://www.xyshu8.com": {
+   "r": 1,
+   "ms": 906,
+   "b": 39,
+   "st": 200
+  },
+  "https://mfirst.yeduxiaoshuoo.com": {
+   "r": 0,
+   "ms": 911,
+   "b": 16437,
+   "st": 200
+  },
+  "https://m.rouwenge.com": {
+   "r": 4,
+   "ms": 489,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://www.tanmenba.com": {
+   "r": 3,
+   "ms": 1279,
+   "b": 5013,
+   "st": 403
+  },
+  "http://www.shuyaya.net": {
+   "r": 0,
+   "ms": 1322,
+   "b": 42579,
+   "st": 200
+  },
+  "https://www.qbtr.cc": {
+   "r": 0,
+   "ms": 993,
+   "b": 27316,
+   "st": 200
+  },
+  "http://m.liudatxt.net": {
+   "r": 0,
+   "ms": 932,
+   "b": 17282,
+   "st": 200
+  },
+  "http://www.39yd.com": {
+   "r": 3,
+   "ms": 2264,
+   "b": 254,
+   "st": 410
+  },
+  "https://www.quanbentxt.net": {
+   "r": 0,
+   "ms": 983,
+   "b": 12995,
+   "st": 200
+  },
+  "http://m.uuxs.info": {
+   "r": 0,
+   "ms": 641,
+   "b": 17023,
+   "st": 200
+  },
+  "http://www.uuxs.info": {
+   "r": 0,
+   "ms": 650,
+   "b": 35354,
+   "st": 200
+  },
+  "https://www.smkan.top": {
+   "r": 4,
+   "ms": 8001,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.biquge123.cc": {
+   "r": 0,
+   "ms": 1043,
+   "b": 28811,
+   "st": 200
+  },
+  "https://www.qb5.io": {
+   "r": 0,
+   "ms": 989,
+   "b": 14945,
+   "st": 200
+  },
+  "https://m.bqg122.com": {
+   "r": 0,
+   "ms": 691,
+   "b": 5536,
+   "st": 200
+  },
+  "http://wap.qiqixs.info": {
+   "r": 0,
+   "ms": 834,
+   "b": 20037,
+   "st": 200
+  },
+  "http://www.yiruan.org": {
+   "r": 0,
+   "ms": 681,
+   "b": 31648,
+   "st": 200
+  },
+  "http://www.bqg24.com": {
+   "r": 0,
+   "ms": 1368,
+   "b": 29440,
+   "st": 200
+  },
+  "https://www.siluke520.com": {
+   "r": 0,
+   "ms": 1232,
+   "b": 14178,
+   "st": 200
+  },
+  "https://www.1qxs.com": {
+   "r": 4,
+   "ms": 993,
+   "b": 556,
+   "st": 502
+  },
+  "http://www.sudugu.co": {
+   "r": 0,
+   "ms": 1023,
+   "b": 17860,
+   "st": 200
+  },
+  "https://wap.vcudu.com": {
+   "r": 0,
+   "ms": 1716,
+   "b": 9433,
+   "st": 200
+  },
+  "https://m.yuzhaiwu.asia": {
+   "r": 0,
+   "ms": 1221,
+   "b": 18527,
+   "st": 200
+  },
+  "https://www.chunyushuwu.com": {
+   "r": 0,
+   "ms": 1023,
+   "b": 6990,
+   "st": 200
+  },
+  "https://onehu.xyz": {
+   "r": 0,
+   "ms": 1027,
+   "b": 55698,
+   "st": 200
+  },
+  "http://wap.shenshuwx.com": {
+   "r": 0,
+   "ms": 878,
+   "b": 19282,
+   "st": 200
+  },
+  "https://m.mddtxt.net": {
+   "r": 0,
+   "ms": 1325,
+   "b": 22853,
+   "st": 200
+  },
+  "https://www.ibotaodz.org": {
+   "r": 4,
+   "ms": 709,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: Hostname mismatch(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.ai9w.com": {
+   "r": 0,
+   "ms": 2150,
+   "b": 18019,
+   "st": 200
+  },
+  "https://www.trxs123.com": {
+   "r": 0,
+   "ms": 1369,
+   "b": 22302,
+   "st": 200
+  },
+  "https://m.51eshu.com": {
+   "r": 0,
+   "ms": 997,
+   "b": 15228,
+   "st": 200
+  },
+  "https://www.shoujixs.net": {
+   "r": 0,
+   "ms": 1032,
+   "b": 32106,
+   "st": 200
+  },
+  "https://www.hljzc.cc": {
+   "r": 3,
+   "ms": 885,
+   "b": 110,
+   "st": 403
+  },
+  "https://www.bqg2.org": {
+   "r": 0,
+   "ms": 576,
+   "b": 30536,
+   "st": 200
+  },
+  "http://www.36xs.net": {
+   "r": 4,
+   "ms": 915,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.lameixs.net": {
+   "r": 3,
+   "ms": 1060,
+   "b": 1256,
+   "st": 400
+  },
+  "https://www.ysfwxc.com": {
+   "r": 1,
+   "ms": 828,
+   "b": 209,
+   "st": 202
+  },
+  "https://web.popo.city": {
+   "r": 0,
+   "ms": 1492,
+   "b": 17157,
+   "st": 200
+  },
+  "https://m.175book.com": {
+   "r": 4,
+   "ms": 681,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.lengmen.org/search": {
+   "r": 1,
+   "ms": 1688,
+   "b": 483,
+   "st": 200
+  },
+  "http://m.yushuwu.asia": {
+   "r": 0,
+   "ms": 1452,
+   "b": 18460,
+   "st": 200
+  },
+  "http://wap.qiliuxs.com": {
+   "r": 0,
+   "ms": 924,
+   "b": 13558,
+   "st": 200
+  },
+  "https://m.dmxso.com": {
+   "r": 0,
+   "ms": 936,
+   "b": 85795,
+   "st": 200
+  },
+  "https://m.iwurexs.com": {
+   "r": 0,
+   "ms": 1300,
+   "b": 26975,
+   "st": 200
+  },
+  "https://m.kuaishuku.net": {
+   "r": 4,
+   "ms": 1012,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://qbtr.cc": {
+   "r": 0,
+   "ms": 1466,
+   "b": 27316,
+   "st": 200
+  },
+  "https://m.xaanr.com": {
+   "r": 0,
+   "ms": 1137,
+   "b": 224470,
+   "st": 200
+  },
+  "https://m.waptxt.org": {
+   "r": 0,
+   "ms": 850,
+   "b": 13754,
+   "st": 200
+  },
+  "http://m.aixiawx.com": {
+   "r": 0,
+   "ms": 937,
+   "b": 23086,
+   "st": 200
+  },
+  "https://www.lengmen.org": {
+   "r": 3,
+   "ms": 1914,
+   "b": 9,
+   "st": 401
+  },
+  "https://rawkuma.com": {
+   "r": 0,
+   "ms": 1307,
+   "b": 54144,
+   "st": 200
+  },
+  "https://m.shuhui8.cc": {
+   "r": 0,
+   "ms": 915,
+   "b": 10819,
+   "st": 200
+  },
+  "https://m.bqg330.com": {
+   "r": 0,
+   "ms": 1036,
+   "b": 13447,
+   "st": 200
+  },
+  "https://www.ddyueshu.com": {
+   "r": 4,
+   "ms": 939,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ddyueshu.cc:443"
+  },
+  "https://m.ok120.net": {
+   "r": 0,
+   "ms": 2023,
+   "b": 73841,
+   "st": 200
+  },
+  "https://www.bqg1.com": {
+   "r": 0,
+   "ms": 2204,
+   "b": 14347,
+   "st": 200
+  },
+  "http://www.xstxt.com": {
+   "r": 0,
+   "ms": 1715,
+   "b": 44167,
+   "st": 200
+  },
+  "https://m.bqg332.com": {
+   "r": 0,
+   "ms": 1220,
+   "b": 13265,
+   "st": 200
+  },
+  "https://www.zhonghuadiancang.com": {
+   "r": 4,
+   "ms": 21,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zhonghuadiancang.com:443"
+  },
+  "https://www.92wx.la": {
+   "r": 4,
+   "ms": 423,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://m.x33yq.org": {
+   "r": 0,
+   "ms": 1008,
+   "b": 14874,
+   "st": 200
+  },
+  "https://m.bqg228.com": {
+   "r": 0,
+   "ms": 1290,
+   "b": 13537,
+   "st": 200
+  },
+  "http://www.9920102.com": {
+   "r": 4,
+   "ms": 16,
+   "b": 109,
+   "st": 502
+  },
+  "https://lwkk.xyz": {
+   "r": 1,
+   "ms": 1337,
+   "b": 470,
+   "st": 200
+  },
+  "https://kuronavi.blog": {
+   "r": 1,
+   "ms": 2414,
+   "b": 0,
+   "st": 200
+  },
+  "https://www.4zw.cc": {
+   "r": 3,
+   "ms": 2110,
+   "b": 138,
+   "st": 404
+  },
+  "https://www.piaotian.org": {
+   "r": 1,
+   "ms": 1334,
+   "b": 39,
+   "st": 200
+  },
+  "http://www.pksge.com": {
+   "r": 0,
+   "ms": 852,
+   "b": 18241,
+   "st": 200
+  },
+  "https://www.qbtxt.net": {
+   "r": 1,
+   "ms": 1357,
+   "b": 39,
+   "st": 200
+  },
+  "https://www.zongcaixiaoshuow.com": {
+   "r": 0,
+   "ms": 1366,
+   "b": 20593,
+   "st": 200
+  },
+  "http://www.bookxuan.com": {
+   "r": 3,
+   "ms": 1731,
+   "b": 513,
+   "st": 403
+  },
+  "m.xxbiqudu.com": {
+   "r": 4,
+   "ms": 0,
+   "b": 0,
+   "st": -1,
+   "n": "地址无效"
+  },
+  "http://www.bjcan8.com": {
+   "r": 0,
+   "ms": 1249,
+   "b": 99450,
+   "st": 200
+  },
+  "https://www.biquge78.cc": {
+   "r": 0,
+   "ms": 1386,
+   "b": 22220,
+   "st": 200
+  },
+  "http://m.wsskw.com": {
+   "r": 0,
+   "ms": 829,
+   "b": 26975,
+   "st": 200
+  },
+  "https://www.bqg6.com": {
+   "r": 0,
+   "ms": 1387,
+   "b": 27734,
+   "st": 200
+  },
+  "https://www.luoxia123.com": {
+   "r": 0,
+   "ms": 1358,
+   "b": 19937,
+   "st": 200
+  },
+  "https://www.yanyuzw.com": {
+   "r": 0,
+   "ms": 1352,
+   "b": 12950,
+   "st": 200
+  },
+  "https://www.bqg7.com": {
+   "r": 0,
+   "ms": 1440,
+   "b": 32311,
+   "st": 200
+  },
+  "http://m.bjcan8.com": {
+   "r": 0,
+   "ms": 1241,
+   "b": 99450,
+   "st": 200
+  },
+  "www.huanxiangji.com": {
+   "r": 4,
+   "ms": 0,
+   "b": 0,
+   "st": -1,
+   "n": "地址无效"
+  },
+  "http://wap.80zw.la": {
+   "r": 0,
+   "ms": 1039,
+   "b": 49769,
+   "st": 200
+  },
+  "https://m.bqg225.com": {
+   "r": 0,
+   "ms": 927,
+   "b": 11053,
+   "st": 200
+  },
+  "https://wap.ishuquge.la": {
+   "r": 0,
+   "ms": 1325,
+   "b": 17485,
+   "st": 200
+  },
+  "http://m.meiguixs.net": {
+   "r": 0,
+   "ms": 2107,
+   "b": 14335,
+   "st": 200
+  },
+  "http://www.paper027.com": {
+   "r": 0,
+   "ms": 1636,
+   "b": 108544,
+   "st": 200
+  },
+  "http://www.dule.cc": {
+   "r": 0,
+   "ms": 971,
+   "b": 63406,
+   "st": 200
+  },
+  "http://www.botaodz.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.zfangchan.com": {
+   "r": 0,
+   "ms": 1700,
+   "b": 58414,
+   "st": 200
+  },
+  "https://www.lewen0001.com": {
+   "r": 4,
+   "ms": 2145,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://www.wanbenxs.com": {
+   "r": 0,
+   "ms": 2945,
+   "b": 27337,
+   "st": 200
+  },
+  "https://www.48wx.org": {
+   "r": 0,
+   "ms": 1422,
+   "b": 12916,
+   "st": 200
+  },
+  "https://www.zfangchan.com": {
+   "r": 0,
+   "ms": 1719,
+   "b": 72906,
+   "st": 200
+  },
+  "https://www.ranwen.tw": {
+   "r": 0,
+   "ms": 3203,
+   "b": 14274,
+   "st": 200
+  },
+  "http://m.gashuw.com": {
+   "r": 0,
+   "ms": 811,
+   "b": 15087,
+   "st": 200
+  },
+  "https://m.wmp8.com": {
+   "r": 0,
+   "ms": 1137,
+   "b": 17581,
+   "st": 200
+  },
+  "https://wap.biqusk.com": {
+   "r": 0,
+   "ms": 1395,
+   "b": 25711,
+   "st": 200
+  },
+  "http://www.80zw.cc": {
+   "r": 0,
+   "ms": 608,
+   "b": 6425,
+   "st": 200
+  },
+  "http://www.aixiatxt.com": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.shunong.com": {
+   "r": 0,
+   "ms": 1438,
+   "b": 44830,
+   "st": 200
+  },
+  "https://m.wcxsw.com": {
+   "r": 0,
+   "ms": 1222,
+   "b": 6425,
+   "st": 200
+  },
+  "https://www.tianlai01.com": {
+   "r": 4,
+   "ms": 2398,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://www.77shuku.net": {
+   "r": 0,
+   "ms": 894,
+   "b": 53488,
+   "st": 200
+  },
+  "http://www.00shu.com": {
+   "r": 0,
+   "ms": 1714,
+   "b": 35959,
+   "st": 200
+  },
+  "http://www.badaoge.org": {
+   "r": 0,
+   "ms": 817,
+   "b": 31462,
+   "st": 200
+  },
+  "https://www.ibiquge.net已整理": {
+   "r": 4,
+   "ms": 5,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ibiquge.net%E5%B7%B2%E6%95%B4%E7%90%86:443"
+  },
+  "https://www.ybsww.com": {
+   "r": 0,
+   "ms": 1791,
+   "b": 251875,
+   "st": 200
+  },
+  "https://www.gzhgxs.com": {
+   "r": 0,
+   "ms": 955,
+   "b": 20294,
+   "st": 200
+  },
+  "http://www.108shu.com": {
+   "r": 4,
+   "ms": 1349,
+   "b": 923,
+   "st": 503
+  },
+  "http://m.kushuge.com": {
+   "r": 0,
+   "ms": 1757,
+   "b": 42295,
+   "st": 200
+  },
+  "http://www.zzs5.info": {
+   "r": 0,
+   "ms": 1058,
+   "b": 65831,
+   "st": 200
+  },
+  "https://www.myhaitang.cc": {
+   "r": 4,
+   "ms": 8470,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ishuquge.la": {
+   "r": 0,
+   "ms": 1334,
+   "b": 42136,
+   "st": 200
+  },
+  "https://www.mbtxtt.com": {
+   "r": 0,
+   "ms": 1472,
+   "b": 13336,
+   "st": 200
+  },
+  "https://www.yunxuange.com": {
+   "r": 0,
+   "ms": 1329,
+   "b": 44857,
+   "st": 200
+  },
+  "https://www.liquge.com": {
+   "r": 4,
+   "ms": 2228,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://www.shouda8.net": {
+   "r": 0,
+   "ms": 2074,
+   "b": 29988,
+   "st": 200
+  },
+  "https://www.bxwx.la": {
+   "r": 0,
+   "ms": 2371,
+   "b": 27449,
+   "st": 200
+  },
+  "https://www.50zww.net": {
+   "r": 4,
+   "ms": 2836,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://m.jszxfx.com": {
+   "r": 0,
+   "ms": 2304,
+   "b": 12983,
+   "st": 200
+  },
+  "http://www.luoqiu.io": {
+   "r": 0,
+   "ms": 1502,
+   "b": 14641,
+   "st": 200
+  },
+  "https://www.xxbiqudu.com": {
+   "r": 0,
+   "ms": 4530,
+   "b": 36919,
+   "st": 200
+  },
+  "https://www.nvyoumh01.top": {
+   "r": 4,
+   "ms": 2484,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://m.xiaoshuo520.com": {
+   "r": 4,
+   "ms": 2229,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.xiaoshuo520.com:443"
+  },
+  "https://m.min-yuan.com": {
+   "r": 0,
+   "ms": 2330,
+   "b": 57587,
+   "st": 200
+  },
+  "https://m.ranwen.tw": {
+   "r": 0,
+   "ms": 2306,
+   "b": 30857,
+   "st": 200
+  },
+  "https://www.sinicprint.com": {
+   "r": 0,
+   "ms": 1959,
+   "b": 18146,
+   "st": 200
+  },
+  "https://154.37.155.223": {
+   "r": 4,
+   "ms": 2401,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //154.37.155.223:443"
+  },
+  "https://m.zwduxs.com": {
+   "r": 4,
+   "ms": 3036,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.zwduxs.com:443"
+  },
+  "https://yuwangshe.in": {
+   "r": 0,
+   "ms": 2971,
+   "b": 67484,
+   "st": 200
+  },
+  "https://www.qimaozw.com": {
+   "r": 0,
+   "ms": 3648,
+   "b": 60994,
+   "st": 200
+  },
+  "https://m.xsw.tw": {
+   "r": 4,
+   "ms": 2510,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.xsw.tw:443"
+  },
+  "https://m.00shu.la": {
+   "r": 0,
+   "ms": 2833,
+   "b": 10623,
+   "st": 200
+  },
+  "http://www.huanxiangji.com": {
+   "r": 0,
+   "ms": 2597,
+   "b": 41456,
+   "st": 200
+  },
+  "https://www.168txt.cc": {
+   "r": 0,
+   "ms": 2610,
+   "b": 24094,
+   "st": 200
+  },
+  "http://m.s4yd.com": {
+   "r": 3,
+   "ms": 29,
+   "b": 640,
+   "st": 403
+  },
+  "https://m.yueshu.la": {
+   "r": 4,
+   "ms": 464,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.aixiashu.org": {
+   "r": 0,
+   "ms": 939,
+   "b": 35193,
+   "st": 200
+  },
+  "https://pck.tvguaa.com": {
+   "r": 0,
+   "ms": 807,
+   "b": 33966,
+   "st": 200
+  },
+  "https://www.oldtimescc.com": {
+   "r": 0,
+   "ms": 3105,
+   "b": 27357,
+   "st": 200
+  },
+  "https://m.zhuishu.com": {
+   "r": 0,
+   "ms": 2917,
+   "b": 41942,
+   "st": 200
+  },
+  "http://www.123xyq.com": {
+   "r": 0,
+   "ms": 2126,
+   "b": 29009,
+   "st": 200
+  },
+  "https://www.aiquxs.com": {
+   "r": 0,
+   "ms": 916,
+   "b": 13726,
+   "st": 200
+  },
+  "https://xn--vcsx64d.alicesw12.xyz": {
+   "r": 1,
+   "ms": 1410,
+   "b": 1814,
+   "st": 200
+  },
+  "https://m.bqg220.com": {
+   "r": 0,
+   "ms": 931,
+   "b": 13614,
+   "st": 200
+  },
+  "https://www.rdqsdy.net": {
+   "r": 0,
+   "ms": 2978,
+   "b": 37042,
+   "st": 200
+  },
+  "https://www.dubuxiaoshuo.com": {
+   "r": 4,
+   "ms": 2923,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.dubuxiaoshuo.com:443"
+  },
+  "http://www.qu-la.com": {
+   "r": 0,
+   "ms": 3087,
+   "b": 19041,
+   "st": 200
+  },
+  "https://154.37.154.1": {
+   "r": 4,
+   "ms": 2968,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //154.37.154.1:443"
+  },
+  "https://www.szyangxiao.com": {
+   "r": 4,
+   "ms": 8187,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.qirebook.com": {
+   "r": 0,
+   "ms": 979,
+   "b": 27600,
+   "st": 200
+  },
+  "https://www.bbiquge.cc": {
+   "r": 0,
+   "ms": 936,
+   "b": 26862,
+   "st": 200
+  },
+  "https://www.qu-la.com": {
+   "r": 0,
+   "ms": 1877,
+   "b": 19041,
+   "st": 200
+  },
+  "https://www.jile1.com": {
+   "r": 4,
+   "ms": 3180,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.jile1.com:443"
+  },
+  "https://www.23wx.la": {
+   "r": 0,
+   "ms": 1384,
+   "b": 35466,
+   "st": 200
+  },
+  "http://m.i7wx.net": {
+   "r": 0,
+   "ms": 2322,
+   "b": 23672,
+   "st": 200
+  },
+  "https://m.45zw.cc": {
+   "r": 0,
+   "ms": 1723,
+   "b": 27287,
+   "st": 200
+  },
+  "https://www.feiyuefw.net": {
+   "r": 4,
+   "ms": 3279,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.feiyuefw.net:443"
+  },
+  "https://m.quyuzhaiwu.com": {
+   "r": 4,
+   "ms": 3271,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.quyuzhaiwu.com:443"
+  },
+  "https://www.xsjtxt.com": {
+   "r": 4,
+   "ms": 3222,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xsjtxt.com:443"
+  },
+  "https://m.seyuwen.com": {
+   "r": 4,
+   "ms": 3215,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.seyuwen.com:443"
+  },
+  "https://wap.maxreader.net": {
+   "r": 4,
+   "ms": 3038,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //wap.maxreader.net:443"
+  },
+  "https://wap.pan8.net": {
+   "r": 4,
+   "ms": 3127,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //wap.pan8.net:443"
+  },
+  "https://doupocangqiong1.com": {
+   "r": 4,
+   "ms": 3181,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //doupocangqiong1.com:443"
+  },
+  "https://www.doupocangqiong1.com": {
+   "r": 4,
+   "ms": 3142,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.doupocangqiong1.com:443"
+  },
+  "https://www.qixiashu.com": {
+   "r": 4,
+   "ms": 3072,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.qixiashu.com:443"
+  },
+  "https://m.woo16.vip": {
+   "r": 4,
+   "ms": 3307,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.woo16.vip:443"
+  },
+  "https://m.po18.info": {
+   "r": 4,
+   "ms": 3366,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.po18.info:443"
+  },
+  "https://www.powenxue3.com": {
+   "r": 0,
+   "ms": 1835,
+   "b": 41282,
+   "st": 200
+  },
+  "https://wap.po18cx.com": {
+   "r": 4,
+   "ms": 3125,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //wap.po18cx.com:443"
+  },
+  "https://www.ibiquges.info": {
+   "r": 4,
+   "ms": 3444,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ibiquges.info:443"
+  },
+  "https://m.ibiquge.net": {
+   "r": 4,
+   "ms": 3207,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.ibiquge.net:443"
+  },
+  "https://maxreader.net": {
+   "r": 4,
+   "ms": 3248,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //maxreader.net:443"
+  },
+  "https://www.8xs.org": {
+   "r": 4,
+   "ms": 3162,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.8xs.org:443"
+  },
+  "https://www.zwduxs.com": {
+   "r": 4,
+   "ms": 3116,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.zwduxs.com:443"
+  },
+  "https://www.00shu.com": {
+   "r": 4,
+   "ms": 3021,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.00shu.com:443"
+  },
+  "http://m.iquanben.net": {
+   "r": 1,
+   "ms": 1486,
+   "b": 418,
+   "st": 200
+  },
+  "https://m.balingtxt.com": {
+   "r": 4,
+   "ms": 3024,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.balingtxt.com:443"
+  },
+  "https://www.beiwobook.cc": {
+   "r": 4,
+   "ms": 8172,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.nsxs5.net": {
+   "r": 4,
+   "ms": 3544,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.nsxs5.net:443"
+  },
+  "https://www.fengyu.cc": {
+   "r": 0,
+   "ms": 923,
+   "b": 13426,
+   "st": 200
+  },
+  "https://www.wxdzs.net": {
+   "r": 4,
+   "ms": 1983,
+   "b": 0,
+   "st": -4,
+   "n": "RedirectException: Redirect loop detected"
+  },
+  "https://m.bqg222.com": {
+   "r": 4,
+   "ms": 2222,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://www.c66c.com": {
+   "r": 4,
+   "ms": 8008,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.qishuta.la": {
+   "r": 4,
+   "ms": 3195,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.qishuta.la:443"
+  },
+  "https://m.aiquxs.com": {
+   "r": 0,
+   "ms": 2377,
+   "b": 34611,
+   "st": 200
+  },
+  "https://www.xiaxs.info": {
+   "r": 4,
+   "ms": 3229,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.xiaxs.info:443"
+  },
+  "http://www.juhaowan.club": {
+   "r": 4,
+   "ms": 1407,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://m.88danmei.com": {
+   "r": 4,
+   "ms": 8011,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.fuwenh.com": {
+   "r": 4,
+   "ms": 11757,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xiaoshuowu.com": {
+   "r": 0,
+   "ms": 919,
+   "b": 48241,
+   "st": 200
+  },
+  "https://m.xxbiqudu.com": {
+   "r": 0,
+   "ms": 3765,
+   "b": 36919,
+   "st": 200
+  },
+  "https://m.4shuwang.net": {
+   "r": 4,
+   "ms": 8014,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.biqueg.com": {
+   "r": 4,
+   "ms": 3578,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.biqueg.com:443"
+  },
+  "http://www.biqule.net": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xiybook.com": {
+   "r": 4,
+   "ms": 4087,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.qq717.com": {
+   "r": 4,
+   "ms": 8017,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.kajimall.com": {
+   "r": 0,
+   "ms": 2750,
+   "b": 27353,
+   "st": 200
+  },
+  "https://www.ibiquge.net": {
+   "r": 4,
+   "ms": 3023,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ibiquge.net:443"
+  },
+  "https://www.haitangss.com": {
+   "r": 0,
+   "ms": 2590,
+   "b": 27627,
+   "st": 200
+  },
+  "https://m.egyguard.com": {
+   "r": 0,
+   "ms": 2991,
+   "b": 27471,
+   "st": 200
+  },
+  "https://www.biqugej.net": {
+   "r": 4,
+   "ms": 8889,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xpsge.com": {
+   "r": 4,
+   "ms": 8008,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.uu234w.com": {
+   "r": 1,
+   "ms": 358,
+   "b": 338,
+   "st": 200
+  },
+  "https://hongxiua.com": {
+   "r": 4,
+   "ms": 8014,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.bbiquge.com-By Dark": {
+   "r": 4,
+   "ms": 4,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.bbiquge.com-by%20dark:443"
+  },
+  "https://m.babahome.net": {
+   "r": 4,
+   "ms": 7197,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.babahome.net:443"
+  },
+  "https://www.frxsw.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.bequgew.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.83xsw.com": {
+   "r": 4,
+   "ms": 8011,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.baihexs.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ylcjw.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.tcknh.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.linuxgod.cn": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.frxsw.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.quge7.cc": {
+   "r": 0,
+   "ms": 2997,
+   "b": 27391,
+   "st": 200
+  },
+  "https://www.babahome.net": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.xs520.com": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.aixdzs.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.oneceng.com": {
+   "r": 0,
+   "ms": 125,
+   "b": 5537,
+   "st": 200
+  },
+  "http://www.biquw.la": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.yetianlian.org": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.yetianlian.org": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.ymoxuan.com": {
+   "r": 4,
+   "ms": 8013,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.mgyqw.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.actxt.net": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.wo16.cn": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.ruochenwenxue.com": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.huanxiangxs.com": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.ybsggzyjyxxw.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.75zhongwen.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.121du.net": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.guodongxsw.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.69shu.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.amcomic.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://ddmanhua.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.yoduzw.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://ixunshu.net": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.zw34.net": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ttd3.cn": {
+   "r": 4,
+   "ms": 144,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.ttd3.cn:443"
+  },
+  "http://wap.wanshuwu.com": {
+   "r": 4,
+   "ms": 8002,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.52shuku.vip": {
+   "r": 4,
+   "ms": 8000,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.wangshuge.com": {
+   "r": 4,
+   "ms": 8002,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.wenxuesk.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.telexh.com": {
+   "r": 4,
+   "ms": 542,
+   "b": 7175,
+   "st": 523
+  },
+  "https://www.liujiuzw.com": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.po18v.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.07dcr.com": {
+   "r": 4,
+   "ms": 470,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://www.tianyabook.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.quanbenbook.com": {
+   "r": 4,
+   "ms": 8016,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.bqg5.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.bqg5.com:443"
+  },
+  "https://m.shulouba8.com": {
+   "r": 4,
+   "ms": 502,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_UNRECOGNIZED_NAME(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "https://m.powenxue2.com": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://xs.778buy.com": {
+   "r": 4,
+   "ms": 14,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //xs.778buy.com:443"
+  },
+  "https://www.5ccc.net": {
+   "r": 4,
+   "ms": 8015,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.yjzhy.com": {
+   "r": 4,
+   "ms": 13,
+   "b": 70,
+   "st": 502
+  },
+  "https://www.8kana.com": {
+   "r": 0,
+   "ms": 1162,
+   "b": 203923,
+   "st": 200
+  },
+  "https://www.dxmwx.org": {
+   "r": 4,
+   "ms": 8001,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.27k.net": {
+   "r": 4,
+   "ms": 532,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tWRONG_VERSION_NUMBER(../../third_party/boringssl/src/ssl/tls_record.cc:127))"
+  },
+  "https://www.liyuxiang.cc": {
+   "r": 4,
+   "ms": 262,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "https://colorful-fantasybooks.com": {
+   "r": 4,
+   "ms": 8008,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.d9shu.com": {
+   "r": 4,
+   "ms": 445,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.muxs.net": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.ranwenxs.cc": {
+   "r": 0,
+   "ms": 1237,
+   "b": 13912,
+   "st": 200
+  },
+  "https://m.zbcxw.cn": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.tmwk9.com": {
+   "r": 4,
+   "ms": 276,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.shukuge.com": {
+   "r": 0,
+   "ms": 893,
+   "b": 58870,
+   "st": 200
+  },
+  "http://wap.shukuge.com": {
+   "r": 0,
+   "ms": 911,
+   "b": 11624,
+   "st": 200
+  },
+  "https://m.mayiwxw.com": {
+   "r": 4,
+   "ms": 50,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.rourouwu.info": {
+   "r": 0,
+   "ms": 402,
+   "b": 11876,
+   "st": 200
+  },
+  "http://www.88xiaoshuo.com": {
+   "r": 4,
+   "ms": 274,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://www.yydsxs.com": {
+   "r": 0,
+   "ms": 188,
+   "b": 24253,
+   "st": 200
+  },
+  "https://99csw.com": {
+   "r": 3,
+   "ms": 370,
+   "b": 5149,
+   "st": 403
+  },
+  "https://m.bixiaxs.org": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.rr3r.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 70,
+   "st": 502
+  },
+  "http://www.5ubook.net": {
+   "r": 4,
+   "ms": 17,
+   "b": 70,
+   "st": 502
+  },
+  "https://m.p2wt.com": {
+   "r": 4,
+   "ms": 8001,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.duwenxue.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.pan8.info": {
+   "r": 4,
+   "ms": 11,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.pan8.info:443"
+  },
+  "https://www.guishuji.com": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.guishuji.com:443"
+  },
+  "https://m.roushuwu7.com": {
+   "r": 0,
+   "ms": 1535,
+   "b": 20282,
+   "st": 200
+  },
+  "https://m.mengyuanshucheng.com": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xuanshu.org": {
+   "r": 0,
+   "ms": 791,
+   "b": 29088,
+   "st": 200
+  },
+  "http://www.wlwx.info": {
+   "r": 0,
+   "ms": 880,
+   "b": 201364,
+   "st": 200
+  },
+  "http://www.wenxuem.com": {
+   "r": 0,
+   "ms": 662,
+   "b": 43890,
+   "st": 200
+  },
+  "https://www.biquge34.com": {
+   "r": 0,
+   "ms": 985,
+   "b": 37455,
+   "st": 200
+  },
+  "https://www.yeban360.com": {
+   "r": 1,
+   "ms": 604,
+   "b": 114,
+   "st": 200
+  },
+  "https://www.zhuishubox.com": {
+   "r": 4,
+   "ms": 2328,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tTLSV1_ALERT_INTERNAL_ERROR(../../third_party/boringssl/src/ssl/tls_record.cc:489))"
+  },
+  "http://www.wanqiuwx.com": {
+   "r": 0,
+   "ms": 778,
+   "b": 25281,
+   "st": 200
+  },
+  "http://www.rzlib.org": {
+   "r": 0,
+   "ms": 2033,
+   "b": 30308,
+   "st": 200
+  },
+  "http://www.shamoxs.com": {
+   "r": 0,
+   "ms": 177,
+   "b": 25668,
+   "st": 200
+  },
+  "https://m.xdybz.com": {
+   "r": 4,
+   "ms": 516,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "http://www.pbtxt.me": {
+   "r": 4,
+   "ms": 8008,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://wap.hsjsby.com": {
+   "r": 4,
+   "ms": 15,
+   "b": 70,
+   "st": 502
+  },
+  "http://m.ucshuku.net": {
+   "r": 0,
+   "ms": 596,
+   "b": 7631,
+   "st": 200
+  },
+  "https://www.yeshuyuan.com": {
+   "r": 0,
+   "ms": 1503,
+   "b": 24133,
+   "st": 200
+  },
+  "http://www.i2book.com": {
+   "r": 3,
+   "ms": 1090,
+   "b": 195,
+   "st": 404
+  },
+  "http://www.shatanxs.com": {
+   "r": 0,
+   "ms": 1017,
+   "b": 26532,
+   "st": 200
+  },
+  "https://www.paopaoxs.cn": {
+   "r": 0,
+   "ms": 45,
+   "b": 6658,
+   "st": 200
+  },
+  "https://m.po18xs.com": {
+   "r": 0,
+   "ms": 1086,
+   "b": 26534,
+   "st": 200
+  },
+  "https://sj.downbook.cc": {
+   "r": 4,
+   "ms": 452,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.xs7.com": {
+   "r": 0,
+   "ms": 2274,
+   "b": 62474,
+   "st": 200
+  },
+  "http://www.yqk.net": {
+   "r": 0,
+   "ms": 529,
+   "b": 22951,
+   "st": 200
+  },
+  "http://www.changduba.com": {
+   "r": 0,
+   "ms": 625,
+   "b": 39672,
+   "st": 200
+  },
+  "http://www.ybsws.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.7017k.net": {
+   "r": 4,
+   "ms": 8002,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.douyinxs.com": {
+   "r": 0,
+   "ms": 1434,
+   "b": 40905,
+   "st": 200
+  },
+  "http://www.axeslide.com": {
+   "r": 1,
+   "ms": 168,
+   "b": 138,
+   "st": 200
+  },
+  "https://www.tqcyjy.com": {
+   "r": 1,
+   "ms": 1477,
+   "b": 2989,
+   "st": 200
+  },
+  "http://www.wikiyuedu.com": {
+   "r": 0,
+   "ms": 452,
+   "b": 5069,
+   "st": 200
+  },
+  "https://www.mbgbook.com": {
+   "r": 0,
+   "ms": 951,
+   "b": 13104,
+   "st": 200
+  },
+  "http://www.jpxs123.cc": {
+   "r": 4,
+   "ms": 8019,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.dawensk.com": {
+   "r": 0,
+   "ms": 1450,
+   "b": 40468,
+   "st": 200
+  },
+  "https://m.xakshu8.com": {
+   "r": 3,
+   "ms": 462,
+   "b": 146,
+   "st": 403
+  },
+  "http://m.hgqxs.com": {
+   "r": 4,
+   "ms": 2432,
+   "b": 94,
+   "st": 502
+  },
+  "http://lgqm.huijiwiki.com/wiki/同人作品列表": {
+   "r": 3,
+   "ms": 40,
+   "b": 1766,
+   "st": 403
+  },
+  "http://lgqm.huijiwiki.com/wiki": {
+   "r": 3,
+   "ms": 31,
+   "b": 1766,
+   "st": 403
+  },
+  "https://www.po18info.com": {
+   "r": 4,
+   "ms": 8013,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.mys8.net": {
+   "r": 0,
+   "ms": 1000,
+   "b": 20883,
+   "st": 200
+  },
+  "https://www.yeban360.com/分页": {
+   "r": 1,
+   "ms": 558,
+   "b": 114,
+   "st": 200
+  },
+  "https://www.dmx5.cc": {
+   "r": 0,
+   "ms": 379,
+   "b": 30245,
+   "st": 200
+  },
+  "https://wap.59wt.com": {
+   "r": 0,
+   "ms": 1132,
+   "b": 26198,
+   "st": 200
+  },
+  "http://lgqm.huijiwiki.com": {
+   "r": 3,
+   "ms": 36,
+   "b": 1766,
+   "st": 403
+  },
+  "https://wap.faloo.com": {
+   "r": 0,
+   "ms": 231,
+   "b": 95584,
+   "st": 200
+  },
+  "https://www.biquxs.me": {
+   "r": 4,
+   "ms": 633,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: certificate has expired(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.book123.info": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.eyushuwu.vip": {
+   "r": 0,
+   "ms": 3744,
+   "b": 19964,
+   "st": 200
+  },
+  "https://m.92yanqing.net": {
+   "r": 4,
+   "ms": 10,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.92yanqing.net:443"
+  },
+  "http://www.hanhuaba.com": {
+   "r": 0,
+   "ms": 730,
+   "b": 4836,
+   "st": 200
+  },
+  "https://m.bqg119.com": {
+   "r": 0,
+   "ms": 656,
+   "b": 5536,
+   "st": 200
+  },
+  "https://m.xyuzhaiwu.xyz": {
+   "r": 4,
+   "ms": 14,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //m.xyuzhaiwu.xyz:443"
+  },
+  "http://00txs.com": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.xfuedu.org": {
+   "r": 4,
+   "ms": 3664,
+   "b": 94,
+   "st": 502
+  },
+  "https://www.kuku3.com": {
+   "r": 4,
+   "ms": 12,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.kuku3.com:443"
+  },
+  "https://m.123yuzhaiwu.com": {
+   "r": 4,
+   "ms": 63,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Handshake error in client (OS Error: \n\tCERTIFICATE_VERIFY_FAILED: self signed certificate(../../third_party/boringssl/src/ssl/handshake.cc:320))"
+  },
+  "https://www.tatays.com": {
+   "r": 1,
+   "ms": 586,
+   "b": 680,
+   "st": 200
+  },
+  "https://jpxs123.cc": {
+   "r": 4,
+   "ms": 8011,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.74txts.com": {
+   "r": 4,
+   "ms": 9,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.74txts.com:443"
+  },
+  "http://m.leletxt.com": {
+   "r": 0,
+   "ms": 2532,
+   "b": 44004,
+   "st": 200
+  },
+  "http://www.linovel.net": {
+   "r": 0,
+   "ms": 4405,
+   "b": 211529,
+   "st": 200
+  },
+  "http://www.txtduo.com": {
+   "r": 0,
+   "ms": 1802,
+   "b": 63685,
+   "st": 200
+  },
+  "http://www.yjxsw.com": {
+   "r": 0,
+   "ms": 916,
+   "b": 42742,
+   "st": 200
+  },
+  "https://m.blxs.la": {
+   "r": 0,
+   "ms": 1168,
+   "b": 11870,
+   "st": 200
+  },
+  "http://m.txtduo.com": {
+   "r": 0,
+   "ms": 1523,
+   "b": 13666,
+   "st": 200
+  },
+  "https://www.haitangzhu.com": {
+   "r": 4,
+   "ms": 975,
+   "b": 0,
+   "st": -4,
+   "n": "HandshakeException: Connection terminated during handshake"
+  },
+  "http://book.sbkk8.com": {
+   "r": 0,
+   "ms": 689,
+   "b": 58937,
+   "st": 200
+  },
+  "https://m.x700txt.com": {
+   "r": 0,
+   "ms": 967,
+   "b": 13900,
+   "st": 200
+  },
+  "http://www.du00.org": {
+   "r": 0,
+   "ms": 1328,
+   "b": 72319,
+   "st": 200
+  },
+  "https://www.dbxsn.com": {
+   "r": 1,
+   "ms": 1038,
+   "b": 705,
+   "st": 200
+  },
+  "https://www.shuke8.cc": {
+   "r": 0,
+   "ms": 788,
+   "b": 43105,
+   "st": 200
+  },
+  "https://www.biquge345.com": {
+   "r": 0,
+   "ms": 563,
+   "b": 25855,
+   "st": 200
+  },
+  "https://m.popofree.com": {
+   "r": 0,
+   "ms": 2054,
+   "b": 26068,
+   "st": 200
+  },
+  "https://m.douxsw.com": {
+   "r": 0,
+   "ms": 537,
+   "b": 10472,
+   "st": 200
+  },
+  "http://m.biqu520.net": {
+   "r": 0,
+   "ms": 1999,
+   "b": 30002,
+   "st": 200
+  },
+  "https://www.bbiquge.com": {
+   "r": 4,
+   "ms": 8001,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ranwenxs.net": {
+   "r": 4,
+   "ms": 8698,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ttwcm.net": {
+   "r": 0,
+   "ms": 1221,
+   "b": 12201,
+   "st": 200
+  },
+  "https://m.rousewu.cc": {
+   "r": 0,
+   "ms": 1473,
+   "b": 25540,
+   "st": 200
+  },
+  "https://www.po18m.com": {
+   "r": 0,
+   "ms": 1167,
+   "b": 22655,
+   "st": 200
+  },
+  "https://www.060209.com": {
+   "r": 0,
+   "ms": 874,
+   "b": 38148,
+   "st": 200
+  },
+  "https://www.haitangshufang.com": {
+   "r": 0,
+   "ms": 1366,
+   "b": 36050,
+   "st": 200
+  },
+  "https://www.dbxsd.com/nav": {
+   "r": 3,
+   "ms": 1004,
+   "b": 630,
+   "st": 403
+  },
+  "https://m.yushuwu.club": {
+   "r": 0,
+   "ms": 1848,
+   "b": 25749,
+   "st": 200
+  },
+  "https://www.tatays.com/allbook": {
+   "r": 0,
+   "ms": 1944,
+   "b": 15607,
+   "st": 200
+  },
+  "https://m.po18vip.me": {
+   "r": 0,
+   "ms": 1004,
+   "b": 18540,
+   "st": 200
+  },
+  "https://www.xn--7dv141d.com": {
+   "r": 0,
+   "ms": 2517,
+   "b": 22450,
+   "st": 200
+  },
+  "http://www.ngread.com": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.zhongyi6.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.bxwx.co": {
+   "r": 0,
+   "ms": 1657,
+   "b": 64680,
+   "st": 200
+  },
+  "https://www.qingdou.la": {
+   "r": 0,
+   "ms": 4182,
+   "b": 37198,
+   "st": 200
+  },
+  "https://m.rouzhaiwu.info": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.yodu.org": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.bequgew.com": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.frtxt.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.18ys.net": {
+   "r": 4,
+   "ms": 8005,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.38xs.net": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.bookfedex.com": {
+   "r": 4,
+   "ms": 8017,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.86dushu.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.boquku.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.songyuwenxue.com": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.lrxsw.org": {
+   "r": 4,
+   "ms": 8177,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.fuwenge.com": {
+   "r": 0,
+   "ms": 8484,
+   "b": 53604,
+   "st": 200
+  },
+  "https://m.lrxs.org": {
+   "r": 4,
+   "ms": 8179,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://bwhanman.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.lingchenkanshu.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.luoqiu.cc": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.cpwenku.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.ibookben.com": {
+   "r": 4,
+   "ms": 8004,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.bqg.fun": {
+   "r": 4,
+   "ms": 8181,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.hbzxs.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.wuxia8.com": {
+   "r": 4,
+   "ms": 8166,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.bqg.fun": {
+   "r": 4,
+   "ms": 8169,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.po18po.com": {
+   "r": 4,
+   "ms": 3600,
+   "b": 0,
+   "st": -4,
+   "n": "HttpException: Proxy failed to establish tunnel (502 Bad Gateway), uri = //www.po18po.com:443"
+  },
+  "https://www.ibusread.com": {
+   "r": 4,
+   "ms": 8160,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.qianbiwx.com": {
+   "r": 4,
+   "ms": 8013,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.56fz.net": {
+   "r": 4,
+   "ms": 8401,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://wwww.2kxs.org": {
+   "r": 4,
+   "ms": 8002,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://wap.po18.work": {
+   "r": 4,
+   "ms": 8721,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.xiashuyun.com": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.2kxs.info": {
+   "r": 4,
+   "ms": 8007,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.2kxs.org": {
+   "r": 4,
+   "ms": 8002,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.tzy2.com": {
+   "r": 0,
+   "ms": 6515,
+   "b": 32896,
+   "st": 200
+  },
+  "http://www.23dushu.net": {
+   "r": 4,
+   "ms": 8006,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://m.liquge.com": {
+   "r": 4,
+   "ms": 8008,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.po18r.com": {
+   "r": 4,
+   "ms": 8003,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.ya49.com": {
+   "r": 0,
+   "ms": 9179,
+   "b": 42994,
+   "st": 200
+  },
+  "https://m.xs63.biz": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.rwsk2.com": {
+   "r": 4,
+   "ms": 8012,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "http://www.wandouwx.com": {
+   "r": 4,
+   "ms": 8010,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://www.isex.work": {
+   "r": 4,
+   "ms": 8009,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  },
+  "https://m.powenwu16.com": {
+   "r": 4,
+   "ms": 8668,
+   "b": 0,
+   "st": -2,
+   "n": "超时"
+  }
+ }
+}

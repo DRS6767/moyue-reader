@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 全透明：图标主体（带猫头的书）自带完整造型，不需要底板 -->
+    <color name="ic_launcher_background">#00000000</color>
+</resources>

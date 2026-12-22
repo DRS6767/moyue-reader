@@ -1,0 +1,39 @@
+[package]
+name = "hanmap"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[dependencies]
+miniz_oxide = "0.8"
+# 批 105：正文清洗 `_keep` 的多模式词表匹配（regex 依赖树里已有，纯 Rust、无 build script）。
+aho-corasick = { version = "1", default-features = false, features = ["std", "perf-literal"] }
+# 批 120：漫画章节页整页 ASCII 字节扫描（已在 aho-corasick/regex 依赖树里，纯 Rust 无 build script）。
+memchr = "2"
+# 正文抽取用 tl：零依赖、零 build script、纯 Rust。html5ever 的依赖链
+# （markup5ever→serde→proc-macro2→quote）全是 build script/proc-macro，
+# 必须给 host 编，本机无 MSVC linker 直接死在 link.exe。见 src/htmltext.rs 头注释。
+tl = { version = "0.7", default-features = false }
+html-escape = "0.2"
+# cleanTxt / 推广行 / URL 清洗。整棵树（aho-corasick/memchr/regex-automata/
+# regex-syntax）纯 Rust、无 build script，wasm32 10.6s 编过。
+# 必须开 unicode：正文正则里用到 `(?i:…)` 作用域开关与 `\u{…}` 转义，
+# 且 cleanTxt 是用户/书源给的正则，常有 `\s`、`\p{Han}`、`（`..`）` 这类写法。
+# 关掉它 `regex-syntax` 会在编译期直接拒绝模式（wasm 上表现为 panic）。
+regex = { version = "1", features = ["std", "perf", "unicode"] }
+# 文本编码识别（GBK/UTF-16）用 encoding_rs。锁 0.8.35：0.8.44 引入 rustversion
+# build script，在有 MSVC 的机器上没问题，但本机无 MSVC 会链接失败；wasm/NDK
+# 交叉编译路径不受影响，锁死版本保证各处一致。
+encoding_rs = "=0.8.35"
+# 封面缩略图：JPEG/PNG/WebP 解码 + 缩放 + JPEG 重编码（纯 Rust、无 build script）
+jpeg-decoder = { version = "0.3", default-features = false }
+jpeg-encoder = "0.6"
+image-webp = "0.2"

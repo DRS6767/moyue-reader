@@ -1,0 +1,1045 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<META HTTP-EQUIV="CACHE-CONTROL" CONTENT="max-age=604800, must-revalidate">
+	<meta name="rating" content="general">
+	<!--<link href="/rss/index.php" rel="alternate" type="application/rss+xml" title="News" />-->
+	<link rel="shortcut icon" href="/img/favicon.ico" type="image/x-icon">
+	<title>Library Genesis</title>
+		
+	<!--[if IE 6]>
+	<style>
+		body {behavior: url("/csshover3.htc");}
+		#menu li .drop {background:url("img/drop.gif") no-repeat right 8px; 
+	</style>
+	<![endif]-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/css/bootstrap.min.css">	
+	
+<link href="/css/font.min.css" rel="stylesheet">	
+<style>
+nav.navbar .dropdown:hover > .dropdown-menu {
+ display: block; 
+}
+.bd-placeholder-img {
+	font-size: 1.125rem;
+	text-anchor: middle;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+}
+@media (min-width: 768px) {
+			.bd-placeholder-img-lg {
+			font-size: 3.5rem;
+		}
+	}
+
+.panel-heading .accordion-toggle:after {
+    font-family: "Glyphicons Halflings";  
+    content: "\e114";    
+    float: right;       
+    color: grey;         
+}
+.panel-heading .accordion-toggle.collapsed:after {
+    content: "\e080";   
+}
+.tooltip-inner {
+    max-width: 350px;
+    width: 350px; 
+}
+h1 {
+	display: block; 
+	font-size: 1.8rem; 
+	font-weight: bold; 
+	font-family: Georgia, "Times New Roman", Times, serif;  color: #A00000; 
+}
+#tablelibgen td { 
+	font-family: "Pt Sans", Tahoma, Helvetica, sans-serif; 
+	margin: 0; 
+	padding: 0em 3px; 
+	font-size: 1rem;
+}
+
+#tablelibgen1 td { 
+	font-family: "Pt Sans", Tahoma, Helvetica, sans-serif; 
+	margin: 0; 
+	padding: 0em 3px; 
+	font-size: 1rem;
+}
+
+.taghide {
+    display: none; 
+}
+.taghide + label ~ div {
+    display: none;
+}
+/* оформляем текст label */
+.taghide + label {
+    display: inline-block; 
+}
+/* вид текста label при активном переключателе */
+
+/* когда чекбокс активен показываем блоки с содержанием  */
+.taghide:checked + label + div {
+    display: block; 
+}
+
+
+
+/*.navbar {
+	background-color: #BBBBBB;
+}*/
+	</style>
+
+	<link rel="stylesheet" href="/css/dark-mode.css">
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+<link rel="stylesheet" type="text/css" href="../css/paginator3000.css" />
+<script type="text/javascript" src="../js/paginator3000.js"></script>
+
+
+
+
+</head>
+<body>    
+<nav class="navbar navbar-expand-md navbar-dark bg-secondary  mb-1">
+  
+   <a class="navbar-brand" href="/index.php">
+    <img src="/img/logo.png"  height="30" alt="">
+  </a>
+  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse" id="navbarCollapse">
+    <ul class="navbar-nav mr-auto">
+      <li class="nav-item active">
+        <a class="nav-link" href="/community/app.php/article/news">NEWS <span class="sr-only">(current)</span></a>
+      </li>
+      <li class="nav-item active">
+        <a class="nav-link" href="/community/">FORUM <span class="sr-only">(current)</span></a>
+      </li>
+	
+      <li class="nav-item dropdown">
+<a class="btn btn-secondary dropdown-toggle" href="/community/ucp.php?mode=login" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          LOGIN
+        </a>
+        <div class="dropdown-menu" aria-labelledby="dropdown01">    
+          <a class="dropdown-item" href="/community/ucp.php?mode=register">Register</a>
+        </div>
+      </li>
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="#" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          DOWNLOAD
+        </a>
+        <div class="dropdown-menu" aria-labelledby="dropdown01">      
+
+          <a class="dropdown-item" href="/mirrors.php">Mirrors</a>
+          <a class="dropdown-item" href="http://libgenfrialc7tguyjywa36vtrdcplwpxaw43h6o63dmmwhvavo5rqqd.onion/">TOR</a>
+
+	<div class="dropdown-divider"></div>
+         <h6 class="dropdown-header">P2P</h6>
+          <a class="dropdown-item" href="/torrents/">Torrents</a>
+          <a class="dropdown-item" href="https://ipdl.cat/data/torrents.html">Torrents status</a>
+          <a class="dropdown-item" href="/nzb/">Usenet (*.nzb)</a>
+          <a class="dropdown-item" href="/soft/">Soft</a>
+	<!--https://phillm.net/libgen-stats-table.php-->
+
+
+
+
+	<div class="dropdown-divider"></div>
+         <h6 class="dropdown-header">DB Dumps</h6>
+          <a class="dropdown-item" href="/dirlist.php?dir=dbdumps">Libgen</a>
+          <a class="dropdown-item" href="http://libgen.rs/dbdumps/">libgen.rs (gen.lib.rus.ec)</a>
+
+	<!--<div class="dropdown-divider"></div>
+ 	 <a class="dropdown-item" href="/magz0/">Unsorted magz</a>
+ 	 <a class="dropdown-item" href="/fict0/">Unsorted fiction</a>
+
+	 <a class="dropdown-item" href="/comics4/">Unsorted comics</a>
+        </div>-->
+
+      </li>
+
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="librarian.php" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          UPLOAD
+        </a>
+        <div class="dropdown-menu" aria-labelledby="dropdown01">  
+          <a class="dropdown-item" href="ftp://ftp.libgen.bz/upload/">FTP</a> 
+        </div>
+      </li>
+
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="/index.php?req=fmode:last&topics1=all" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          LAST
+        </a>
+
+        <div class="dropdown-menu" aria-labelledby="dropdown01">
+	<a class="dropdown-item" href="/index.php?req=fmode:last&topics1=all"><b>Files</b></a>
+
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=l">Libgen</a>
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=a">Scientific Articles</a> 
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=f">Fiction</a> 
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=c">Comics</a> 
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=m">Magazines</a> 
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=s">Standards</a> 
+          <a class="dropdown-item" href="/index.php?req=fmode:last&topics%5B%5D=r">Fiction RUS</a>
+	<div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="/index.php?req=mode:last&curtab=e">Editions</a> 
+          <a class="dropdown-item" href="/index.php?req=mode:last&curtab=s">Series</a>
+          <a class="dropdown-item" href="/index.php?req=mode:last&curtab=p">Publishers</a> 
+        <!--  <a class="dropdown-item" href="/index.php?req=mode:last&curtab=f">Files</a> -->
+          <a class="dropdown-item" href="/index.php?req=mode:last&curtab=a">Authors</a> 
+          <a class="dropdown-item" href="/index.php?req=mode:last&curtab=w">Works</a>
+
+
+  
+        </div>
+
+
+      </li>
+
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="#" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          OTHERS
+        </a>
+
+        <div class="dropdown-menu" aria-labelledby="dropdown01">  
+          <a class="dropdown-item" href="json.php">API</a> 
+          <a class="dropdown-item" href="rss.php">RSS</a> 
+          <a class="dropdown-item" href="top.php">Top 100 users</a> 
+          <a class="dropdown-item" href="stat.php">Stats</a>
+
+	<a class="dropdown-item" href="topics.php">Topics</a>
+
+          <a class="dropdown-item" href="batchsearchindex.php">Batch search</a>  
+          <a class="dropdown-item" href="biblioservice.php">Bibliographic services</a>
+          <a class="dropdown-item" href="https://wiki.mhut.org/software:libgen_desktop">Libgen librarian for desktop</a>
+
+
+          <a class="dropdown-item" href="/code/">Source (PHP)</a>
+          <a class="dropdown-item" href="/soft/">LG soft</a>
+          <!--<a class="dropdown-item" href="/import/">Import local files in LG format</a>-->
+          <a class="dropdown-item" href="https://z-library.se/fulltext/">Full text search</a>
+
+
+
+        </div>
+      </li>
+
+
+
+     <!-- <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="topics.php" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          Topics
+        </a>
+      </li>
+-->
+
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary dropdown-toggle" href="#" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          LINKS
+        </a>
+
+        <div class="dropdown-menu" aria-labelledby="dropdown01">  
+
+
+          
+          <a class="dropdown-item" href="http://sci-hub.ru">Sci-hub</a> 
+          <a class="dropdown-item" href="http://magzdb.org">Magzdb.org</a>
+
+          <a class="dropdown-item" href="http://nlr.ru/rlin/Periodika_rus.php">РНБ</a>
+          <a class="dropdown-item" href="http://rsl.ru/">РГБ</a>
+          <a class="dropdown-item" href="http://loc.gov/">LOC</a>
+          <a class="dropdown-item" href="https://comicvine.gamespot.com/">ComicVine</a>
+          <a class="dropdown-item" href="http://cyberleninka.ru/">Cyberleninka</a>
+          <a class="dropdown-item" href="http://lib.rus.ec/">Lib.rus.ec</a>
+          <a class="dropdown-item" href="http://flibusta.is/">Flibusta.is</a>
+          <a class="dropdown-item" href="http://goodreads.com/">Goodreads.com</a>
+          <a class="dropdown-item" href="http://worldcat.org/">Worldcat.org</a>
+          <a class="dropdown-item" href="https://wiki.archiveteam.org/">Archive team</a>
+          <a class="dropdown-item" href="https://www.reddit.com/r/libgen/">Reddit</a>
+          <a class="dropdown-item" href="http://annas-archive.org/">Anna's Archive</a>
+          <a class="dropdown-item" href="https://welib.org/">Welib</a>
+          <a class="dropdown-item" href="https://open-slum.org/">The Shadow Library Uptime Monitor</a>
+
+        </div>
+
+      </li>
+
+
+      <li class="nav-item dropdown">
+        <a class="btn btn-secondary" href="index.php?req=mode:req&curtab=e" role="button" id="dropdownMenuLink"  aria-haspopup="true" aria-expanded="false">
+          WANTED
+        </a>
+      </li>
+
+    </ul>
+  </div>
+
+  <div class="nav-link">
+
+    <div class="custom-control custom-switch">
+      <input type="checkbox" class="custom-control-input" id="darkSwitch">
+      <label class="custom-control-label" for="darkSwitch">🌓</label>
+    </div>
+    <script src="/js/dark-mode-switch.js"></script>
+  </div>
+   <a class="navbar-brand" href="setlang.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&lang=ru">RU</a>
+</nav>
+<form class="card p-2 needs-validation" novalidate id="formlibgen" action="index.php" enctype="multipart/form-data" METHOD="GET">
+<div class="input-group mb-3" >
+	<input autofocus type="text" class="form-control" placeholder="Input value" name="req" aria-label="input text" aria-describedby="button-addon2" value="deep learning" required>
+	<div class="input-group-append">
+	<button class="btn btn-outline-secondary"  id="button-addon2" type="submit">&nbsp;&nbsp;&nbsp;&nbsp;&#128269;&nbsp;&nbsp;&nbsp;&nbsp;</button>
+	</div>
+
+	<div class="invalid-feedback">Input value</div>
+</div>
+
+<div class="container-fluid">
+	<div class="row">
+		<div class="col-8">	
+			<div class="d-block" id="topic">
+				<strong>Search in fields:</strong>
+				<input type="checkbox" checked class="column-input" id="colt" name="columns[]" value="t">
+				<label class="column-label" for="coltitle">Title</label>
+				<input type="checkbox" checked class="column-input" id="cola" name="columns[]" value="a">
+				<label class="column-label" for="colauthor">Author(s)</label>
+				<input type="checkbox" checked class="column-input" id="cols" name="columns[]" value="s">
+				<label class="column-label" for="colseries">Series</label>
+				<input type="checkbox" checked class="column-input" id="coly" name="columns[]" value="y">
+				<label class="column-label" for="colyear">Year</label>
+				<input type="checkbox" checked class="column-input" id="colp" name="columns[]" value="p">
+				<label class="column-label" for="colpublisher">Publisher</label>
+				<input type="checkbox" checked class="column-input" id="coli" name="columns[]" value="i">
+				<label class="column-label" for="colisbn">ISBN</label>
+	  		</div>
+	
+	  		<div class="d-block" id="object">
+				<strong>Search in objects:</strong>
+				<input type="checkbox" checked class="column-input" id="objf" name="objects[]" value="f">
+				<label class="column-label" for="objf">Files</label>
+				<input type="checkbox" checked class="column-input" id="obje" name="objects[]" value="e">
+				<label class="column-label" for="obje">Editions</label>
+				<input type="checkbox" checked class="column-input" id="objs" name="objects[]" value="s">
+				<label class="column-label" for="objs">Series</label>
+				<input type="checkbox" checked class="column-input" id="obja" name="objects[]" value="a">
+				<label class="column-label" for="obja">Authors</label>
+				<input type="checkbox" checked class="column-input" id="objp" name="objects[]" value="p">
+				<label class="column-label" for="objp">Publishers</label>
+				<input type="checkbox" checked class="column-input" id="objw" name="objects[]" value="w">
+				<label class="column-label" for="objw">Works</label>
+			</div>
+			<div class="d-block" id="column">
+				<strong>Search in topics :</strong>
+				<input type="checkbox" checked class="column-input" id="topl" name="topics[]" value="l" >
+				<label class="column-label" for="topl">Libgen</label>
+				<input type="checkbox" checked class="column-input" id="topc" name="topics[]" value="c" >
+				<label class="column-label" for="topc">Comics</label>
+				<input type="checkbox" checked class="column-input" id="topf" name="topics[]" value="f" >
+				<label class="column-label" for="topf">Fiction</label>
+				<input type="checkbox" checked class="column-input" id="topa" name="topics[]" value="a" >
+				<label class="column-label" for="topa">Scientific Articles</label>
+				<input type="checkbox" checked class="column-input" id="topm" name="topics[]" value="m" >
+				<label class="column-label" for="topm">Magazines</label>
+				<input type="checkbox" checked class="column-input" id="topr" name="topics[]" value="r" >
+				<label class="column-label" for="topr">Fiction RUS</label>
+				<input type="checkbox" checked class="column-input" id="tops" name="topics[]" value="s" >
+				<label class="column-label" for="tops">Standards</label>
+			</div>
+ 		</div>
+		<div class="col-4">
+
+			<!--<div >
+				<strong>Results per page:</strong>
+
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="res25" name="res" class="custom-control-input" value="25" checked>
+				<label class="custom-control-label" for="res25">25</label>
+				</div>
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="res50" name="res" class="custom-control-input" value="50" >
+				<label class="custom-control-label" for="res50">50</label>
+				</div>
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="res100" name="res" class="custom-control-input" value="100" >
+				<label class="custom-control-label" for="res100">100</label>
+
+				</div>
+ 			</div>
+			-->
+			<div class="d-block">
+				<table><tr><td>
+					<div class="custom-control custom-switch">
+						<input type="checkbox" class="custom-control-input" id="covers" name="covers" >
+						<label class="custom-control-label" for="covers"><strong>Show Covers</strong></label>
+						<script type="text/javascript">
+						$("input[id=covers]").change(function(){
+							if($(this).is(":checked")==false)
+							{
+								document.cookie = "covers=; expires=Thu 01-Jan-70 00:00:01 GMT;";
+							}
+						});				
+						</script>
+					</div>
+					</td><td> 
+					<div class="custom-control custom-switch">
+						<input type="checkbox" class="custom-control-input" id="showch" name="showch" >
+						<label class="custom-control-label" for="showch"><strong>Show chapters</strong></label>
+						<script type="text/javascript">
+						$("input[id=showch]").change(function(){
+							if($(this).is(":checked")==false)
+							{
+								document.cookie = "showch=; expires=Thu 01-Jan-70 00:00:01 GMT;";
+							}
+						});				
+						</script>
+					</div>
+				</td></tr></table>
+
+ 			</div>
+
+			<div class="d-block">
+
+				<div class="custom-control custom-switch">
+					<input type="checkbox" class="custom-control-input" id="gmode" name="gmode" >
+					<label class="custom-control-label" for="gmode" ><strong>Google mode <a href="#" data-toggle="modal" data-target="#googlemodemodal">?</a></strong></label>
+					<script type="text/javascript">
+					$("input[id=gmode]").change(function(){
+						if($(this).is(":checked")==false)
+						{
+							document.cookie = "gmode=; expires=Thu 01-Jan-70 00:00:01 GMT;";
+						}
+					});
+					</script>
+					
+				</div>
+ 			</div>
+
+			<div >
+
+
+				<strong>Seach in files:</strong>
+
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="all" name="filesuns" class="custom-control-input" value="all" checked>
+				<label class="custom-control-label" for="all">All</label>
+				</div>
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="sort" name="filesuns" class="custom-control-input" value="sort" >
+				<label class="custom-control-label" for="sort">Only sorted</label>
+				</div>
+				<div class="custom-control custom-radio custom-control-inline">
+				<input type="radio" id="unsort" name="filesuns" class="custom-control-input" value="unsort" >
+				<label class="custom-control-label" for="unsort">Only uns.</label>
+				</div>
+
+
+
+ 			</div>
+
+ 		</div>
+	</div>
+</div>
+</form><ul class="nav nav-tabs "><li class="nav-item">
+ <a class="nav-link active " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f">Files <span class="badge badge-primary">30110</span> <i>Showing the first  2000</i></a>
+</li><li class="nav-item">
+ <a class="nav-link  " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=e">Editions <span class="badge badge-primary">168614</span></a>
+</li><li class="nav-item">
+ <a class="nav-link  " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=s">Series <span class="badge badge-primary">12</span></a>
+</li><li class="nav-item">
+ <a class="nav-link  " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=a">Authors <span class="badge badge-primary">0</span></a>
+</li><li class="nav-item">
+ <a class="nav-link  " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=p">Publishers <span class="badge badge-primary">0</span></a>
+</li><li class="nav-item">
+ <a class="nav-link  " href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=w">Works <span class="badge badge-primary">6</span></a>
+</li><li class="navbar-right" style="float: right !important;"><a class="nav-link" href="/json.php?object=f&ids=115163485,101325423,101797238,101797239,104065798,104878476,88019867,109301235,97565439,97795691,92657478,93140309,93192691,93696853,94457876,98507765,99009525,48947765,73593972,78797080,81830181,88881899,90675074,92610672,92610673,93315680,94754275,95022007,96677705,98507088,98507089,98507090,98532586,112849934,115019209,80013864,83077080,87117390,96265202,105128546,105128547,15833828,28745368,29804661,34465063,37826466,40745612,43121819,49597543,54443276,56291518,56304004,56304327,56358925,57045221,57394477,60670556,65924101,66259695,68961039,69978039,72868142,73087914,73445035,74079319,74417192,76142672,76983701,77012252,78615552,79719991,80036235,80052656,80109479,80171529,80198441,80628396,81210047,81313060,81772643,81967457,82047309,82095799,82438800,82901673,82925655,83313934,84099236,84118846,84395543,84452464,85445770,85963620,86121593,86538422,86574439,86971402,87115091,87207505,87318242,87532477,87539860,87557486,88014780,88234447,88287642,88363862,88428152,88971362,89138701,89263916,89358234,89439120,89698664,89874029,89917026,89932889,89977816,90095788,90431390,94055471,94172428,94172442,94186058,94186065,94446953,94457868,94754284,94754321,94754338,94754343,94863466,94969927,94969931,94969932,94969941,94969963,94990783,95124925,95124928,95124930,95185322,95283797,95382274,95382279,95400850,95677585,95677592,95697713,95697715,95892776,95894752,95902065,96127604,96266159,96293270,97565441,97565618,99557415,100631546,102594545,103912717,107916626,107916628,108396218,108560543,109015574,109269910,109300850,110099513,110168862,111287675,111390266,111390341,111680018,111709892,111714775,111715025,111715086,111715145,111715334,112315514,113559870,112606681,112606684,116273107,113647652,113989654,116634972,116638724,116640063,116640361,93313544,93410054,93472853,77188900,93316354,93271319,93293129,93323920,93387066,93435968,101610077,101610917,102213764,102217704,106085980,106544200,106544201,115696809,93315419,96617660,98528226,98993201,98993409,111965799,111967547,85153640,93261025,93323898,93343338,93611880,93611881,93835460,97885852,99709879,102865365,102884389,103912475,104025985,104113429,104113430,106851937,108541557,108796012,111157894,115224936,116222930,116284303,116297913,93267992,93368375,93368823,93452006,93452214,93752568,94108160,98528672,98528673,98528679,93262430,93270789,93271306,93317359,93362522,93383923,93437927,93591082,93591083,93648032,93648033,93865205,95959904,96618739,97498498,97574225,97927537,97985316,98549189,98549190,98587138,98587139,102221920,102222056,102279316,102302142,102855804,102865749,102873315,103605890,103896025,104059223,108026337,111105367,111105383,104012381,29887921,71486946,80027785,92639796,92654874,93237040,93266274,93267196,93270807,93270833,93272259,93293134,93323919,93406585,93406797,93407158,93409956,93524122,93660004,93743385,93786469,93828731,93858576,93916196,94108159,94108752,94110320,97553288,97553962,97917231,98502230,98507269,98522855,98528666,98554871,98557303,98580944,99210647,99767472,101408370,103740849,104027867,104838514,106983761,107038264,107038265,111112946,111268583,112044421,114670723,115284291,116224697,116241463,116252532,60356034,61437257,69635052,70769380,72960089,74207559,74463418,75058738,75146131,75194419,76387930,80521176,80860754,81074214,81193689,81339417,81992114,82208005,83179364,84087772,86668297,86696831,86993837,87155693,87488870,88307151,88795346,89251409,89544206,89834574,90548632,90700165,93075114,93150272,93191304,93243555,93245511,93245531,93272721,93280296,93285947,93285957,93297388,93315270,93383611,93395362,93395421,93395844,93417528,93419175,93460428,93510017,93516262,93516263,93518404,93518405,93526904,93535859,93546866,93546868,93631630,93639524,93696988,93720556,93722942,93829108,93838892,93841210,93866573,93873720,93920309,93949245,93949246,94106032,94111240,94196817,94945363,95124922,95125072,95405682,95601158,95759246,95847550,95860426,96622213,96628034,96628035,96675275,96729018,96729019,96730825,97569147,97570433,97924629,97935062,97935501,97978452,97991016,98020677,98020678,98024460,98031064,98060161,98076328,98077014,98370486,98371174,98500222,98509835,98521258,98528123,98528275,98534717,98556621,98563772,98564556,98965352,98965353,98965354,98965355,98965356,98991956,98995130,99023449,99023450,99037726,99041120,99041348,99202619,99300865,99369386,99419354,99586046,100229227,100229228,100229229,100229230,100229234,100229235,100669959,101629276,101629277,101644257,101644258,101865186,101865187,101868047,101868048,101894037,101894038,101918968,101918969,102032486,102855799,102863507,102868382,102870031,103625811,103680288,103833336,103911147,103972280,104118755,104119642,104428386,104434702,104435117,104866639,106110233,106406998,106407126,106478857,106495993,106529252,106529253,106682658,107719892,107723670,107725928,107727846,107911060,108033320,108462066,108466735,108720036,108787792,109254674,109592232,109668353,109815092,110185792,110608464,110874375,111149940,111278415,111330496,111561203,111597045,111949554,112057331,112057332,112057333,112528665,113262051,113494203,113495130,113647650,114207842,114292305,114297895,114737673,115267018,115274190,115315476,115590116,115635454,115649254,115668709,115738153,115738162,115753944,116215256,116223663,116224137,116244815,116293178,116293800,116297911,116297912,69282645,93434104,93632664,93790953,99027303,101399428,110156590,116216145,116225335,30945551,54763743,68612141,69244672,69534228,69689310,69716826,69779581,70634950,71518939,72841615,72967824,73337060,73694773,81586731,82334985,86638170,86997241,87798992,89432378,90650421,90860847,92487451,92562257,92607722,92607723,92642879,93149220,93190303,93190304,93195939,93195943,93237708,93254036,93270861,93410048,93411589,93424367,93435388,93450714,93456316,93456319,93456961,93456962,93506608,93506609,93510027,93515098,93515099,93518268,93518269,93553384,93573351,93573352,93583561,93583562,93583563,93586090,93586091,93586092,93586093,93619234,93722866,93790989,93827899,93829256,93829257,93838379,93838380,93840374,93841270,93843647,93903321,93903323,94098563,94098746,94100326,94100327,95677588,95874066,96479105,96658224,96658226,97539140,97747347,97781325,97782029,97800458,98353228,98387265,98413361,98508091,98551201,98559181,98559182,98560155,98560156,98960479,98960480,98960481,98960482,98960483,98960485,98987616,98992270,99011321,99422222,99785840,99934848,99934849,99934850,99934851,99934852,100020018,100020035,100020039,100087112,100336421,100362354,100437462,100437464,100670145,100976690,101361741,101361753,101522837,101542181,101572705,101572723,101712225,101862455,101862456,101876949,101877022,101904039,101904110,101916339,101916538,102165872,102196437,102415272,102415273,102415274,102415275,102424851,102449654,102463633,102479327,102482457,102482458,102482459,102482460,102483448,102483449,102483450,102483451,102484183,102500567,102500568,102500569,102500570,102500571,102505053,102725355,103818800,103911780,103911781,103913907,103913908,104037856,106106116,106193653,106293473,106325768,106496356,106536757,106983763,107034848,107038284,107038285,107217328,107961745,107961746,113274926,113276265,114216234,114337329,115017994,115351240,115756593,116230815,116231224,116291252,14696251,28112861,31662621,33100278,46804866,56851802,65318113,68128724,68315076,68396586,69234660,69783423,69783424,69783425,70003745,70108985,70412929,70786195,70834909,71182754,71597038,72845864,73005131,73198276,73457654,73469219,73524535,73593336,73694595,73713109,73923127,74277937,74627474,75683825,76536138,76600922,76942756,76972968,77135633,77338660,77389247,77457601,77534377,77606042,78010438,78267075,78428931,78520700,78568687,78745454,78764430,78956674,79469485,79485524,79709815,79878881,80368521,80384318,80559547,80585993,80605899,80825636,81258354,81569083,81965215,82067376,82086912,82168130,82306889,82365912,82402647,82502237,82676101,82902485,83071544,83265544,83298774,83339873,83945859,83984288,84136341,84368714,84553615,84944730,85022705,85130702,86363921,86495461,86594025,86614465,86616258,87395571,87459404,87507849,87648337,87700319,87719707,87737276,87865958,87959197,88012533,88056581,88163644,88177068,88387865,88393810,88806085,89051800,89283640,89322826,89337709,89438143,89469210,89474140,89523069,89625839,89805263,89892945,89898783,89972516,90070048,90206508,90222921,90398927,90456073,90562196,90610047,90657087,90658365,90694208,90762356,90782749,90860765,90876148,90910385,90912865,93261029,93286018,93506483,93518243,93518245,93518308,93523622,93535000,93552118,93552119,93552120,93828570,93834830,93834831,93969686,94056994,94196855,94196868,94211924,94396078,94448989,94506326,94549818,94572754,94584259,94729940,94877854,94905200,94907681,95022576,95053319,95110614,95238440,95480865,95586525,95603227,95608669,95635458,95748264,95852227,95875074,95879307,95895080,95900560,95973715,96272823,96283881,96284798,96315973,96581987,96730116,97994781,98025126,98402701,98505990,98540912,99004710,99289259,103626045,103673080,104109483,108370457,108521136,108736960,108842792,109073684,109100700,109397577,109510486,110347851,110706579,111306825,111355621,111373491,111385205,111476289,111664887,111673524,111709708,111718636,111792479,111945425,112314392,114169730,114291583,114821621,115205728,115560937,115590277,116297897,12294752,14758787,25122238,25732593,25891997,26927380,29595521,29604449,33942384,36093489,36423647,39957062,41395112,44703793,47018854,47584265,48600977,49479375,49630390,51531731,51767119,51844852,52377089,55126757,55929762,56111592,59722887,60913630,62319243,64035575,65155046,65915357,66246649,67628245,67720119,68292910,69335034,69454253,69464529,69792377,69808573,69874678,69983619,70034715,70142977,70414658,70558100,70714954,70869705,70892544,70989031,71075117,71881604,72199360,72345739,72419956,72459460,72485150,72571181,72639891,72702537,72713662,72768797,72772915,72850671,72875777,73006668,73060239,73070793,73367110,73602321,73644247,73820070,73848081,73926714,73954708,73976483,73982408,74122128,74122130,74396213,74403576,74464394,74488764,75028797,75156394,75561532,75689158,75713347,76077058,76352744,76416713,76537196,76561935,76713920,76748533,76792616,76954177,76983546,77152503,77188894,77286328,77299947,77460407,77493823,77535515,77581910,77597465,77614732,77834444,77892242,77966541,78020458,78272164,78380407,78399355,78433942,78502173,78547651,78602756,78636185,78662186,78957307,79007157,79118083,79132388,79193676,79252380,79271470,79483407,79493670,79557354,79903403,79963201,79973423,80013615,80025545,80053169,80056543,80076761,80084625,80158311,80409444,80494963,80525264,80609459,80615445,80623869,80759719,80764886,80765912,80799448,80814309,80833107,80839405,81084209,81148387,81156853,81165747,81173887,81180304,81235031,81252905,81302092,81332465,81412633,81461875,81659227,81679629,81798788,81799835,81819855,81829760,81848431,81858940,81872928,81947855,81956708,81971451,82016206,82029622,82040039,82049079,82058683,82084391,82089376,82215376,82232089,82294663,82360644,82376646,82406527,82411955,82420533,82421685,82434044,82440023,82455082,82458264,82474289,82539264,82648036,82653321,82676257,82687569,82820362,82851016,82858719,82867532,82893310,82897979,82915756,82934922,82948816,82957746,83024062,83071265,83135264,83177340,83189016,83191460,83200117,83314951,83356224,83397054,83455419,83812333,83813419,83865084,83963075,83993086,83998883,83998912,84020530,84083981,84166336,84336381,84365722,84526598,84781320,84874353,84909004,84915876,85037007,85087202,85130240,85316286,85441222,85445790,85678322,85903033,85919673,86263015,86361945,86363358,86426981,86447171,86498807,86550440,86560273,86582965,86604131,86614469,86629802,86709908,86734074,86798843,86807696,86820994,86857293,86870849,86872372,86953205,87016630,87166705,87171761,87176663,87246065,87260376,87275037,87399999,87416570,87446231,87468314,87471481,87503414,87517117,87521589,87528064,87569433,87570298,87607906,87613193,87639098,87645271,87650732,87652664,87662994,87696983,87697887,87759160,87772480,87845345,87870762,87870973,87874309,87877347,87892098,87934368,87960492,87998285,88004722,88008071,88014953,88247358,88274376,88299679,88317613,88330337,88338126,88348691,88432964,88574080,88574633,88588642,88686459,88687077,88718277,88738621,88784808,88895998,88952868,88967177,88988625,89001394,89023438,89023609,89051740,89052806,89069835,89096872,89105402,89106031,89107137,89119700,89131401,89154764,89162523,89196764,89201557,89224442,89242830,89285335,89295781,89303978,89316570,89322817,89333701,89334022,89356730,89365170,89365868,89410280,89413116,89468392,89548203,89551015,89565913,89603957,89617787,89643573,89644945,89646572,89655330,89683472,89684898,89700099,89711237,89791524,89803886,89804037,89830077,89890865,89924605,89977825,90002473,90014710,90073196,90111391,90206156,90206560,90207250,90207488,90333500,90342493,90420537,90453121,90461952,90485722,90497078,90553144,90591980,90609343,90616451,90627541,90639554,90646174,90655150,90662753,90686755,90697278,90722752,90760409,90761990,90775545,90844867,90856320,90861354,90861582,90873984,90896406,90897509,90902951,90909138,90910450,90923149,90927958,90929236,92483602,92560052,92569015,92707322,93128667,93128678,93133932,93142843,93150181,93150695,93168526,93169443,93169447,93197665,93203059,93203376,93205703,93207147,93210939,93211274,93218554,93224063,93254043,93254050,93262244,93262326,93279002,93293148,93304090,93306540,93323899,93331174,93331176,93350255,93359459,93373897,93377878,93383342,93383347,93394641,93409551,93411817,93450058,93463932,93463941,93485894,93507343,93508993,93508994,93516252,93516254,93518264,93518275,93518286,93518414,93518416,93518418,93518424,93518435,93518436,93518437,93543191,93543245,93558566,93558947,93559510,93559511,93559512,93565703,93583021,93583564,93605218,93625671,93643424,93652644,93657858,93665995,93665996,93671353,93671354,93675831,93677818,93681630,93685824,93696852,93702338,93723427,93743522,93746697,93747118,93747119,93777231,93790695,93829124,93829240,93838071,93840227,93841285,93854094,93863915,93884925,93974338,93979177,93979302,94042931,94042932,94043005,94055750,94055819,94056288,94060374,94060375,94060862,94061378,94061405,94061406,94068947,94096371,94097369,94097800,94098587,94098589,94103402,94103403,94136169,94161839,94161911,94177271,94177370,94181025,94184649,94193005,94195796,94196920,94209897,94211457,94214873,94223582,94233769,94248035,94254147,94254155,94265352,94383461,94385685,94388636,94391440,94392943,94393493,94393536,94393895,94396349,94398162,94429024,94439148,94447785,94447800,94449292,94457456,94519991,94527932,94551679,94576140,94580976,94584166,94585816,94599997,94636148,94676649,94677077,94677435,94682081,94687508,94687537,94729711,94729857,94754272,94754311,94754330,94758690,94758929,94845339,94863458,94873357,94889754,94905185,94907705,94914816,94915249,94948997,94984787,94984822,94990718,94990736,94990757,94990768,95004562,95016883,95031086,95031127,95043523,95045691,95052231,95060126,95061426,95066879,95071372,95076432,95087233,95087715,95124923,95130094,95179884,95182447,95185302,95185323,95189793,95189801,95203064,95206491,95215562,95223641,95223718,95230124,95230137,95283810,95370863,95396383,95397858,95400977,95402071,95406656,95427952,95429113,95441128,95462309,95466704,95470379,95475057,95481039,95481752,95500708,95568449,95580383,95587850,95588952,95589727,95600741,95601250,95603625,95605808,95608102,95616034,95624870,95645989,95649557,95650544,95651798,95651820,95652089,95653145,95667270,95674281,95674759,95681073,95688147,95688167,95714289,95757580,95814240,95837238,95840611,95840739,95847181,95863531,95875826,95891126,95921086,95921153,95921281,95921384,95921695,95929608,95946954,95966751,95980632,96096219,96097482,96104011,96105705,96127588,96127590,96292066,96292820,96292848,96293050,96293261,96295058,96309005,96310530,96315107,96388404,96397988,96424537,96425774,96437815,96438272,96465551,96467900,96467901,96476060,96620242,96622288,96622677,96629914,96657188,96666094,96668689,96675733,96675734,96759882,96760477,96761010,96766954,96770254,96830775,97147557,97196664,97479308,97553327,97553519,97561851,97748972,97782502,97800241,97924868,97925923,97926362,97929770,97936246,97936247,97992890,97993875,98019304,98019562,98019575,98019767,98031527,98038569,98046640,98076513,98083263,98222142,98228649,98235995,98272466,98277237,98393185,98409661,98409672,98424756,98499560,98528535,98537171,98537177,98538509,98538510,98538511,98538512,98539454,98539455,98539456,98539457,98539458,98539992,98541952,98541953,98541954,98541955,98541956,98541957,98557318,98557717,98569936,98574148,98582033,98582401,98986915,98989756,98993275,98993276,98993277,98993278,98993279,98993280,98994265,98995752,98996750,98997822,99022542,99038028,99141783,99142697,99187601,99197388,99199372,99206893,99211689,99238035,99242298,99271857,99281376,99367768,99558792,99625183,100251567,100251568,100251569,100251570,100336576,100360285,100412280,100412282,100412283,100412285,100725950,100725951,100725952,100725953,100725954,100725955,101644246,101644247,101645725,101645726,101700037,101868035,101868036,102104121,102104287,102233064,102265066,102265444,102265446,102265463,102265580,102271859,102272131,102279552,102279603,102279610,102279614,102288600,102289877,102290667,102290668,102290669,102291956,102449901,102476228,102482387,102489928,102581647,102868987,102870079,102871951,103624472,103626661,103627622,103627692,103651527,103698060,103819035,103833368,103912669,103914165,104048117,104117487,104123545,104127396,104426828,104431438,104432962,104817447,104828961,104840707,104866514,104878411,105229184,105466027,105472466,105472467,106084201,106480190,106529078,106529079,106550097,106550612,106550783,106842390,106862279,106960904,106983748,107038205,107038206,107040719,107046670,107074149,107217394,107334219,107334220,107385603,107697074,107708564,107728503,107903579,107910969,107910971,107911058,107911062,107923308,107925819,107961268,107969419,108025390,108025856,108034268,108115253,108117180,108117457,108118388,108120569,108214531,108368834,108370633,108381862,108427732,108501958,108534309,108543062,108544084,108550385,108654333,108705935,108870458,108882710,109010029,109035104,109176549,109392891,109438155,109542217,109592305,109690891,109885465,109920416,110014356,110156694,110195761,110222071,110397722,110468043,111145056,111152153,111157529,111241059,111241956,111249841,111270865,111277517,111278242,111281413,111282024,111282087,111282896"><font color="black">JSON</font></a></li> </ul><div style="text-align: center;" class="paginator" id="paginator_example_top"></div><script type="text/javascript">paginator_example_top = new Paginator("paginator_example_top", 80, 25, 1, "/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=&ordermode=desc&filesuns=all&page=" );</script><table class="table  table-striped" id="tablelibgen"><thead><tr>
+
+<th scope="col" class="first_col"><nobr>
+ID <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=f_id&ordermode=asc">&#8597</a> 
+Time add. <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=time_added&ordermode=asc">&#8597</a> 
+Title <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=title&ordermode=asc">&#8597</a> 
+Series <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=series&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col"><nobr>Author(s) <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=author&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col"><nobr>Publisher <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=publisher&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col"><nobr>Year <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=year&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col">Language</th>
+<th scope="col">Pages</th>
+<th scope="col"><nobr>Size  <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=filesize&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col"><nobr>Ext. <a href="/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=extension&ordermode=asc">&#8597</a></nobr></th>
+<th scope="col">Mirrors</th>
+</tr></thead><tbody><tr>
+
+<td><b>Deep Learning in Spanish /Deep Learning en Español Inteligencia Artificial nº 3</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2026-01-18/2026-01-18; ID: 115163485<br>Rudolph Russell - DEEP LEARNING: Fundamentos del Aprendizaje Profundo para Principiantes (2018, )" href="edition.php?id=207810810">DEEP LEARNING: Fundamentos del Aprendizaje Profundo para Principiantes <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 7743934</span></nobr>
+
+</td>
+<td>Rudolph Russell</td>
+<td></td>
+<td><nobr>2018</nobr></td>
+<td>Spanish</td>
+<td>72</td>
+<td><nobr><a href="/file.php?id=115163485">1 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=75cad1d01cc5e88cb5f1a406ce44ae8d"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/75cad1d01cc5e88cb5f1a406ce44ae8d?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/75cad1d01cc5e88cb5f1a406ce44ae8d?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/75cad1d01cc5e88cb5f1a406ce44ae8d?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/75cad1d01cc5e88cb5f1a406ce44ae8d?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Deep Learning and Natural Language Processing 1</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-07-12/2023-07-17; ID: 101325423<br>LazyProgrammer - Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano (Deep Learning and Natural Language Processing Book 1) (2016, )" href="edition.php?id=145075992">Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">f 5618049</span></nobr>
+
+</td>
+<td>LazyProgrammer</td>
+<td></td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>17</td>
+<td><nobr><a href="/file.php?id=101325423">176 kB</a></nobr></td>
+<td>epub</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=cb5a4f9f70e039553bedcb6b9e7b5d30"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/cb5a4f9f70e039553bedcb6b9e7b5d30?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/cb5a4f9f70e039553bedcb6b9e7b5d30?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/cb5a4f9f70e039553bedcb6b9e7b5d30?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.me" href="https://libgen.me/book/cb5a4f9f70e039553bedcb6b9e7b5d30?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </td>
+</tr><tr>
+
+<td><b>Deep Learning and Natural Language Processing 1</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-07-12/2023-07-18; ID: 101797238<br>LazyProgrammer - Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano (Deep Learning and Natural Language Processing Book 1) (2016, cj5)" href="edition.php?id=145547904">Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">f 5948034</span></nobr>
+
+</td>
+<td>LazyProgrammer</td>
+<td></td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>18</td>
+<td><nobr><a href="/file.php?id=101797238">170 kB</a></nobr></td>
+<td>epub</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=02403285d8d5f1c62a7654af029be806"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/02403285d8d5f1c62a7654af029be806?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/02403285d8d5f1c62a7654af029be806?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/02403285d8d5f1c62a7654af029be806?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.me" href="https://libgen.me/book/02403285d8d5f1c62a7654af029be806?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </td>
+</tr><tr>
+
+<td><b>Deep Learning and Natural Language Processing 1</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-07-12/2023-07-18; ID: 101797239<br>LazyProgrammer  & chenjin5.com - Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano (Deep Learning and Natural Language Processing Book 1) (2016, cj5)" href="edition.php?id=145547905">Deep Learning: Natural Language Processing in Python with Word2Vec: Word2Vec and Word Embeddings in Python and Theano <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">f 5948035</span></nobr>
+
+</td>
+<td>LazyProgrammer</td>
+<td></td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=101797239">210 kB</a></nobr></td>
+<td>mobi</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=a32b9364a81a4de6122c040f1dba95b5"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/a32b9364a81a4de6122c040f1dba95b5?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/a32b9364a81a4de6122c040f1dba95b5?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/a32b9364a81a4de6122c040f1dba95b5?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.me" href="https://libgen.me/book/a32b9364a81a4de6122c040f1dba95b5?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </td>
+</tr><tr>
+
+<td><b>Deep Learning for Multimedia Processing Applications</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-12-30/2024-04-27; ID: 104065798<br>Deep Learning for Multimedia Processing Applications Volume One" href="edition.php?id=147016602">Deep Learning for Multimedia Processing Applications: Volume 1: Image Security and Intelligent Systems for Multimedia Processing 1 <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-12-30/2024-04-27; ID: 104065798<br>Deep Learning for Multimedia Processing Applications Volume One" href="edition.php?id=147016602"><i><font color="green"> 1003427677; 103254824X; 1032548266; 9781003427674; 9781032548241; 9781032548265</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 5438040</span></nobr>
+
+</td>
+<td>Uzair Aslam Bhatti, Huang Mengxing, Jingbing Li, Sibghat Ullah Bazai, Muhammad Aamir Copyright 2024</td>
+<td>CRC Press</td>
+<td><nobr>2023</nobr></td>
+<td>English</td>
+<td>313 / 313</td>
+<td><nobr><a href="/file.php?id=104065798">32 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=1d0ae1c4fc6bf16adc0364d26530ced3"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/1d0ae1c4fc6bf16adc0364d26530ced3?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/1d0ae1c4fc6bf16adc0364d26530ced3?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/1d0ae1c4fc6bf16adc0364d26530ced3?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/1d0ae1c4fc6bf16adc0364d26530ced3?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b><a href="series.php?id=409335">Intelligent System for Preventing Rubber Ducky Attacks Using Deep Learning Neural Networks   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2024-05-25/2024-05-25; ID: 104878476<br>Intelligent_System_for_Preventing_Rubber_Ducky_Attacks_Using_Deep_Learning_Neural_Networks (1)" href="edition.php?id=148161568"><i></i></a></b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2024-05-25/2024-05-25; ID: 104878476<br>Intelligent_System_for_Preventing_Rubber_Ducky_Attacks_Using_Deep_Learning_Neural_Networks (1)" href="edition.php?id=148161568">Intelligent System for Preventing Rubber Ducky Attacks Using Deep Learning Neural Networks <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2024-05-25/2024-05-25; ID: 104878476<br>Intelligent_System_for_Preventing_Rubber_Ducky_Attacks_Using_Deep_Learning_Neural_Networks (1)" href="edition.php?id=148161568"><i><font color="green"> 9781665415231</font></a></i><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2024-05-25/2024-05-25; ID: 104878476<br>Intelligent_System_for_Preventing_Rubber_Ducky_Attacks_Using_Deep_Learning_Neural_Networks (1)" href="edition.php?id=148161568"><i><font color="green">DOI: 10.1109/rusautocon52004.2021.9537497</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 87638654</span></nobr>
+
+</td>
+<td>Tyutyunnik, Alexander (author);Lazarev, Alexey (author)</td>
+<td></td>
+<td><nobr>2021</nobr></td>
+<td>English</td>
+<td>6 / 6</td>
+<td><nobr><a href="/file.php?id=104878476">1 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=dd572947e28c30c8ad8ed857b1587a57&downloadname=10.1109/rusautocon52004.2021.9537497"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1109/rusautocon52004.2021.9537497"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/dd572947e28c30c8ad8ed857b1587a57?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/dd572947e28c30c8ad8ed857b1587a57?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/dd572947e28c30c8ad8ed857b1587a57?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/dd572947e28c30c8ad8ed857b1587a57?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=9241">IEEE Transactions on Neural Networks and Learning Systems   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-06-18/2021-07-21; ID: 88019867<br>" href="edition.php?id=88598512"><i></i></a> pp.1—13</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-06-18/2021-07-21; ID: 88019867<br>" href="edition.php?id=88598512">When Dictionary Learning Meets Deep Learning: Deep Dictionary Learning and Coding Network for Image Recognition With Limited Data <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-06-18/2021-07-21; ID: 88019867<br>" href="edition.php?id=88598512"><i><font color="green">DOI: 10.1109/TNNLS.2020.2997289</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 82358646</span></nobr>
+
+</td>
+<td>Tang, Hao; Liu, Hong; Xiao, Wei; Sebe, Nicu </td>
+<td></td>
+<td><nobr>2020</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=88019867">7 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=aa89cf2be85aa548fbb90a023df18c9b&downloadname=10.1109/TNNLS.2020.2997289"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1109/TNNLS.2020.2997289"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/aa89cf2be85aa548fbb90a023df18c9b?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/aa89cf2be85aa548fbb90a023df18c9b?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/aa89cf2be85aa548fbb90a023df18c9b?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/aa89cf2be85aa548fbb90a023df18c9b?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=1">[Undefined series for scimag]   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2025-08-03/2025-08-03; ID: 109301235<br>10.0000%2Fwww.jmlr.org%2F17%2F15-176" href="edition.php?id=152335583"><i> vol. 17</i></a> pp.1—31</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2025-08-03/2025-08-03; ID: 109301235<br>10.0000%2Fwww.jmlr.org%2F17%2F15-176" href="edition.php?id=152335583">Interleaved Text/Image Deep Mining on a Large-Scale Radiology Database for Automated Image Interpretation <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal">j</a></span> 
+<span class="badge badge-secondary"">a 88574532</span></nobr>
+
+</td>
+<td>1. Chapman WW, Nadkarni PM, Hirschman L, D’Avolio LW, Savova GK, Uzuner O. Overcoming barriers to NLP for clinical text: the role of shared tasks and the need for additional creative solutions. J Am Med Inf Assoc [Internet]. 2011;<input type="checkbox" id="109301235" class="taghide"/><label for="109301235" ><b>[...]</b></label><div id="109301235">18. Available from: http://dx.doi.org/10.1136/amiajnl-2011-000465 (author);2. Névéol A, Zweigenbaum P. Making Sense of Big Textual Data for Health Care: Findings from the Section on Clinical Natural Language Processing. Yearb Med Inform [Internet]. 2017 [cited 2018 Feb 5];26(01):228–33. Available from: http://dx.doi.org/10.15265/IY-2017-027 (author);3. Chen MC, Ball RL, Yang L, Moradzadeh N, Chapman BE, Larson DB, et al. Deep Learning to Classify Radiology Free-Text Reports. Radiology [Internet]. 2017 Nov 13 [cited 2018 Jan 25];171115. Available from: http://pubs.rsna.org/doi/10.1148/radiol.2017171115 (author);4. Sippo DA, Warden GI, Andriole KP, Lacson R, Ikuta I, Birdwell RL, et al. Automated extraction of BI-RADS final assessment categories from radiology reports with natural language processing. J Digit Imaging [Internet]. 2013 Oct [cited 2015 Nov 20];26(5):989–94. Available from: http://apps.webofknowledge.com.myaccess.libr (author);5. Gehrmann S, Dernoncourt F, Li Y, Carlson ET, Wu JT, Welt J, et al. Comparing deep learning and concept extraction based methods for patient phenotyping from clinical narratives. PLoS One. 2018; (author);Https://doi.org/10.1016/j.acra.2019.08.010, 6. Chen P-H. Essential Elements of Natural Language Processing: What the Radiologist Should Know. 2019 [cited 2019 Sep 24]; Available from: (author);7. Wieneke AE, Bowles EJA, Cronkite D, Wernli KJ, Gao H, Buist DSM. Validation of natural language processing to extract breast cancer pathology procedures and results. J Pathol Inform. 2016; (author);8. Gonzalez-Hernandez G, Sarker A, O ’connor K, Savova G. Capturing the Patient’s Perspective: a Review of Advances in Natural Language Processing of Health-Related Text. IMIA Yearb Med Informatics [Internet]. 2017 [ci</div></td>
+<td></td>
+<td><nobr>2016</nobr></td>
+<td></td>
+<td>31</td>
+<td><nobr><a href="/file.php?id=109301235">6 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=00efd86b9867b4033a71ecc0abff0a62&downloadname=10.0000/00efd86b9867b4033a71ecc0abff0a62"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.0000/00efd86b9867b4033a71ecc0abff0a62"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/00efd86b9867b4033a71ecc0abff0a62?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/00efd86b9867b4033a71ecc0abff0a62?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/00efd86b9867b4033a71ecc0abff0a62?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/00efd86b9867b4033a71ecc0abff0a62?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b>Machine Learning Mastery</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2022-04-28/2022-05-01; ID: 97565439<br>Deep Learning for Natural Language Processing" href="edition.php?id=141522158">Deep Learning for Natural Language Processing: Develop Deep Learning Models for your Natural Language Problems <i>1.1</i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 3404015</span></nobr>
+
+</td>
+<td>Jason Brownlee</td>
+<td>Independently Published</td>
+<td><nobr>2017</nobr></td>
+<td>English</td>
+<td>414 / 397</td>
+<td><nobr><a href="/file.php?id=97565439">7 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=d433cc7515e9f96acee6a2407e7fee63"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/d433cc7515e9f96acee6a2407e7fee63?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/d433cc7515e9f96acee6a2407e7fee63?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/d433cc7515e9f96acee6a2407e7fee63?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/d433cc7515e9f96acee6a2407e7fee63?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Machine Learning Mastery</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2022-05-28/2022-06-12; ID: 97795691<br>(255p) Deep Learning with Python (Theano, TensorFlow, Keras) [Brownlee 2016] {FDC70790}" href="edition.php?id=141790981">Deep Learning with Python (Theano, TensorFlow, Keras): Develop Deep Learning Models on Theano and TensorFlow Using Keras <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 3484544</span></nobr>
+
+</td>
+<td>Jason Brownlee</td>
+<td></td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>255</td>
+<td><nobr><a href="/file.php?id=97795691">5 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=364c4e0a305fbdec7448e27883e8600c"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/364c4e0a305fbdec7448e27883e8600c?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/364c4e0a305fbdec7448e27883e8600c?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/364c4e0a305fbdec7448e27883e8600c?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/364c4e0a305fbdec7448e27883e8600c?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Adaptive Computation and Machine Learning series</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2017-03-30/2021-10-02; ID: 92657478<br>Deep Learning (Goodfellow, Bengio and Courville) (Draft)" href="edition.php?id=137417998">Deep Learning <i>Draft</i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2017-03-30/2021-10-02; ID: 92657478<br>Deep Learning (Goodfellow, Bengio and Courville) (Draft)" href="edition.php?id=137417998"><i><font color="green"> 0262035618; 9780262035613</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 1640731</span></nobr>
+
+</td>
+<td>Ian Goodfellow, Yoshua Bengio, Aaron Courville</td>
+<td>The MIT Press</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>800 / 800</td>
+<td><nobr><a href="/file.php?id=92657478">14 MB</a></nobr></td>
+<td>djvu</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=43a4195f1f388ef498b38365c45e71b5"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/43a4195f1f388ef498b38365c45e71b5?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/43a4195f1f388ef498b38365c45e71b5?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/43a4195f1f388ef498b38365c45e71b5?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/43a4195f1f388ef498b38365c45e71b5?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Adaptive Computation and Machine Learning series</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2017-10-15/2024-12-16; ID: 93140309<br>Goodfellow I., Bengio Y., Courville A. Deep learning.. adaptive computation and machine learning (MIT, 2016)(ISBN 9780262035613)(O)(801s)_CsAi_" href="edition.php?id=137909375">Deep learning: adaptive computation and machine learning <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2017-10-15/2024-12-16; ID: 93140309<br>Goodfellow I., Bengio Y., Courville A. Deep learning.. adaptive computation and machine learning (MIT, 2016)(ISBN 9780262035613)(O)(801s)_CsAi_" href="edition.php?id=137909375"><i><font color="green"> 0262035618; 9780262035613</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 2132108</span></nobr>
+
+</td>
+<td>Bengio, Yoshua; Courville, Aaron; Goodfellow, Ian J</td>
+<td>The MIT Press</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>801 / 800</td>
+<td><nobr><a href="/file.php?id=93140309">16 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=f3d21ce4de6685496ac5a07721b98d26"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/f3d21ce4de6685496ac5a07721b98d26?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/f3d21ce4de6685496ac5a07721b98d26?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/f3d21ce4de6685496ac5a07721b98d26?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/f3d21ce4de6685496ac5a07721b98d26?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Adaptive Computation and Machine Learning series</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-02-27/2024-12-16; ID: 93192691<br>MIT - Deep Learning 2016" href="edition.php?id=137966708">Deep Learning <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-02-27/2024-12-16; ID: 93192691<br>MIT - Deep Learning 2016" href="edition.php?id=137966708"><i><font color="green"> 0262035618; 9780262035613</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 2189441</span></nobr>
+
+</td>
+<td>Ian Goodfellow, Yoshua Bengio, Aaron Courville</td>
+<td>The MIT Press</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>777 / 775</td>
+<td><nobr><a href="/file.php?id=93192691">15 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=f38e1015c84646e22c03a0b5e14a386a"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/f38e1015c84646e22c03a0b5e14a386a?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/f38e1015c84646e22c03a0b5e14a386a?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/f38e1015c84646e22c03a0b5e14a386a?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/f38e1015c84646e22c03a0b5e14a386a?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-08-05/2020-08-07; ID: 93696853<br>Python.Machine.Learning.by.Josh.Hugh" href="edition.php?id=138494206">Python Machine Learning. A Crash Course for Beginners to Understand Machine learning, Artificial Intelligence, Neural Networks, and Deep Learning with Scikit-Learn, TensorFlow, and Keras. <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 2716940</span></nobr>
+
+</td>
+<td>Josh Hugh Learning</td>
+<td></td>
+<td><nobr>2019</nobr></td>
+<td>English</td>
+<td>178</td>
+<td><nobr><a href="/file.php?id=93696853">1 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=47985e4de104e7979df94224acf8eb06"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/47985e4de104e7979df94224acf8eb06?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/47985e4de104e7979df94224acf8eb06?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/47985e4de104e7979df94224acf8eb06?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/47985e4de104e7979df94224acf8eb06?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b><a href="series.php?id=10709">International Journal of Machine Learning and Cybernetics   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2021-10-06/2021-10-06; ID: 94457876<br>" href="edition.php?id=139130403"><i> 2021-jun vol. 12 iss. 6</i></a> pp.1839—1851</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2021-10-06/2021-10-06; ID: 94457876<br>" href="edition.php?id=139130403">Numerical solution for high-dimensional partial differential equations based on deep learning with residual learning and data-driven learning <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2021-10-06/2021-10-06; ID: 94457876<br>" href="edition.php?id=139130403"><i><font color="green">DOI: 10.1007/s13042-021-01277-w</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 85623832</span></nobr>
+
+</td>
+<td>Wang, Zheng (author);Weng, Futian (author);Liu, Jialin (author);Cao, Kai (author);Hou, Muzhou (author);<input type="checkbox" id="94457876" class="taghide"/><label for="94457876" ><b>[...]</b></label><div id="94457876">Wang, Juan (author)</div></td>
+<td>Springer Science and Business Media LLC</td>
+<td><nobr>2021 June</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=94457876">2 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=b97d9f68fb86bd9b17ea88fa95a82f00&downloadname=10.1007/s13042-021-01277-w"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1007/s13042-021-01277-w"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/b97d9f68fb86bd9b17ea88fa95a82f00?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/b97d9f68fb86bd9b17ea88fa95a82f00?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/b97d9f68fb86bd9b17ea88fa95a82f00?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/b97d9f68fb86bd9b17ea88fa95a82f00?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b>Adaptive Computation and Machine Learning series</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-02-05/2023-03-07; ID: 98507765<br>Ian Goodfellow, Yoshua Bengio, Aaron Courville - Deep Learning (2016, MIT Press)" href="edition.php?id=137417998">Deep Learning <i>Draft</i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-02-05/2023-03-07; ID: 98507765<br>Ian Goodfellow, Yoshua Bengio, Aaron Courville - Deep Learning (2016, MIT Press)" href="edition.php?id=137417998"><i><font color="green"> 0262035618; 9780262035613</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 3845586</span></nobr>
+
+</td>
+<td>Ian Goodfellow, Yoshua Bengio, Aaron Courville</td>
+<td>The MIT Press</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>0 / 800</td>
+<td><nobr><a href="/file.php?id=98507765">26 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=5a78f2a30e0ff0d78416379699fe5bea"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/5a78f2a30e0ff0d78416379699fe5bea?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/5a78f2a30e0ff0d78416379699fe5bea?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/5a78f2a30e0ff0d78416379699fe5bea?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/5a78f2a30e0ff0d78416379699fe5bea?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Adaptive Computation and Machine Learning series</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-02-08/2023-03-09; ID: 99009525<br>Goodfellow, Ian, Bengio, Yoshua, Courville, Aaron - Deep Learning (Adaptive Computation and Machine Learning series) (2016, The MIT Press)" href="edition.php?id=137417998">Deep Learning <i>Draft</i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2023-02-08/2023-03-09; ID: 99009525<br>Goodfellow, Ian, Bengio, Yoshua, Courville, Aaron - Deep Learning (Adaptive Computation and Machine Learning series) (2016, The MIT Press)" href="edition.php?id=137417998"><i><font color="green"> 0262035618; 9780262035613</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 3984682</span></nobr>
+
+</td>
+<td>Ian Goodfellow, Yoshua Bengio, Aaron Courville</td>
+<td>The MIT Press</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>0 / 800</td>
+<td><nobr><a href="/file.php?id=99009525">19 MB</a></nobr></td>
+<td>pdf</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=b66c484a2749d91290bad45ea4ba8d52"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/b66c484a2749d91290bad45ea4ba8d52?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/b66c484a2749d91290bad45ea4ba8d52?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/b66c484a2749d91290bad45ea4ba8d52?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/b66c484a2749d91290bad45ea4ba8d52?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b><a href="series.php?id=5562">Currents in Pharmacy Teaching and Learning   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2015-06-20/2021-07-21; ID: 48947765<br>" href="edition.php?id=49001446"><i> 2015-jul vol. 7 iss. 4</i></a> pp.492—504</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2015-06-20/2021-07-21; ID: 48947765<br>" href="edition.php?id=49001446">Learning styles and approaches: Can reflective strategies encourage deep learning? <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2015-06-20/2021-07-21; ID: 48947765<br>" href="edition.php?id=49001446"><i><font color="green">DOI: 10.1016/j.cptl.2015.04.006</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 42620677</span></nobr>
+
+</td>
+<td>Tsingos, Cherie; Bosnic-Anticevich, Sinthia; Smith, Lorraine </td>
+<td></td>
+<td><nobr>2015 July</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=48947765">442 kB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=1297706d72f3dafe761e7463eb2215e4&downloadname=10.1016/j.cptl.2015.04.006"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1016/j.cptl.2015.04.006"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/1297706d72f3dafe761e7463eb2215e4?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/1297706d72f3dafe761e7463eb2215e4?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/1297706d72f3dafe761e7463eb2215e4?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/1297706d72f3dafe761e7463eb2215e4?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=9241">IEEE Transactions on Neural Networks and Learning Systems   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-02-04/2021-07-21; ID: 73593972<br>" href="edition.php?id=73937208"><i> 2018-jun vol. 29 iss. 6</i></a> pp.2063—2079</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-02-04/2021-07-21; ID: 73593972<br>" href="edition.php?id=73937208">Applications of Deep Learning and Reinforcement Learning to Biological Data <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-02-04/2021-07-21; ID: 73593972<br>" href="edition.php?id=73937208"><i><font color="green">DOI: 10.1109/TNNLS.2018.2790388</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 67679680</span></nobr>
+
+</td>
+<td>Mahmud, Mufti; Kaiser, Mohammed Shamim; Hussain, Amir; Vassanelli, Stefano </td>
+<td></td>
+<td><nobr>2018 June</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=73593972">3 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=dd5cf3d664194d8bafd64810200bc80d&downloadname=10.1109/TNNLS.2018.2790388"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1109/TNNLS.2018.2790388"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/dd5cf3d664194d8bafd64810200bc80d?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/dd5cf3d664194d8bafd64810200bc80d?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/dd5cf3d664194d8bafd64810200bc80d?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/dd5cf3d664194d8bafd64810200bc80d?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=31591">Smart Learning Environments   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-11-24/2021-07-21; ID: 78797080<br>" href="edition.php?id=79177753"><i> 2018-aug 07 vol. 5 iss. 1</i></a> pp.7</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-11-24/2021-07-21; ID: 78797080<br>" href="edition.php?id=79177753">Learning analytics for IoE based educational model using deep learning techniques: architecture, challenges and applications <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2018-11-24/2021-07-21; ID: 78797080<br>" href="edition.php?id=79177753"><i><font color="green">DOI: 10.1186/s40561-018-0057-y</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 72929357</span></nobr>
+
+</td>
+<td>Ahad, Mohd Abdul; Tripathi, Gautami; Agarwal, Parul </td>
+<td></td>
+<td><nobr>2018 August 07</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=78797080">1 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=00307cc7de48acdacc3198b19914bb20&downloadname=10.1186/s40561-018-0057-y"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1186/s40561-018-0057-y"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/00307cc7de48acdacc3198b19914bb20?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/00307cc7de48acdacc3198b19914bb20?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/00307cc7de48acdacc3198b19914bb20?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/00307cc7de48acdacc3198b19914bb20?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=9792">Interactive Learning Environments   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2019-06-03/2021-07-21; ID: 81830181<br>" href="edition.php?id=82210863"><i> 2019-may 29</i></a> pp.1—13</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2019-06-03/2021-07-21; ID: 81830181<br>" href="edition.php?id=82210863">The effects of pre-training types on cognitive load, collaborative knowledge construction and deep learning in a computer-supported collaborative learning environment <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2019-06-03/2021-07-21; ID: 81830181<br>" href="edition.php?id=82210863"><i><font color="green">DOI: 10.1080/10494820.2019.1619592</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 75962467</span></nobr>
+
+</td>
+<td>Jung, Jaewon; Shin, Yoonhee; Zumbach, Joerg </td>
+<td></td>
+<td><nobr>2019 May 29</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=81830181">2 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=326a05f66025cac07e3e7c4d618d9d7e&downloadname=10.1080/10494820.2019.1619592"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1080/10494820.2019.1619592"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/326a05f66025cac07e3e7c4d618d9d7e?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/326a05f66025cac07e3e7c4d618d9d7e?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/326a05f66025cac07e3e7c4d618d9d7e?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/326a05f66025cac07e3e7c4d618d9d7e?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=220617">Learning and Analytics in Intelligent Systems   </a> №18</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-07-27/2021-10-03; ID: 88881899<br>10.1007%2F978-3-030-49724-8" href="edition.php?id=138686930">Machine Learning Paradigms: Advances in Deep Learning-based Technological Applications <i>1st ed.</i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-07-27/2021-10-03; ID: 88881899<br>10.1007%2F978-3-030-49724-8" href="edition.php?id=138686930"><i><font color="green"> 3030497232; 3030497240; 9783030497231; 9783030497248</font></a></i><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-07-27/2021-10-03; ID: 88881899<br>10.1007%2F978-3-030-49724-8" href="edition.php?id=138686930"><i><font color="green">DOI: 10.1007/978-3-030-49724-8</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 2909647</span> <span class="badge badge-secondary"">a 83225166</span></nobr>
+
+</td>
+<td>George A. Tsihrintzis, Lakhmi C. Jain</td>
+<td>Springer</td>
+<td><nobr>2020</nobr></td>
+<td>English</td>
+<td>429 / XII, 430</td>
+<td><nobr><a href="/file.php?id=88881899">15 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=ffa61934e8ea50eb3eaa34713d69339e"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/ffa61934e8ea50eb3eaa34713d69339e?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/ffa61934e8ea50eb3eaa34713d69339e?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/ffa61934e8ea50eb3eaa34713d69339e?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/ffa61934e8ea50eb3eaa34713d69339e?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </td>
+</tr><tr>
+
+<td><b><a href="series.php?id=20920">Research and Practice in Technology Enhanced Learning   </a><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-12-29/2021-07-21; ID: 90675074<br>" href="edition.php?id=91266485"><i> 2020-nov 27 vol. 15 iss. 1</i></a> pp.24</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-12-29/2021-07-21; ID: 90675074<br>" href="edition.php?id=91266485">Geneticus Investigatio: a technology-enhanced learning environment for scaffolding complex learning in genetics <i></i></a><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2020-12-29/2021-07-21; ID: 90675074<br>" href="edition.php?id=91266485"><i><font color="green">DOI: 10.1186/s41039-020-00145-5</font></a></i> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Journal article">a</a></span> 
+<span class="badge badge-secondary"">a 85026924</span></nobr>
+
+</td>
+<td>Deep, Anurag; Murthy, Sahana; Bhat, Jayadeva </td>
+<td></td>
+<td><nobr>2020 November 27</nobr></td>
+<td>English</td>
+<td>0</td>
+<td><nobr><a href="/file.php?id=90675074">3 MB</a></nobr></td>
+<td>pdf</td>
+<td><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=28e648c594f804cf3e37f9b8ae66876f&downloadname=10.1186/s41039-020-00145-5"><span class="badge badge-primary">Libgen</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="sci-hub" href="http://sci-hub.ru/10.1186/s41039-020-00145-5"><span class="badge badge-primary">Sci-Hub</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/28e648c594f804cf3e37f9b8ae66876f?utm_source=libgen.li"><span class="badge badge-primary">libgen.xyz</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/28e648c594f804cf3e37f9b8ae66876f?utm_source=libgen.li"><span class="badge badge-primary">libgen.pw</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/28e648c594f804cf3e37f9b8ae66876f?r=Ax2w6jC"><span class="badge badge-primary">Anna's arch</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Randombook" href="https://randombook.org/book/28e648c594f804cf3e37f9b8ae66876f?utm_source=libgen.li"><span class="badge badge-primary">Randombook</span></a> </td>
+</tr><tr>
+
+<td><b>Machine Learning in Python</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2016-11-29/2019-12-21; ID: 92610672<br>Unsupervised Deep Learning in P - LazyProgrammer" href="edition.php?id=137366316">Unsupervised Deep Learning in Python: Master Data Science and Machine Learning with Modern Neural Networks written in Python and Theano <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 1589049</span></nobr>
+
+</td>
+<td>LazyProgrammer</td>
+<td>LazyProgrammer</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>0 / 0</td>
+<td><nobr><a href="/file.php?id=92610672">270 kB</a></nobr></td>
+<td>azw3</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=79208d30feed6cca008efcf0c16c5b3c"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/79208d30feed6cca008efcf0c16c5b3c?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/79208d30feed6cca008efcf0c16c5b3c?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/79208d30feed6cca008efcf0c16c5b3c?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/79208d30feed6cca008efcf0c16c5b3c?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr><tr>
+
+<td><b>Machine Learning in Python</b><br><a data-toggle="tooltip" data-placement="right" data-html="true" title="Add/Edit : 2016-11-29/2019-12-21; ID: 92610673<br>Unsupervised Deep Learning in P - LazyProgrammer" href="edition.php?id=137366317">Unsupervised Deep Learning in Python: Master Data Science and Machine Learning with Modern Neural Networks written in Python and Theano <i></i></a> 
+<nobr><span class="badge badge-primary"><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="Book">b</a></span> 
+<span class="badge badge-secondary"">l 1589050</span></nobr>
+
+</td>
+<td>LazyProgrammer</td>
+<td>LazyProgrammer</td>
+<td><nobr>2016</nobr></td>
+<td>English</td>
+<td>0 / 0</td>
+<td><nobr><a href="/file.php?id=92610673">175 kB</a></nobr></td>
+<td>epub</td>
+<td><nobr><a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen" href="/ads.php?md5=420c3ad57e23579ca0c12a1c7f95966a"><span class="badge badge-primary">1</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.xyz" href="https://libgen.xyz/book/420c3ad57e23579ca0c12a1c7f95966a?utm_source=libgen.li"><span class="badge badge-primary">2</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="anna's archive" href="https://en.annas-archive.gl/md5/420c3ad57e23579ca0c12a1c7f95966a?r=Ax2w6jC"><span class="badge badge-primary">3</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="libgen.pw" href="https://libgen.pw/book/420c3ad57e23579ca0c12a1c7f95966a?utm_source=libgen.li"><span class="badge badge-primary">4</span></a> <a data-toggle="tooltip" data-placement="bottom" data-html="true" title="randombook.org" href="https://randombook.org/book/420c3ad57e23579ca0c12a1c7f95966a?utm_source=libgen.li"><span class="badge badge-primary">5</span></a> </nobr></td>
+</tr></tbody></table><table>
+  <tr>
+    <td><script>
+	atOptions = {
+		'key' : '80ff16b446cdd16fda9f69edcec465d4',
+		'format' : 'iframe',
+		'height' : 60,
+		'width' : 468,
+		'params' : {}
+	};
+</script>
+<script src="https://bauval.org/22/80ff16b446cdd16fda9f69edcec465d4"></script>
+
+</td>
+    <td><script>
+	atOptions = {
+		'key' : '80ff16b446cdd16fda9f69edcec465d4',
+		'format' : 'iframe',
+		'height' : 60,
+		'width' : 468,
+		'params' : {}
+	};
+</script>
+<script src="https://bauval.org/22/80ff16b446cdd16fda9f69edcec465d4"></script>
+
+</td>
+  </tr> 
+</table><div style="text-align: center;" class="paginator" id="paginator_example_bottom"></div><script type="text/javascript">paginator_example_bottom = new Paginator("paginator_example_bottom", 80, 25, 1, "/index.php?req=deep+learning&open=0&res=10&view=simple&phrase=1&column=def&curtab=f&order=&ordermode=desc&filesuns=all&page=" );</script><div class="modal fade text-dark" id="googlemodemodal" tabindex="-1" aria-labelledby="googlemodemodalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="googlemodemodalLabel">Google mode</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        
+By default, the search searches for a set of marked fields containing all the words specified in the query in no particular order<br>
+Advanced search mode (Google mode), allows you to set more precise search terms:<br>
+- Quotes: "" - search exactly for the phrase as it is written in the database<br>
+- Mask: * (min 3 chars)- search by part of a word<br>
+- Excluding words: - (minus) - does not display records containing this word, also, these conditions can be combined.<br>
+Example:<br>
+"Physics and Chemistry" Basi * -technology<br>
+means the title of the book contains the exact phrase "Physics and Chemistry", contains the word starting with Basi and does not contain the word technology.<br>
+You can also search for a specific field or view mode that is not displayed for selection in the interface, syntax: field_name:value<br>
+List of add. fields:<br>
+For the Files tab:<br>
+<i>md5</i><br>
+<i>tth</i><br>
+<i>sha1</i><br>
+<i>sha256</i><br>
+<i>crc32</i><br>
+<i>edonkey</i><br>
+<i>doi</i><br>
+
+View modes:<br>
+<i>mode:last</i> - last added entries (for a given object - series, authors, editions, etc.)<br>
+<br>
+<i>fmode:last</i> - last added files (for the given repository)<br>
+<br>
+Add. fields for object "editions" and "files":<br>
+<i>issuevolume</i> - periodical volume<br>
+<i>issuesid</i> - serial ID of the periodical<br>
+<i>issuenumber</i> - the number (within the volume) of the periodical<br>
+<i>issuetnumber</i> is the gross number of the periodical<br>
+<i>issueynumber</i> - intra-annual issue of the periodical<br>
+<i>year</i> - year<br>
+<i>publisherid</i> - Publisher ID<br>
+<i>authorid</i> - Author's ID<br>
+<i>lang</i> - three-letter language code (ISO 639)<br>
+<i>fsize</i> - filesize (MBytes), for example: fsize&gt;10, fsize&lt;20, fsize=15<br>
+<i>ext</i> - File extenstion <br>
+<i>booktopicid</i> - ID of the classifier for books<br>
+<i>tags</i> - Теги (издание, работы, серия)<br>
+<br>
+Add. fields for object "series"<br>
+<i>comtopicid</i> - ID of the classifier for comics<br>
+<i>smtopicid</i> - ID of the classifier for scientific journals<br>
+<i>magtopicid</i> - ID of the classifier for magazines<br>
+<i>issn</i> - ISSN
+
+      </div>
+    </div>
+  </div>
+</div><nav class="navbar sticky-bottom navbar-expand-sm navbar-dark bg-secondary">
+  <div class="collapse navbar-collapse" id="navbarCollapse">
+    <ul class="navbar-nav mr-auto">
+      <li class="nav-item">
+	    <a class="nav-link" href="#" data-toggle="modal" data-target="#dmcamodal">DMCA</a>
+      </li>
+      <li class="nav-item">
+	    <a class="nav-link" href="#" data-toggle="modal" data-target="#aboutmodal">ABOUT</a>
+      </li>
+      <li class="nav-item">
+	    <a class="nav-link" href="#" data-toggle="modal" data-target="#donatemodal" >DONATE</a>
+      </li>
+	
+    </ul>
+	<span class="navbar-text">Users online 7425</span>
+  </div>
+</nav>
+
+<!-- Modal Donate -->
+<div class="modal fade text-dark" id="donatemodal" tabindex="-1" aria-labelledby="donatemodalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="donatemodalLabel">Donate</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <a href="bitcoin://bc1qlv9lwa5vncm2jjrxyhddfcvu0z3u5vn0s9672r">Bitcoin</a>
+	<br>
+        <a href="monero:48WhyKv4D9x53SyDFNYuMsHsDzuHXEcht4mWoFtXtE3k4KZ3A7goi3CQWBQQZ3A8PSK7CpwnAFKLnfGiZTAbEpcaCQCghvN">Monero</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal About -->
+<div class="modal fade text-dark" id="aboutmodal" tabindex="-1" aria-labelledby="aboutmodalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="aboutmodalLabel">About</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+
+
+<div id="about">
+The Library Genesis aggregator is a community aiming at collecting and cataloging items descriptions for the most part of scientific, 
+scientific and technical directions, as well as file metadata. In addition to the descriptions, 
+the aggregator contains only links to third-party resources hosted by users. 
+All information posted on the website is collected from publicly available public Internet resources and is intended solely for informational purposes.  
+</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal DMCA -->
+<div class="modal fade text-dark" id="dmcamodal" tabindex="-1" aria-labelledby="dmcamodalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dmcamodalLabel">About</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+
+<div id="dmca">
+Library Genesis - aggregator items is a website that collects and organizes online items from users. 
+Item aggregation is done for fact-finding purposes, and website Library Genesis respects the rights of copyright holders and respect dcma.
+
+     Removing Content From Library Genesis / DMCA Policy
+     Library Genesis respects the intellectual property of others.
+</div>
+
+    <div class="dmca">
+     If you believe that your copyrighted work has been copied in a way that constitutes copyright infringement and is accessible on this site, you may notify our copyright agent, as set forth in the Digital Millennium Copyright Act of 1998 (DMCA). For your complaint to be valid under the DMCA, you must provide the following information when providing notice of the claimed copyright infringement:
+</div>
+    <div class="dmca">
+     * A physical or electronic signature of a person authorized to act on behalf of the copyright owner Identification of the copyrighted work claimed to have been infringed <br />
+     * Identification of the material that is claimed to be infringing or to be the subject of the infringing activity and that is to be removed <br />
+     * Information reasonably sufficient to permit the service provider to contact the complaining party, such as an address, telephone number, and, if available, an electronic mail address <br />
+     * A statement that the complaining party "in good faith believes that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or law" <br />
+     * A statement that the "information in the notification is accurate", and "under penalty of perjury, the complaining party is authorized to act on behalf of the owner of an exclusive right that is allegedly infringed" <br />
+     The above information must be submitted as a written, faxed or emailed notification to the following Designated Agent: ianzlib@protonmail.com. Appeals will be reviewed within 72 hours.</div>
+
+
+      </div>
+    </div>
+  </div>
+</div>
+
+
+	<script src="https://cdn.jsdelivr.net/npm/popper.js@1.12.5/dist/umd/popper.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/js/bootstrap.min.js" integrity="sha384-w1Q4orYjBQndcko6MimVbzY0tgp4pWB4lZ7lr30WKz0vr/aWKhXdBNmNb5D92v7s" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ho+j7jyWK8fNQe+A12Hb8AhRq26LrZ/JpcUGGOn+Y7RsweNrtN/tE3MoK7ZeZDyx" crossorigin="anonymous"></script>
+	<script src="/js/form-validation.js"></script>
+	<script>
+$('[data-toggle="tooltip"]').tooltip();
+$('.btn-tooltip-bottom').tooltip({
+    placement: 'bottom'
+});
+</script>
+
+</body>
+</html>

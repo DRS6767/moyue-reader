@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12（API 31）起的系统强制启动画面 —— 浅色模式。
+
+  【为什么必须单独有这个文件】
+  API 31+ 的 SplashScreen 是**系统画的**，不读 windowBackground，
+  默认拿 windowSplashScreenBackground（缺省回落到 windowBackground）
+  加桌面图标组一屏。原来项目里没有 values-v31，于是 31+ 机器上是三段绘制：
+
+    ① 系统 SplashScreen（系统默认底色 + 圆形裁切图标）
+    ② Flutter LaunchTheme（launch_background）
+    ③ Flutter 首帧（AppColors.bg）
+
+  三段只要有一个颜色不同，用户就看到一次闪。现在把①②的底色都钉成
+  `@color/launch_bg`，图标同源，三段连成一段。
+
+  【关键属性】
+  · windowSplashScreenBackground
+      底色 = @color/launch_bg，与 AppColors.bg 逐像素一致。
+  · windowSplashScreenAnimatedIcon
+      系统会把它塞进一个圆形蒙版。这里用 @drawable/launch_icon 而不是直接
+      写 mipmap：系统启动画面同样是「按 Configuration 取资源」，走这层
+      间接引用就能拿到与 launch_background 相同的明暗分叉结果。
+  · windowSplashScreenIconBackgroundColor
+      蒙版底色，设成与背景同色 → 圆形边界完全不可见，视觉上就是
+      「图标直接浮在页面底色上」。不设则系统给一块灰圆底，多一个视觉层。
+  · windowSplashScreenAnimationDuration = 0
+      不做退场动画。系统默认播 200~1000ms 图标动画，那是**净增加的**等待；
+      Flutter 首帧一到就该切走。
+
+  【不要写 android:postSplashScreenTheme】
+  这个属性**不属于 android 命名空间**，它由 androidx 的 core-splashscreen 库
+  定义（attr/postSplashScreenTheme）。本项目没有引入该库（build.gradle.kts
+  里没有任何 dependencies 段），写了会直接编译失败：
+      error: style attribute 'android:attr/postSplashScreenTheme' not found
+  而且这里也不需要它 —— 系统启动画面结束后会继续套用 Activity 自己的主题，
+  也就是本 LaunchTheme，正是想要的结果。
+
+  【为什么 windowBackground / forceDarkAllowed 在这里重写一遍】
+  资源限定符是**整份替换**而不是合并：values-v31 的 LaunchTheme 会完整
+  覆盖 values 的同名项，不继承。漏一个就是行为回退。
+-->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:forceDarkAllowed">false</item>
+
+        <item name="android:windowSplashScreenBackground">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

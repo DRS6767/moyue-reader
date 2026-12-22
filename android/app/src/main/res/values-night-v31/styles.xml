@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12（API 31）起的系统启动画面 —— 深色模式。
+
+  【为什么 values-night-v31 必须存在】
+  Android 资源限定符的排序里 night **优先于** version。也就是说
+  Android 12 以下 + 深色模式 → 命中 values-night；
+  Android 12 以上 + 深色模式 → 命中 values-night-v31（两者都命中时取更精确的）。
+  如果只写 values-v31，深色 + API31 的机器会拿到**浅色**那套（parent
+  Theme.Light 且底色是浅的）—— 那就从「闪一下」退化成「整个启动画面雪白」。
+
+  内容与 values-v31 唯一差别：parent 用 Theme.Black，NormalTheme 也跟
+  values-night/styles.xml 保持一致。
+
+  【没有 postSplashScreenTheme】
+  该属性属于 androidx core-splashscreen 库（非 android 命名空间），
+  本项目未引入，写了会编译失败：error: style attribute
+  'android:attr/postSplashScreenTheme' not found。
+  也不需要 —— 启动画面结束后系统继续沿用 Activity 的 LaunchTheme。
+  详见 values-v31/styles.xml 的同类说明。
+-->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:forceDarkAllowed">false</item>
+
+        <item name="android:windowSplashScreenBackground">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

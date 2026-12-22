@@ -1,0 +1,155 @@
+name: moyue_reader
+description: "耄耋阅读 — 小说、漫画与听书一体的阅读器"
+publish_to: 'none'
+version: 1.35.0+476
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # 长按选字弹出的「复制 / 全选 / 分享」等系统菜单默认跟系统语言。
+  # 之前没挂本地化委托，中文机型上照样显示英文 Copy / Select all —— 这一条补上。
+  flutter_localizations:
+    sdk: flutter
+  # iOS 27 系统图标（SF Symbol 风格细线字体的字体资源，类由 Flutter SDK 提供）
+  cupertino_icons: ^1.0.9
+  http: ^1.2.0
+  html: ^0.15.4
+  fast_gbk: ^1.0.0
+  archive: ^3.6.1
+  # dart:ffi 的辅助工具（malloc/calloc）。繁简转换的 Rust 原生实现用它
+  # 管理跨 ABI 内存，见 lib/core/han_native.dart。
+  ffi: ^2.1.0
+  # 校园跑组队匹配同款真实液态玻璃（返回键挤压/拉伸、底部弹层、提示框）
+  liquid_glass_widgets: 1.31.0
+
+  # ---- 后台朗读（对标番茄：锁屏/通知栏/蓝牙耳机可控） ----
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
+  # 【v1.26.94】移除 flutter_tts：系统语音全程走自己的 MethodChannel
+  # （SystemSpeechPlugin.kt → android.speech.tts，synthesizeToFile 后再由
+  # just_audio 播放）。Dart 侧一次都没 import 过这个插件，它只会在包里
+  # 留一份 Kotlin 壳 + 一个 KGP 警告。
+  # 在线语音：不依赖设备 TTS 引擎，合成 MP3 后由 just_audio 播放
+  just_audio: ^0.10.5
+  path_provider: ^2.1.6
+  # 【v1.26.94】移除 image_picker：全项目 grep 不到 ImagePicker / XFile，
+  # 附件与头像都走 file_picker 之外的其它路径。白白带进 CameraX 相关类。
+  crypto: ^3.0.6
+
+  # ---- 轻小说文库（wenku8）会话与抓取 ----
+  dio: ^5.11.1
+  cookie_jar: ^4.0.9
+  dio_cookie_manager: ^3.1.3
+  # 应用内网页注册 / 登录：用真实网页表单完成注册登录，再把 Cookie 同步给 Dio
+  webview_flutter: ^4.13.0
+  # 直接依赖：登录会话要开「接受第三方 Cookie」，
+  # passport.sfacg.com 登录后向 .sfacg.com 写域 Cookie，默认策略会丢掉它
+  webview_flutter_android: ^4.14.1
+  flutter_js: ^0.8.7
+
+  # ---- AI 助手：消息渲染 / 公式 / 语音（v1.26.7） ----
+  # Markdown AST 解析（自己渲染，不用 flutter_markdown 那套已停更的 Widget）
+  markdown: ^7.3.1
+  # KaTeX 等价物：纯 Dart 排版 LaTeX，不依赖 WebView / 网络
+  flutter_math_fork: ^0.7.4
+  # 语音输入（系统识别，不用云端 key）
+  speech_to_text: ^7.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# audio_service → flutter_cache_manager → path_provider 会拉到 path_provider_android 2.3.x，
+# 那一版改用 package:jni，需要 CMake 3.22.1 编译原生库（本机没有）。
+# 2.2.16 的 API 完全够用，锁住它可以避免引入 NDK 工具链。
+dependency_overrides:
+  path_provider_android: 2.2.16
+
+flutter:
+  uses-material-design: true
+  # 液态玻璃：真折射 + 色散 + 边缘高光，逐像素跑 GPU 片元着色器
+  shaders:
+    - shaders/glass_realtime.frag
+    - shaders/glass_lens.frag
+    - shaders/glass_highlight.frag
+    - shaders/glass_water.frag
+    - shaders/glass_drop.frag
+    - shaders/glass_progressive_blur.frag
+    # 【v1.33.1】仿真翻页改用解析折痕（FLIP_HANDOFF），不再需要半圆柱卷曲
+    # 着色器。`shaders/page_curl.frag` 留在磁盘上仅作参考，不再打包。
+  assets:
+    - assets/sources.json
+    # 【批 124】6 个书源 JSON 包的预编译紧凑二进制索引（tool/build_sources_bin.dart 生成）
+    - assets/sources_bin.bin
+    # 历史体检判定 dead 的 URL：导入/加载/同步时统一跳过
+    - assets/dead_sources.json
+    # Legado 书源 / 异次元图源 批量转换结果（tool/legado_import.py 生成）
+    - assets/sources_extra.json
+    # 【v1.26.98】实网逐条验证过、确认能扒全本的源（49 条 / 49 个域名）。
+    # 判据：搜到这本书 + 目录 ≥100 章 + 首章正文过质量检查，三样齐了才算。
+    # 加载顺序放在 sources_pack 之前：同域名撞车时，验证过的那条优先。
+    # 本轮复验：51 条里 47 条一次过，2 条临时故障复验后恢复（xbqgxs 1296 章 /
+    # vipsk 3229 章），xiaoxiaoshuo8 因**整站没有搜索功能**（`?s=` 反转回首页、
+    # 无搜索表单）剔除 —— 不是规则错，是它搜不到任何书。
+    - assets/sources_live.json
+    # 【v1.30.4】自建爬站池：镜像枚举 + 逐条真链路四环节验证的产物
+    # （tool/_pool_verify_test.dart 生成，别手改这个 JSON）。
+    # 规则按各站自己的页面结构合成过，不是抄母站的 —— 同族镜像换模板后
+    # 母站选择器基本一条都不命中，抄过去等于交付一个「装上就空」的源。
+    - assets/sources_pool.json
+    # 【v1.31.2】新验证池：从各公开书源包里逐条跑通「搜索→详情→目录→正文」
+    # 才进来的源（tool/_pool_verify_test.dart 的 EXTRA=1 模式产出，别手改）。
+    # 与 sources_pool 的区别：那批是镜像枚举出来的同族域名，这批是自带规则的
+    # 独立站点，两批不重叠。
+    - assets/sources_fresh.json
+    # 【v1.26.92】大书源包：从公开 Legado 源集合里筛出来的「四环节可跑」源，
+    # 逐条探活后按结果决定默认开关（活的打开、死的留着但关掉）。
+    # 生成脚本见 tool/build_source_pack.py，别手改这个 JSON。
+    - assets/sources_pack.json
+    # 【v1.30.3】实网探活分级：tool/_rank_sources.dart 逐条真连生成。
+    # 只用于搜索排池（rank 0 最先打、4xx/连不上沉底），不拒绝任何源。
+    - assets/source_ranks.json
+    # 【v1.26.94】assets/wallpaper_default.webp 不再声明：
+    # 全项目 grep 不到任何引用，74.8KB 纯占体积。文件留在磁盘备用。
+    # 菠萝包 App 正文恢复字典（单字替换表，app 与网页共用）
+    - assets/sfacg_content_dictionary.json
+    # AI 助手 Mermaid 图表渲染：官方 mermaid.min.js（v11.4.1，MIT）
+    # 首次用到时复制到缓存目录，用只读 WebView 本地加载，不联网
+    - assets/mermaid/mermaid.min.js
+    # 应用标记（猫头 + 书）：AI 空态用的小图。
+    # 只放这一张 512 的透明底成品；同目录的 app_icon_source.png 是 2048 源稿，
+    # 不声明（1.6MB，进包体不划算）。
+    - assets/icon/app_mark.webp
+  # 全局字体：HarmonyOS Sans SC（SIL OFL，HarmonyOS Sans 简中）
+  #
+  # 三档真字重，不是合成粗体：
+  #   400 Regular —— body / caption / micro
+  #   500 Medium  —— button；w600 的请求也落到这里（见下）
+  #   700 Bold    —— largeTitle / title / headline / label / section
+  #
+  # 为什么 w600 不单独声明：华为这套字只发 Thin/Light/Regular/Medium/Bold/Black，
+  # 没有 SemiBold 文件。声明 400/500/700 后，引擎对 w600 的请求会取「较重的
+  # 最近一档」= w700 Bold —— 那会让 17 号标题粗得像大标题。把 Medium 同时
+  # 登记成 600，w600 精确命中 Medium，w500 也落到 Medium，层级才对
+  # （Medium 在中文里就是「半粗」，正好是 iOS headline 的语义）。
+  #
+  # 子集范围：GB2312 + 应用实际用字 + OpenCC 简繁表全部字形（12206 码点）。
+  # 最后这部分是给「繁体显示」开关和繁体书用的 —— 不收就会在繁体模式下
+  # 看到成片豆腐块，而包体只多用 1.4MB/档。缺字仍由系统字体回退。
+  fonts:
+    - family: HarmonyOS Sans SC
+      fonts:
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Medium.ttf
+          weight: 500
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Medium.ttf
+          weight: 600
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Bold.ttf
+          weight: 700
+
+

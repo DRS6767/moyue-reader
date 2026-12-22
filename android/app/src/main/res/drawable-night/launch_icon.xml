@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  深色模式的启动图标：沿用桌面图标原版（白色主体）。
+
+  黑底（#000000）上白色主体「与背景亮度差 < 20」的像素占 0.0%，
+  天然最清楚，不需要另做一份。详见 drawable/launch_icon.xml 的说明。
+-->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:src="@mipmap/ic_launcher_foreground" />

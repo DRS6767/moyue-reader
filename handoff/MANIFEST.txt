@@ -1,0 +1,208 @@
+耄耋阅读 v1.23.0 · 源文件清单（MANIFEST）
+生成时间：2026-11-16  |  代码基线：pubspec version 1.23.0+36
+说明：行数含注释与空行；路径相对项目根 D:/NovelApp/。
+      v1.23.0 只新增 UI 设计系统层（下方标 [v1.23.0] 的条目），业务层未改。
+
+================================================================================================
+一、Dart 源码 lib/ （91 个文件）
+================================================================================================
+    35  lib/core/bus.dart                                  全局 navKey / messengerKey / toast 通道 / immersiveReading 沉浸态广播
+    79  lib/core/native.dart                               MethodChannel(moyue/native)：filesDir / shareFile / pickFile / takeIncoming
+   180  lib/core/theme.dart                                AppColors（可切明暗的静态色）+ AppTheme.build() + Motion/T 常量
+    10  lib/core/tts.dart                                  re-export SpeechSource
+     1  lib/core/version.dart                              kAppVersion（版本号唯一来源，设置页读它）
+   434  lib/core/ios27.dart                                [v1.23.0] iOS 27 设计令牌：Apple squircle(n=5/0.2237/固定档位) + 系统色 + 排版 + 阴影 + 动效
+   573  lib/ui/ios27/components.dart                      [v1.23.0] IosGlass / IosEdgeBar / IosPressable / IosGroup / IosCell / showIosSheet
+   131  lib/ui/ios27/icons.dart                            [v1.23.0] IosIcons：99 个语义名 → CupertinoIcons 细线图标
+   985  lib/data/app_state.dart                            持久化中心：state.json、章节缓存、漫画缓存、本地书、导出
+   104  lib/data/book_query.dart                           书架本地搜索语法：tag: / 字段: / -排除 / 引号短语
+    75  lib/data/chapter_source.dart                       按（书架条目, 章号）取正文行：缓存优先→本地→文库→网络
+   455  lib/data/css_matcher.dart                          迷你 CSS 选择器引擎（书源规则用，手写）
+   497  lib/data/importer.dart                             TXT / EPUB / CBZ / ZIP 解析与切章（含超大章二次切块）
+   640  lib/data/js_engine.dart                            JS 规则引擎（QuickJS worker isolate）：宿主调用重放（java.ajax 等）+ 硬超时杀 worker
+   770  lib/data/json_path.dart                            JSONPath 子集：$.a.b[*].c 取值 / firstString / asText
+   672  lib/data/legado_rule.dart                          Legado/异次元 规则求值：@ 逐层下钻、##净化##、<,&p=> 可选段、!取反
+   479  lib/data/models.dart                               BookSource / Book / Chapter / ShelfItem / CachedChapter / Bookmark / UnderlineMark
+   147  lib/data/net.dart                                  HTTP + UTF-8/GBK 自动嗅探解码
+   248  lib/data/offline.dart                              批量下载正文/合成音频/导出，进度用 ChangeNotifier 广播
+   295  lib/data/rule_engine.dart                          旧规则引擎：@css:/@text/@href/HTML// && / ##正则## / $.js（@ = 取属性）
+   671  lib/data/rule_eval.dart                            规则求值总入口：HTML/JSONPath/@js: 三通路、|| 回落、{{}} 模板、可选段丢弃语义
+   180  lib/data/source_cookies.dart                       书源 Cookie 池：域匹配、读写、持久化
+   677  lib/data/source_repo.dart                          书源注册表 + 聚合搜索(Stream) + 详情/目录/正文/漫画页 + 体检
+   193  lib/main.dart                                      App 装配：6 个全局单例 + 启动顺序 + MaterialApp + 全局悬浮条
+    56  lib/manga/manga_binder.dart                        把漫画映射成 Book/Chapter/ShelfItem，复用书架
+   104  lib/manga/manga_models.dart                        MangaBrief / MangaDetail / MangaChapter / MangaPage / MangaException
+   346  lib/manga/manga_repository.dart                    图源注册表 + 规则源导入 + 虚拟章节地址解析 + 钩子
+   171  lib/manga/manga_source.dart                        图源抽象：search/detail/pages/imageHeaders + 代理/HTML 工具
+   418  lib/manga/sources/js_expr.dart                     精简 JS 表达式求值（规则源用）
+    89  lib/manga/sources/js_packer.dart                   还原 packer 混淆的 JS 源码
+   249  lib/manga/sources/komiic_comic_source.dart         Komiic 图源
+   197  lib/manga/sources/kuaikan_comic_source.dart        快看漫画图源
+   252  lib/manga/sources/mangadex_comic_source.dart       MangaDex 图源（API）
+   225  lib/manga/sources/nuxt_payload.dart                NUXT payload 变量映射还原
+   247  lib/manga/sources/onekkk_comic_source.dart         1kkk 漫画图源
+   523  lib/manga/sources/qq_comic_source.dart             QQ 漫画解析（nonce/DATA 解码）
+   312  lib/manga/sources/rule_comic_source.dart           用户导入 JSON 规则的通用图源（与内置源等价）
+   520  lib/tts/audio_concat.dart                          MP3 按帧拼接 + WAV 重写头 + SegmentSpan 时间轴
+   232  lib/tts/chapter_plan.dart                          SpeechPlan：时长估算、segmentAt、分块参数、语速校准
+   427  lib/tts/chunk_store.dart                           块缓存 + 优先级抢占队列 + TTL/LRU 清理 + 听过即清
+   300  lib/tts/edge_protocol.dart                         Edge read-aloud 协议常量 + Sec-MS-GEC 校验和
+   382  lib/tts/edge_speech.dart                           在线语音客户端：音色列表、SSML、WebSocket 合成、prosody 映射
+    44  lib/tts/preview_sample.dart                        试听短句截取（纯函数）
+   274  lib/tts/rom_guard.dart                             国产 ROM 保活引导：厂商识别、权限检测、分步指引
+    49  lib/tts/speech_params.dart                         SpeechRange：语速/音调范围、档位、clamp 的唯一来源
+    23  lib/tts/split.dart                                 句子切分辅助
+   263  lib/tts/synthesizer.dart                           SegmentSynthesizer：分段合成、并发控制、失败补轮、缓存键
+   169  lib/tts/system_speech.dart                         系统 TTS 客户端（MethodChannel 到 SystemSpeechPlugin）
+  1301  lib/tts/tts_audio_handler.dart                     音频前台服务核心：loadChapter / 边合成边听 / 换章重试 / 下一章预热 / 事件广播
+   113  lib/tts/tts_events.dart                            TtsEvent 家族 + SpeechSource + TtsChapterData + loader 类型
+   646  lib/tts/tts_service.dart                           听书门面（ChangeNotifier）：播放控制、参数、音色、睡眠定时（唯一来源）
+   392  lib/ui/bookmarks_page.dart                         书签 + 划线两个 Tab
+  1601  lib/ui/comic_page.dart                             漫画阅读器：纵向/横向/双页/右到左 + 缓存预取
+   615  lib/ui/detail_page.dart                            详情：补全信息、目录、换源、加入书架、开始阅读、下载
+   572  lib/ui/download_page.dart                          下载管理：按书聚合体积、单章清理、音频清理
+   601  lib/ui/download_sheet.dart                         下载选项弹层：范围/勾选/是否合成音频/导出
+   262  lib/ui/health_page.dart                            书源体检：ok/empty/dead 三级 + 耗时
+    54  lib/ui/listen_detach.dart                          脱离跟页状态机 + firstLineAtOffset（纯 Dart，可单测）
+   355  lib/ui/listen_floating.dart                        全局悬浮胶囊：旋转书封 + 环形进度 + ×（= 暂停 + 收起）/ 沉浸态隐藏
+   716  lib/ui/listen_panel.dart                           听书面板：音色、语速、音调、倍速档、定时（SleepTimerControl）、章节进度
+   406  lib/ui/manga/manga_detail_page.dart                漫画详情 + 加入书架 + 选话
+   786  lib/ui/manga/manga_search_page.dart                漫画搜索（按图源）
+   147  lib/ui/paging.dart                                 O(N) 文本分页（computeLineMetrics 行框几何），PageSlice 带原文偏移
+   414  lib/ui/reader/curl_page_view.dart                  仿真卷曲翻页（自绘手势）
+  3118  lib/ui/reader_page.dart                            阅读器：五种翻页、跟读高亮、长按选段、目录、工具栏、脱离跟页胶囊
+   362  lib/ui/rom_setup_page.dart                         ROM 保活分步引导页
+   608  lib/ui/search_page.dart                            找书：多源聚合搜索、历史、结果分组
+   984  lib/ui/settings_page.dart                          设置总入口：书源/文库/漫画/本地/书签/下载/朗读/外观/关于
+   398  lib/ui/shelf_page.dart                             书架列表 + 长按菜单（详情/下载/移出）
+   159  lib/ui/shell.dart                                  底部三 Tab：书架 / 找书 / 我的 + 外部文件导入入口
+   202  lib/ui/sleep_timer.dart                            定时关闭控件（设置页 + 听书面板共用）：1~1440 分钟滑块 + ±1 微调 + 10 档快捷
+   313  lib/ui/source_login_page.dart                      书源站点登录（表单 + Cookie 回填）
+   176  lib/ui/source_store_page.dart                      源商店：从远端拉书源列表
+   891  lib/ui/tts_studio_page.dart                        文字转语音工具箱：合成、短句试听、文件试听、分享
+   498  lib/ui/wenku/wenku_detail_page.dart                文库书籍详情 + 目录
+   434  lib/ui/wenku/wenku_login_page.dart                 文库账号登录（表单）
+   523  lib/ui/wenku/wenku_page.dart                       文库书城首页 + 搜索
+   401  lib/ui/wenku/wenku_web_login_page.dart             文库网页注册/登录（WebView，同步 Cookie）
+   451  lib/ui/widgets.dart                                Cover（抓取+缓存+Referer）/ Pressable / 通用件
+    77  lib/wenku/wenku_binder.dart                        把文库书映射成 Book/Chapter，复用书架
+   575  lib/wenku/wenku_bridge.dart                        WebView 浏览器通道：过 Cloudflare，回传原始字节
+    51  lib/wenku/wenku_exception.dart                     WenkuException + 错误分类（可重试判定）
+    35  lib/wenku/wenku_gbk.dart                           GBK 解码封装
+   142  lib/wenku/wenku_models.dart                        文库数据模型
+   461  lib/wenku/wenku_parser.dart                        文库 HTML 解析（全部静态纯函数）
+   440  lib/wenku/wenku_repository.dart                    文库业务：搜索/详情/目录/正文/书架 + 串书校验
+   276  lib/wenku/wenku_rules.dart                         文库站点常量：URL 模板、表单字段、全部正则（改版只改这里）
+   579  lib/wenku/wenku_session.dart                       文库会话：多镜像测速、Cookie 持久化、登录、GET/POST
+
+================================================================================================
+二、Android 原生层
+================================================================================================
+   582  android/app/src/main/kotlin/com/moyue/moyue_reader/MainActivity.kt 继承 AudioServiceActivity；两个 MethodChannel；文件选择/分享/设备信息/ROM 设置跳转
+   437  android/app/src/main/kotlin/com/moyue/moyue_reader/SystemSpeechPlugin.kt 系统 TTS：engines/voices/synthesize/cancel，synthesizeToFile 出 WAV
+    38  android/app/src/main/kotlin/com/moyue/moyue_reader/SpeechLocalePolicy.kt 语言/地区匹配策略（中英日韩）
+   118  android/app/src/main/AndroidManifest.xml                         权限、Activity(intent-filter)、AudioService、MediaButtonReceiver、FileProvider、queries(TTS_SERVICE)
+    76  android/app/build.gradle.kts                                     applicationId、Java/Kotlin 17、签名配置（key.properties 可选）
+------------------------------------------------------------------------------------------------
+  1251  合计（原生层）
+
+其他需一并复制：
+        android/app/src/main/res/xml/file_paths.xml        FileProvider 路径声明
+        android/gradle.properties / settings.gradle.kts    与你的工程合并
+        android/key.properties                              release 签名（可不要，回退 debug 签名）
+
+================================================================================================
+三、资源
+================================================================================================
+  0.04MB assets/sources.json                                              内置 32 个精选小说书源（Legado 导出格式）
+  0.01MB assets/sources_extra.json                                        扩展源 377 条（101 小说 + 276 漫画，多数需体检）
+  1.60MB assets/icon/app_icon_source.png                                  图标源文件（未打包进 APK）
+        assets/fonts/HarmonyOS_Sans_SC_Light.ttf                        [v1.23.0] 全局字体 w300（大标题）
+        assets/fonts/HarmonyOS_Sans_SC_Regular.ttf                      [v1.23.0] 全局字体 w400（正文）
+        pubspec.yaml 的 cupertino_icons 依赖                             [v1.23.0] CupertinoIcons.ttf 图标字体资源
+
+================================================================================================
+四、单元测试 test/ （32 个文件 / 342 项，flutter test 执行 342 项）
+================================================================================================
+   215    11 例  test/audio_concat_test.dart              MP3 按帧拼接 / WAV 重写头 / 时间轴 / 坏清单
+    63     6 例  test/book_query_test.dart                书架搜索语法
+   143    14 例  test/chapter_plan_test.dart              时长估算 / segmentAt / 分块 / 校准
+   161     9 例  test/chunk_store_test.dart               TTL / LRU / purgeListened / 幂等
+   162    15 例  test/edge_speech_test.dart               SSML / prosody / 音频帧 / GEC
+    54     5 例  test/importer_test.dart                  TXT/EPUB/CBZ 解析
+   246    19 例  test/js_engine_test.dart                 JS 引擎：md5/base64、宿主重放轮次、死循环超时、prelude/jsLib
+    90    10 例  test/json_path_test.dart                 JSONPath 取值 / 通配 / 键名转义
+   383    46 例  test/legado_rule_test.dart               Legado 规则：@ 下钻 / 净化 / 可选段 / 标签名歧义 / 加密串拒绝
+   106    13 例  test/listen_detach_test.dart             脱离跟页状态机 / firstLineAtOffset
+   142     9 例  test/manga_multi_source_test.dart        NUXT / packer / 按源分发
+   260    13 例  test/manga_parser_test.dart              QQ 漫画解析 / nonce / DATA
+   156    10 例  test/manga_sources_test.dart             JS 表达式 / 规则源
+    89    10 例  test/offline_progress_test.dart          下载进度折算
+   172     5 例  test/paging_test.dart                    分页不溢出 / 不丢字 / 偏移一致 / 21-24 号 1.5 倍行距末行完整
+   152    14 例  test/rule_eval_test.dart                 规则求值：HTML/JSONPath 回落、@js: 降级、地址模板 {{page}}/{{source.key}}、jsLib
+    44     4 例  test/settings_migration_test.dart        设置迁移
+    50     4 例  test/shelf_kind_test.dart                书架条目类型（书/漫画/文库）判定
+    97     7 例  test/source_assets_test.dart             内置/扩展源资源完整性、healthVersion
+    76     8 例  test/source_cookies_test.dart            书源 Cookie 域匹配 / 持久化
+    83     6 例  test/speech_params_test.dart             范围常量 + 逐档严格递增（防假调节）
+    86     7 例  test/tts_export_rate_test.dart           变速缓存隔离 / 变调键记 Hz / 内置音色
+    67     4 例  test/tts_media_item_test.dart            通知栏标题回退
+    60     9 例  test/tts_preview_sample_test.dart        试听短句截取
+   149    14 例  test/wenku_book_identity_test.dart       gid/bookId 身份校验（防串书）
+    50     5 例  test/wenku_encoding_test.dart            GBK / base64 编码
+   277    23 例  test/wenku_parser_test.dart              文库解析
+    25        test/quickjs_preload.dart                  Windows 宿主预载 quickjs_c_bridge.dll（DLL 一并复制）
+   149   12 例  test/ios27_theme_test.dart              [v1.23.0] squircle n=5/0.2237/档位、页面无数值圆角、业务无 Material Icons.
+
+================================================================================================
+五、排查工具（非运行时依赖，可不复制）
+================================================================================================
+   159  tool/edge_tts_probe.dart
+    78  tool/manga_probe.dart
+    87  tool/manga_sources_probe.dart
+    48  tool/manga_app_probe.dart
+    31  tool/probe_cover.dart
+    30  tool/probe_selectors.dart
+   184  tool/verify_rules.dart
+    57  tool/dump_content.dart
+    69  tool/probe_tap.py
+   115  tool/make_icons.py
+        tool/source_health.dart                         书源体检脚本：搜索→目录→正文，只有 ok 才允许默认启用
+        tool/legado_import.py                            把 Legado/异次元 导出文件转成 assets/sources_extra.json
+   231  tools/convert_sources.py
+    96  tools/probe_sources.py
+    40  tools/strip_const.py
+   106  tools/make_icon.py
+
+================================================================================================
+六、不需要复制的东西
+================================================================================================
+        build/
+        .dart_tool/
+        .gradle-home/
+        android/.gradle/
+        *.apk
+        .probe/
+        .ref/
+        .screenshots/
+        .shots/
+        docs/
+        README.md
+        handoff/
+
+docs/落地方案.md 是历史演进记录，含大量早期设计取舍，
+如果只想要"能跑起来"的信息，读 handoff/ 就够；想理解"为什么这么设计"，可以翻它。
+
+================================================================================================
+七、v1.23.1 增量：番茄小说源（从 v1.23.0 基线回退后导入）
+================================================================================================
+   635  lib/data/fanqie_client.dart                        匿名设备注册 / 签名请求 / 搜索目录正文 / 书源包装
+   754  lib/data/fanqie_crypto.dart                        MD5/SHA512/gzip/AES/SM3/ttEncrypt/正文解密
+   996  lib/data/fanqie_sign.dart                          X-Argus/Ladon/Gorgon/Helios/Medusa 全套签名
+   150  lib/data/fanqie_tables.dart                        签名 S-box / F13 / Medusa / ttEncrypt 常量表
+   143  test/fanqie_sign_test.dart                         签名与加解密 golden（7 项）
+   217  handoff/09-番茄源解析-v1.23.1.md                    exe 解析结论与番茄源接口清单
+  修改  lib/main.dart                                     启动注册番茄内置源并注入四条钩子
+  修改  lib/data/source_repo.dart                         番茄搜索/详情/目录/正文专用钩子
+  修改  lib/core/version.dart                             1.23.0 → 1.23.1
+  修改  pubspec.yaml                                      1.23.0+36 → 1.23.1+37

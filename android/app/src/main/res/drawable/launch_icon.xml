@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  浅色模式的启动图标：**原色主体 + 加深外轮廓**。
+
+  【为什么需要两份】
+  桌面图标本身是白色主体（实测：不透明像素平均亮度 218）。直接放到浅色底
+  #F2F2F7（亮度 242）上几乎看不见 —— 白色面与底色只差 24 个灰阶，形状糊成
+  一片。所以拆成两层，靠 night 限定符各取所需：
+    drawable/launch_icon.xml        → mipmap/launch_icon        （原色 + 深描边）
+    drawable-night/launch_icon.xml  → mipmap/ic_launcher_foreground（原白版）
+
+  【v1.32.7 改了什么】
+  上一版把浅色这份的**整块主体压成深灰**（白面 224 → 93），想让它在浅底上
+  更清楚。结果用户看到的是「浅色模式下应用图标变灰了，跟深色模式那张一样」——
+  灰色不是品牌色，只是把撞色问题换成了「脏」。
+
+  现在反过来：主体一个像素都不动（白还是白、暖色还是暖色），只把外轮廓
+  加深加粗到 (118,96,72)@255、半径 2.6%。白面在浅底上依然是一整片，但有了
+  一条清楚的边，形状完全读得出来 —— 白纸上的铅笔线稿。
+
+  【为什么抽这一层间接引用，而不是在 launch_background 里直接写 mipmap】
+  `drawable-v21` 的优先级**高于** `drawable-night`（限定符顺序里 night 在
+  version 之前）。也就是说夜里命中的仍然是 drawable-v21/launch_background.xml，
+  没法在里面按明暗分叉。但 layer-list 里 `@mipmap/...` 这个**引用**在解包时
+  会按当前 Configuration 单独做一次资源匹配 —— 于是把「选哪张图」下沉到
+  一个中间 drawable，明暗分叉就成立了。
+
+  【为什么不用 <bitmap> 写在这里而是再套一层】
+  两层 drawable 都只是 bean，不产生额外绘制。真正的 bitmap 留在 mipmap-*
+  里，按密度自动选对应尺寸（108/162/216/324/432px），各屏占比一致。
+
+  生成脚本：tool/make_launch_icons.py
+-->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:src="@mipmap/launch_icon" />

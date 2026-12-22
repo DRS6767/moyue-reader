@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  启动窗口的底色，必须与 Flutter 首帧画的底色逐像素一致。
+
+  为什么要有这个文件：启动壳显示的那一帧（`LaunchTheme`）与 Flutter 首帧
+  （`AppColors.bg`）是两条完全独立的绘制链路。壳用的是 Android 窗口底色，
+  首帧用的是 Dart 侧色板。两者只要差一个灰阶，用户就看到一次「闪」。
+
+  历史问题：原来 `launch_background.xml` 用的是 `?android:colorBackground`。
+    · 浅色下它解析成 #FAFAFA，而 AppColors.bg 是 #F2F2F7 → 差 8 个灰阶，白闪。
+    · 深色下它解析成 #000000，恰好与 AppColors.bg 相同 → 不闪。
+  所以「有的人说闪白光、有的人说没闪」的根因不是 ROM，是浅色模式差了口径。
+
+  取值来源（改色板时必须同步改这里）：
+    lib/core/ios27.dart:24  light['bg'] = #F2F2F7
+    lib/core/ios27.dart:45  dark ['bg'] = #000000
+-->
+<resources>
+    <!-- 浅色模式的页面底色 = Ios27Colors.light['bg'] -->
+    <color name="launch_bg">#FFF2F2F7</color>
+</resources>
