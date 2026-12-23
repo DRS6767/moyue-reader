@@ -208,6 +208,7 @@ class _ReaderPageState extends State<ReaderPage>
   String? _error;
   int _loadGen = 0;
   bool _bars = true;
+  bool _readerRouteCovered = false;
   bool _exitPromptBusy = false;
   bool _exportingChapterAudio = false;
 
@@ -912,6 +913,8 @@ class _ReaderPageState extends State<ReaderPage>
     // 新开的阅读页一律先算「非沉浸」：上一个阅读页若没走 dispose（replace）
     // 留下 true，听书悬浮条会被永久藏掉
     immersiveReading.value = false;
+    // 进入阅读页立刻隐藏顶部系统状态栏，保持沉浸阅读。
+    _enterReaderFullscreen();
     _index = widget.startIndex.clamp(
       0,
       _item.totalChapters == 0 ? 0 : _item.totalChapters - 1,
@@ -1153,6 +1156,8 @@ class _ReaderPageState extends State<ReaderPage>
         // 后台期间自动阅读已停，回来接着走
         if (_autoSec > 0) _armAuto();
         _startBatteryWatch();
+        // 部分 ROM 回前台会重新拉起系统栏，这里再隐藏一次。
+        if (!_readerRouteCovered) _enterReaderFullscreen();
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
@@ -1213,6 +1218,8 @@ class _ReaderPageState extends State<ReaderPage>
     // 【v1.26.3】离开阅读页 → 顶部条色交回全局色板，否则会把阅读纸张的
     // 底色一直带到书架/设置等页面上去（表现为「回书架还是白条」）。
     pageTopColor.value = null;
+    // 退出阅读页恢复系统状态栏。
+    _leaveReaderFullscreen();
     // 【v1.26.37】退出阅读页必须把音量键还给系统，否则用户在书架上按音量
     // 调不了音量（拿着一个被吞掉的键，会以为音量坏了）。
     _syncVolumeKeys(active: false);
@@ -1239,7 +1246,10 @@ class _ReaderPageState extends State<ReaderPage>
   /// 阅读页被别的路由盖住 → 顶部条交回全局色板。
   @override
   void didPushNext() {
+    _readerRouteCovered = true;
     pageTopColor.value = null;
+    // 被盖住（点进详情 / 目录）时恢复系统状态栏，供上面的页面使用。
+    _leaveReaderFullscreen();
     // 被盖住（点进详情 / 目录）时立刻放弃音量键：那上面按音量该是调音量，
     // 而不是在看不见的阅读页里翻页。
     _syncVolumeKeys(active: false);
@@ -1249,8 +1259,10 @@ class _ReaderPageState extends State<ReaderPage>
   @override
   void didPopNext() {
     if (!mounted) return;
+    _readerRouteCovered = false;
     final theme = _themes[_readerThemeIndex(app.settings)];
     pageTopColor.value = theme.bg;
+    _enterReaderFullscreen();
     _syncVolumeKeys(active: true);
   }
 
@@ -1754,6 +1766,27 @@ class _ReaderPageState extends State<ReaderPage>
     _barsTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) _setBars(false);
     });
+  }
+
+  /// 进入阅读页隐藏顶部系统状态栏（保留底部导航栏）。
+  void _enterReaderFullscreen() {
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const <SystemUiOverlay>[SystemUiOverlay.bottom],
+      ).catchError((_) {}),
+    );
+  }
+
+  /// 离开阅读页 / 被其他路由盖住时恢复系统栏。
+  void _leaveReaderFullscreen() {
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.edgeToEdge,
+      ).catchError((_) {}),
+    );
+    final bg = pageTopColor.value ?? AppColors.bg;
+    SystemBars.apply(SystemBars.barFor(darkPage: SystemBars.isDarkColor(bg)));
   }
 
   /// 显隐工具栏的唯一入口：同时把「沉浸式阅读」广播出去，
