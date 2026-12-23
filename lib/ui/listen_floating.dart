@@ -30,7 +30,7 @@ class ListenFloatingBar extends StatefulWidget {
 }
 
 class _ListenFloatingBarState extends State<ListenFloatingBar>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   // 展开态尺寸（100×32 的 1.6 倍）
   static const double _pillW = 160;
   static const double _pillH = 51;
@@ -63,6 +63,7 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
   bool _dismissed = false;
   bool _sawIdle = true;
   bool _dragging = false;
+  bool _appActive = true;
   double _dragDx = 0;
   String _bookId = '';
 
@@ -75,13 +76,22 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
   @override
   void initState() {
     super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _appActive = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
     tts.addListener(_onTts);
+    immersiveReading.addListener(_onImmersive);
+    _expand.addStatusListener(_onExpandStatus);
     _bookId = tts.bookId;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncSpin());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     tts.removeListener(_onTts);
+    immersiveReading.removeListener(_onImmersive);
+    _expand.removeStatusListener(_onExpandStatus);
     _idle?.cancel();
     _expand.dispose();
     _snap.dispose();
@@ -91,6 +101,40 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
 
   void _onSnapTick() {
     if (mounted) setState(() {});
+  }
+
+  void _onImmersive() => _syncSpin();
+
+  void _onExpandStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed ||
+        status == AnimationStatus.dismissed) {
+      _syncSpin();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    _appActive = state == AppLifecycleState.resumed;
+    _syncSpin();
+  }
+
+  /// 封面旋转只在「前台 + 悬浮条可见 + 展开态 + 正在播放」时运行。
+  ///
+  /// 以前只要 tts.playing 为真就一直 repeat：即使悬浮条在阅读页沉浸态被藏掉、
+  /// 收成侧栏只剩 21px 箭头，甚至在后台，Ticker 仍每帧跑，纯白烧电。
+  void _syncSpin() {
+    if (!mounted) return;
+    final shouldSpin =
+        _appActive &&
+        _visible &&
+        _expand.value > 0.01 &&
+        tts.playing;
+    if (shouldSpin) {
+      if (!_spin.isAnimating) _spin.repeat();
+    } else if (_spin.isAnimating) {
+      _spin.stop();
+    }
   }
 
   void _onTts() {
@@ -112,11 +156,7 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
       }
     }
     if (!mounted) return;
-    if (tts.playing && !_spin.isAnimating) {
-      _spin.repeat();
-    } else if (!tts.playing && _spin.isAnimating) {
-      _spin.stop();
-    }
+    _syncSpin();
     if (changed) setState(() {});
   }
 
@@ -141,11 +181,13 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
   void _collapse() {
     if (_expand.value == 0) return;
     _expand.animateTo(0, curve: Curves.easeOutCubic);
+    _syncSpin();
   }
 
   void _expandBar() {
     _expand.animateTo(1, curve: Curves.easeOutCubic);
     _restartIdle();
+    _syncSpin();
   }
 
   // ---------------------------------------------------------------- 交互
@@ -155,6 +197,7 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
       _dismissed = true;
       _sawIdle = false;
     });
+    _syncSpin();
     _idle?.cancel();
     if (tts.playing || tts.building) {
       unawaited(tts.pause());

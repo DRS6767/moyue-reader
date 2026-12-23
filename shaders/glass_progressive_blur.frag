@@ -1,8 +1,11 @@
 #version 460 core
-// 顶部渐进模糊：1.34.156 原版两趟可分离高斯。
+// 顶部渐进模糊：两趟可分离高斯。
 //
-// 每趟：中心 1 点 + 正负方向各 9 个采样点，步距固定 6px（物理像素），
-// 覆盖 ±54px；权重由 Dart 按 (sigma, dpr) 预计算成 uW1..uW9。
+// 每趟：中心 1 点 + 正负方向各 5 个采样点，步距由 Dart 按当前设备
+// sigmaPx 算成约 0.355σ（1080p 3x 屏约 10.65px），整体覆盖 ±1.775σ，
+// 和旧版 19 点 × 6px（±1.8σ）的模糊范围和观感对齐；每趟纹理采样从
+// 19 次降到 11 次（约省 42%），滑动时顶部模糊不再吃掉一帧。
+// 权重由 Dart 按 (sigma, dpr) 预计算成 uW1..uW5。
 // 横向趟只做模糊；纵向趟做模糊并按带高 0.42 → 1.0 乘 alpha 渐隐。
 //
 // 注意：这一版由 Dart 用 ImageFilter.compose(outer: 纵向, inner: 横向)
@@ -16,23 +19,19 @@
 
 uniform vec2 uSize;      // 0,1 输入纹理尺寸（物理像素，引擎注入）
 uniform float uBand;     // 2 模糊带高度（物理像素）
-uniform float uW1;       // 3..11 正负 k*6px 采样点的归一化权重
+uniform float uStep;     // 3 采样步距（物理像素，约 0.355σ）
+uniform float uW1;       // 4..8 正负 k*step 采样点的归一化权重
 uniform float uW2;
 uniform float uW3;
 uniform float uW4;
 uniform float uW5;
-uniform float uW6;
-uniform float uW7;
-uniform float uW8;
-uniform float uW9;
-uniform float uInvW;     // 12 总权重倒数
-uniform float uVertical; // 13 1 = 纵向趟（带渐隐），0 = 横向趟
-uniform float uShift;    // 14 纵向趟渐隐向上偏移（物理像素），采样坐标不偏移
+uniform float uInvW;     // 9 总权重倒数
+uniform float uVertical; // 10 1 = 纵向趟（带渐隐），0 = 横向趟
+uniform float uShift;    // 11 纵向趟渐隐向上偏移（物理像素），采样坐标不偏移
 uniform sampler2D uInput; // sampler 0
 
 out vec4 fragColor;
 
-const float kStep = 6.0;
 const float kStartFraction = 0.42;
 const float kEndFraction = 1.0;
 
@@ -63,24 +62,16 @@ void main() {
     vec2 axis = uVertical > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
 
     vec4 sum = tapAt(coord, invSize);
-    sum += (tapAt(coord + axis * kStep, invSize) +
-            tapAt(coord - axis * kStep, invSize)) * uW1;
-    sum += (tapAt(coord + axis * (kStep * 2.0), invSize) +
-            tapAt(coord - axis * (kStep * 2.0), invSize)) * uW2;
-    sum += (tapAt(coord + axis * (kStep * 3.0), invSize) +
-            tapAt(coord - axis * (kStep * 3.0), invSize)) * uW3;
-    sum += (tapAt(coord + axis * (kStep * 4.0), invSize) +
-            tapAt(coord - axis * (kStep * 4.0), invSize)) * uW4;
-    sum += (tapAt(coord + axis * (kStep * 5.0), invSize) +
-            tapAt(coord - axis * (kStep * 5.0), invSize)) * uW5;
-    sum += (tapAt(coord + axis * (kStep * 6.0), invSize) +
-            tapAt(coord - axis * (kStep * 6.0), invSize)) * uW6;
-    sum += (tapAt(coord + axis * (kStep * 7.0), invSize) +
-            tapAt(coord - axis * (kStep * 7.0), invSize)) * uW7;
-    sum += (tapAt(coord + axis * (kStep * 8.0), invSize) +
-            tapAt(coord - axis * (kStep * 8.0), invSize)) * uW8;
-    sum += (tapAt(coord + axis * (kStep * 9.0), invSize) +
-            tapAt(coord - axis * (kStep * 9.0), invSize)) * uW9;
+    sum += (tapAt(coord + axis * uStep, invSize) +
+            tapAt(coord - axis * uStep, invSize)) * uW1;
+    sum += (tapAt(coord + axis * (uStep * 2.0), invSize) +
+            tapAt(coord - axis * (uStep * 2.0), invSize)) * uW2;
+    sum += (tapAt(coord + axis * (uStep * 3.0), invSize) +
+            tapAt(coord - axis * (uStep * 3.0), invSize)) * uW3;
+    sum += (tapAt(coord + axis * (uStep * 4.0), invSize) +
+            tapAt(coord - axis * (uStep * 4.0), invSize)) * uW4;
+    sum += (tapAt(coord + axis * (uStep * 5.0), invSize) +
+            tapAt(coord - axis * (uStep * 5.0), invSize)) * uW5;
 
     vec4 blurred = sum * uInvW;
 

@@ -208,6 +208,9 @@ class _ReaderPageState extends State<ReaderPage>
   String? _error;
   int _loadGen = 0;
   bool _bars = true;
+
+  /// 顶栏收起动画期间继续保留渐进模糊，等完全滑出屏幕外再关闭 BackdropFilter。
+  bool _topBlurOn = true;
   bool _readerRouteCovered = false;
   bool _exitPromptBusy = false;
   bool _exportingChapterAudio = false;
@@ -941,10 +944,7 @@ class _ReaderPageState extends State<ReaderPage>
       pageIndex: widget.startPage ?? _item.pageIndex,
       scrollOffset: _item.scrollOffset,
     );
-    _statsTimer = Timer.periodic(
-      const Duration(seconds: 20),
-      (_) => _tickStats(),
-    );
+    _startStatsTimer();
     tts.addListener(_onTtsStateChanged);
     // 音量键翻页：进来就按当前开关接管（开关没开则什么都不做）。
     _syncVolumeKeys(active: true);
@@ -974,9 +974,67 @@ class _ReaderPageState extends State<ReaderPage>
     _load(_index, restore: true);
   }
 
+  bool get _appForeground {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  /// 后台听书期间不做跟页/加载正文，回前台后只按最新朗读位置同步一次。
+  ///
+  /// 以前每过一个语段都会在后台 setState + 排 postFrame 回调，换章时还会
+  /// 在后台把整章读盘、解析、分页做一遍；这些工作用户看不见，却实打实耗电，
+  /// 回前台时还会一次性涌出好几个 ensureVisible 让页面抖一下。
+  void _syncSpeechAfterResume() {
+    if (!mounted || !_sessionMine) return;
+    final wasPending = _pendingFollowSpeech;
+    _pendingFollowSpeech = false;
+    if (!_speechSessionAlive || tts.stopped) {
+      if (_listening || _activeSegment != -1 || _detach.detached) {
+        setState(() {
+          _listening = false;
+          _activeSegment = -1;
+          _detach.reset();
+        });
+      }
+      return;
+    }
+    final seg = tts.activeSegment;
+    final ch = tts.activeChapterIndex;
+    final validCh = ch >= 0 && ch < _item.chapters.length;
+    if (validCh && ch != _index) {
+      _activeSegment = seg;
+      _pendingFollowSpeech = true;
+      _load(ch, fromSpeech: true);
+      return;
+    }
+    if (_detach.detached) {
+      if (_activeSegment != seg) setState(() => _activeSegment = seg);
+      return;
+    }
+    final changed = _activeSegment != seg || !_listening;
+    if (changed) {
+      setState(() {
+        _activeSegment = seg;
+        _listening = true;
+      });
+    }
+    if (wasPending || changed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_detach.detached) _followSpeech();
+      });
+    }
+  }
+
   /// 后台服务换了章：同步页码与正文，但**不要**再触发一次朗读
   void _onTtsEvent(TtsEvent e) {
     if (!mounted || !_sessionMine) return;
+    // 合成进度正文不关心，后台也不需要为它做任何事。
+    if (e is TtsBuildProgress) return;
+    // 退后台期间只记一个待同步标记，所有跟页/换章工作留到回前台一次做完。
+    if (!_appForeground) {
+      _pendingFollowSpeech = true;
+      return;
+    }
     switch (e) {
       case TtsSegmentStarted(:final chapterIndex, :final segmentIndex):
         // 用户手动翻页「脱离跟页」后，朗读继续播，但正文不跟着动：
@@ -1024,6 +1082,14 @@ class _ReaderPageState extends State<ReaderPage>
   Timer? _statsTimer;
   DateTime _statsTick = DateTime.now();
   int _statsIndex = 0;
+
+  void _startStatsTimer() {
+    _statsTimer?.cancel();
+    _statsTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _tickStats(),
+    );
+  }
 
   // ── 自动阅读（定时翻页）──────────────────────────────────
   Timer? _autoTimer;
@@ -1153,9 +1219,12 @@ class _ReaderPageState extends State<ReaderPage>
         // 回到前台重新起算，否则后台那段会被记成本页时长。
         _statsTick = DateTime.now();
         _statsIndex = _index;
+        // 后台期间统计心跳也停掉，回前台再续上。
+        _startStatsTimer();
         // 后台期间自动阅读已停，回来接着走
         if (_autoSec > 0) _armAuto();
         _startBatteryWatch();
+        _syncSpeechAfterResume();
         // 部分 ROM 回前台会重新拉起系统栏，这里再隐藏一次。
         if (!_readerRouteCovered) _enterReaderFullscreen();
       case AppLifecycleState.inactive:
@@ -1164,6 +1233,8 @@ class _ReaderPageState extends State<ReaderPage>
       case AppLifecycleState.detached:
         // 退后台前把前台这最后一段结算掉（force：此时 lifecycleState 已不是 resumed）。
         _tickStats(force: true);
+        _statsTimer?.cancel();
+        _statsTimer = null;
         _autoTimer?.cancel();
         _autoTimer = null;
         _batteryTimer?.cancel();
@@ -1793,7 +1864,10 @@ class _ReaderPageState extends State<ReaderPage>
   /// 全局听书悬浮条据此隐藏（拿不到本页私有的 _bars）。
   void _setBars(bool v) {
     if (_bars == v) return;
-    setState(() => _bars = v);
+    setState(() {
+      _bars = v;
+      if (v) _topBlurOn = true;
+    });
     immersiveReading.value = !v;
   }
 
@@ -3749,6 +3823,12 @@ class _ReaderPageState extends State<ReaderPage>
       left: 0,
       right: 0,
       height: h,
+      onEnd: () {
+        // 顶栏已完全滑出屏幕：这时才彻底停掉模糊层，沉浸阅读/滚动不再白耗 GPU。
+        if (!_bars && _topBlurOn && mounted) {
+          setState(() => _topBlurOn = false);
+        }
+      },
       child: Stack(
         children: [
           // 模糊带铺满整条（含状态栏与底部渐隐区），不拦截手势。
@@ -3757,6 +3837,8 @@ class _ReaderPageState extends State<ReaderPage>
               child: ProgressiveBlurBand(
                 height: h,
                 sigma: PageChrome.frostRadius,
+                // 顶栏可见或还在收起动画中才启用；完全离屏后不再保留 BackdropFilter。
+                enabled: _bars || _topBlurOn,
               ),
             ),
           ),

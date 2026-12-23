@@ -14,7 +14,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/bus.dart';
@@ -60,27 +60,15 @@ class TtsVoice {
   const TtsVoice(this.name, this.label, this.locale, {this.installed = true});
 }
 
-class TtsService extends ChangeNotifier {
+class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   TtsService._(this.handler) {
     _sub = handler.events.listen(_onEvent);
-    // 播放位置：只有播放中才需要刷新界面（进度条、当前句）。
-    // 用 250ms 轮询而不是直接转发 positionStream，避免导航栏进度条
-    // 每几十毫秒就触发一次整棵面板重建。
-    // 以 handler 的真实播放状态为准：任何一条路径开始/停止播放，
-    // 这里 250ms 内都会把面板刷成正确的播放/暂停图标。
-    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      final live = handler.isPlaying;
-      if (_playingNow != live) {
-        _playingNow = live;
-        // 状态翻转必须通知：从通知栏 / 耳机线控 / 锁屏暂停时，
-        // handler 自己改了播放状态，不会走 TtsService.pause()，
-        // 也没有「暂停」事件回流。以前这里只在播放中通知，
-        // 于是暂停后悬浮条的图标一直停在「播放」，看着像还在放。
-        notifyListeners();
-        return;
-      }
-      if (_playingNow) notifyListeners();
-    });
+    // 播放状态以 handler 的 playbackState 为准：从通知栏 / 耳机线控 / 锁屏
+    // 改变播放状态时立刻同步过来，不再靠常驻定时器盲轮询。
+    _stateSub = handler.playbackState.listen(_onPlaybackState);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
   }
 
   final TtsAudioHandler handler;
@@ -90,8 +78,54 @@ class TtsService extends ChangeNotifier {
   TtsService.test(TtsAudioHandler handler) : this._(handler);
 
   StreamSubscription<TtsEvent>? _sub;
+  StreamSubscription<PlaybackState>? _stateSub;
   Timer? _ticker;
   bool _playingNow = false;
+
+  /// 是否在前台。只有「前台且正在播放」才需要 250ms 心跳刷新进度；
+  /// 退后台听书时停掉心跳，避免持续唤醒 Dart 主线程。
+  bool _foreground = true;
+
+  void _onPlaybackState(PlaybackState state) {
+    final live = state.playing;
+    if (_playingNow == live) return;
+    _playingNow = live;
+    notifyListeners();
+  }
+
+  /// 按需开关 250ms 进度心跳：只是刷新界面用的，后台/暂停都没有存在意义。
+  void _syncTicker() {
+    if (_foreground && _playingNow) {
+      _ticker ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
+        if (_foreground && _playingNow) notifyListeners();
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    _syncTicker();
+    super.notifyListeners();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground == foreground) return;
+    _foreground = foreground;
+    if (!_foreground) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    // 回到前台立刻补一帧最新状态，界面不必等下一次心跳或事件。
+    _playingNow = handler.isPlaying;
+    notifyListeners();
+  }
 
   /// 是否已被明确停止（区别于暂停）。停止后悬浮小组件自动收起。
   bool _stopped = false;
@@ -938,9 +972,12 @@ class TtsService extends ChangeNotifier {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _ticker = null;
     _sleepTimer?.cancel();
     _sub?.cancel();
+    _stateSub?.cancel();
     super.dispose();
   }
 }

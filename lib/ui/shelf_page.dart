@@ -80,22 +80,32 @@ class _ShelfPageState extends State<ShelfPage> {
   /// 停稳 80ms 后统一唤醒加载。闸门逻辑在 [CoverFlowGate]，这里只喂状态。
   /// 玻璃模糊完全不受影响——它从来不是卡顿原因，一行未动。
   Timer? _scrollIdle;
+  final Stopwatch _scrollWatch = Stopwatch()..start();
+  int _lastShelfScrollMs = 0;
 
-  /// 滚动通知：把手势状态喂给封面闸门。只处理「用户真在滚」的通知，
-  /// 程序性 jumpTo 也会派发 ScrollNotification，但那不是掉帧场景。
+  /// 滚动通知：只更新「最后滚动时间」并挂一个复用的空闲检查，不在每个滚动
+  /// 帧里 cancel/新建 Timer（120Hz 拖动时每秒上百次分配）。停稳 80ms 后唤醒
+  /// 封面加载并预热可见窗口。
   bool _onShelfScroll(ScrollNotification n) {
     if (n is ScrollUpdateNotification ||
         n is ScrollStartNotification ||
         n is ScrollEndNotification) {
       CoverFlowGate.setScrolling(true);
-      _scrollIdle?.cancel();
-      _scrollIdle = Timer(const Duration(milliseconds: 80), () {
-        _scrollIdle = null;
-        CoverFlowGate.setScrolling(false); // 触发所有待加载封面
-        if (mounted) _warmVisibleWindow(); // 滚到新位置后补近屏封面/字数
-      });
+      _lastShelfScrollMs = _scrollWatch.elapsedMilliseconds;
+      _scrollIdle ??= Timer(const Duration(milliseconds: 80), _checkScrollIdle);
     }
     return false; // 不拦截，其它监听者照常收到
+  }
+
+  void _checkScrollIdle() {
+    _scrollIdle = null;
+    final remain = 80 - (_scrollWatch.elapsedMilliseconds - _lastShelfScrollMs);
+    if (remain > 0) {
+      _scrollIdle = Timer(Duration(milliseconds: remain), _checkScrollIdle);
+      return;
+    }
+    CoverFlowGate.setScrolling(false); // 触发所有待加载封面
+    if (mounted) _warmVisibleWindow(); // 滚到新位置后补近屏封面/字数
   }
 
   /// 当前可见/近屏的一小段书（首屏 offset=0 时就是前 24 本）。
@@ -350,6 +360,7 @@ class _ShelfPageState extends State<ShelfPage> {
     _findCtrl.removeListener(_onFindChanged);
     _findCtrl.dispose();
     _scrollIdle?.cancel();
+    _scrollWatch.stop();
     // 页面没了就别把全局闸门卡在 true：那会让整个应用的封面都不加载。
     CoverFlowGate.setScrolling(false);
     _scroll.dispose();

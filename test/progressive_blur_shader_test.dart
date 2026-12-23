@@ -38,7 +38,7 @@ Future<ByteData> _render(
 }
 
 void main() {
-  test('渐进模糊 shader：1.34.156 原版 0.42→1.0 渐隐，顶部 42% 满强度', () async {
+  test('渐进模糊 shader：0.42→1.0 渐隐，顶部 42% 满强度且实色保持原样', () async {
     final program = await ui.FragmentProgram.fromAsset(
       'shaders/glass_progressive_blur.frag',
     );
@@ -46,8 +46,8 @@ void main() {
     const h = 100;
     final input = await _solid(w, h, const Color(0xFF808080));
     const sigmaPx = 30.0;
-    const taps = 9;
-    const step = 6.0;
+    const taps = 5;
+    final step = sigmaPx * 0.355;
     final weights = List<double>.filled(taps, 0);
     var weightSum = 1.0;
     for (var i = 0; i < taps; i++) {
@@ -61,12 +61,13 @@ void main() {
       ..setFloat(0, w.toDouble())
       ..setFloat(1, h.toDouble())
       ..setFloat(2, h.toDouble())
-      ..setFloat(12, 1.0 / weightSum)
-      ..setFloat(13, 1.0) // 纵向趟：带渐隐
-      ..setFloat(14, 0.0) // 上移偏移（原版测试不偏移）
+      ..setFloat(3, step)
+      ..setFloat(9, 1.0 / weightSum)
+      ..setFloat(10, 1.0) // 纵向趟：带渐隐
+      ..setFloat(11, 0.0) // 上移偏移（原版测试不偏移）
       ..setImageSampler(0, input);
     for (var i = 0; i < taps; i++) {
-      shader.setFloat(3 + i, weights[i]);
+      shader.setFloat(4 + i, weights[i]);
     }
 
     final bytes = await _render(shader, w: w, h: h);
