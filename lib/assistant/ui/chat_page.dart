@@ -23,7 +23,7 @@ import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../ui/ios27/icons.dart';
 import '../../ui/ios27/page_chrome.dart';
-import '../../ui/ios27/components.dart' show IosScrollbar, showIosDialog;
+import '../../ui/ios27/components.dart' show IosScrollbar;
 import '../../ui/ios27/tablet.dart' show NavBack;
 import '../../ui/motion/hero_occlusion.dart';
 import '../../ui/widgets.dart' show Pressable, showSheet;
@@ -792,30 +792,15 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
 
   /// 【v1.26.6】开关书源影响后续「找书」的搜源范围，先弹一句确认再发。
   Future<void> _confirmSourceToggle(String source, bool enabled) async {
-    final r = await showIosDialog<bool>(
-      context: context,
+    final r = await showGlassConfirm(
+      context,
       title: enabled ? '启用这个书源？' : '关闭这个书源？',
       message: enabled
           ? '启用后「找书」会把它纳入搜索范围。\n书源：$source'
           : '关闭后「找书」不再搜这个源（书架里已有的书不受影响）。\n书源：$source',
-      actionsBuilder: (dctx) {
-        ThemeScope.watch(dctx);
-        return [
-          TextButton(
-            onPressed: () => Navigator.of(dctx).pop(false),
-            child: Text('取消', style: TextStyle(color: AppColors.inkSoft)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dctx).pop(true),
-            child: Text(
-              enabled ? '启用' : '关闭',
-              style: TextStyle(
-                color: enabled ? AppColors.accent : AppColors.danger,
-              ),
-            ),
-          ),
-        ];
-      },
+      confirmLabel: enabled ? '启用' : '关闭',
+      cancelLabel: '取消',
+      destructive: !enabled,
     );
     if (r != true || !mounted) return;
     await _send(enabled ? '启用书源「$source」' : '关闭书源「$source」');

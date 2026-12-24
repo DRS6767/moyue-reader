@@ -11,7 +11,7 @@ import '../../core/bus.dart' show toast;
 import '../../core/ios27.dart';
 import '../../core/native.dart';
 import '../../core/theme.dart';
-import '../../ui/ios27/components.dart';
+import '../../ui/glass/glass_kit.dart' show showGlassConfirm;
 import '../../ui/ios27/icons.dart';
 import '../../ui/ios27/page_chrome.dart';
 import '../../ui/ios27/tablet.dart';
@@ -395,20 +395,13 @@ class _ArtifactsPageState extends State<ArtifactsPage> {
   }
 
   Future<void> _confirmDelete(Artifact a) async {
-    final ok = await showIosDialog<bool>(
-      context: context,
+    final ok = await showGlassConfirm(
+      context,
       title: '删除产物',
       message: '「${a.name}」会被删掉，聊天记录不受影响。',
-      actionsBuilder: (dctx) => [
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(false),
-          child: Text('取消', style: TextStyle(color: AppColors.inkSoft)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(true),
-          child: Text('删除', style: TextStyle(color: AppColors.danger)),
-        ),
-      ],
+      confirmLabel: '删除',
+      cancelLabel: '取消',
+      destructive: true,
     );
     if (ok == true) await ArtifactStore.instance.remove(a);
   }

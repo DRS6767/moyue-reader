@@ -14,7 +14,7 @@ import '../../tools/tool.dart';
 import '../web_view_page.dart';
 import 'expand_state.dart';
 import 'persist_scope.dart';
-import '../../../ui/ios27/components.dart' show showIosDialog;
+import '../../../ui/glass/glass_kit.dart' show showGlassConfirm;
 import '../../../ui/ios27/icons.dart';
 import '../../../ui/widgets.dart' show Cover, heroCoverRectTween, heroFlightCover;
 
@@ -1266,23 +1266,12 @@ Future<LitDownload> downloadWithProgress(
 /// 透明 Material 上会画成一块不透明白板（深色下也是纯白），文字又继承
 /// 不到 AppColors，看起来就是「找到书后一片白、被什么东西挡住」。
 Future<bool> confirmDownload(BuildContext context, String title) async {
-  final r = await showIosDialog<bool>(
-    context: context,
+  final r = await showGlassConfirm(
+    context,
     title: '下载这本书？',
     message: '《$title》会下载到本机并加入书架。',
-    actionsBuilder: (dctx) {
-      ThemeScope.watch(dctx);
-      return [
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(false),
-          child: Text('取消', style: TextStyle(color: AppColors.inkSoft)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(true),
-          child: Text('下载', style: TextStyle(color: AppColors.accent)),
-        ),
-      ];
-    },
+    confirmLabel: '下载',
+    cancelLabel: '取消',
   );
   return r ?? false;
 }
@@ -1293,23 +1282,13 @@ Future<bool> confirmDestructive(
   String message, {
   String ok = '确定',
 }) async {
-  final r = await showIosDialog<bool>(
-    context: context,
+  final r = await showGlassConfirm(
+    context,
     title: '确认操作',
     message: message,
-    actionsBuilder: (dctx) {
-      ThemeScope.watch(dctx);
-      return [
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(false),
-          child: Text('取消', style: TextStyle(color: AppColors.inkSoft)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(true),
-          child: Text(ok, style: TextStyle(color: AppColors.danger)),
-        ),
-      ];
-    },
+    confirmLabel: ok,
+    cancelLabel: '取消',
+    destructive: true,
   );
   return r ?? false;
 }

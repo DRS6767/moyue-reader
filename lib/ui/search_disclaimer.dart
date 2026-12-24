@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 
 import '../core/atomic_io.dart';
 import '../core/theme.dart';
-import 'ios27/components.dart' show showIosDialog;
+import 'glass/glass_kit.dart' show showGlassAlert;
 import 'ios27/icons.dart';
 
 class SearchDisclaimer {
@@ -69,8 +69,8 @@ Future<void> ensureSearchDisclaimer(BuildContext context) async {
   if (SearchDisclaimer.instance.shown) return;
   await SearchDisclaimer.instance.markShown();
   if (!context.mounted) return;
-  await showIosDialog<void>(
-    context: context,
+  await showGlassAlert(
+    context,
     title: '关于搜索结果',
     message:
         '搜索结果来自第三方书源，本应用只负责展示，不对内容负责。\n\n'
@@ -79,8 +79,9 @@ Future<void> ensureSearchDisclaimer(BuildContext context) async {
       builder: (c) {
         ThemeScope.watch(c);
         return Padding(
-          padding: const EdgeInsets.only(top: 2),
+          padding: const EdgeInsets.only(top: 4),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 IosIcons.info_outline_rounded,
@@ -97,14 +98,6 @@ Future<void> ensureSearchDisclaimer(BuildContext context) async {
         );
       },
     ),
-    actionsBuilder: (dctx) {
-      ThemeScope.watch(dctx);
-      return [
-        TextButton(
-          onPressed: () => Navigator.of(dctx).pop(),
-          child: Text('知道了', style: TextStyle(color: AppColors.accent)),
-        ),
-      ];
-    },
+    actionLabel: '知道了',
   );
 }

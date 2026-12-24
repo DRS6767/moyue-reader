@@ -77,12 +77,16 @@ Future<void> showGlassAlert(
   BuildContext context, {
   required String title,
   String? message,
+  Widget? content,
   String actionLabel = '好',
+  bool barrierDismissible = true,
 }) {
   return GlassDialog.show<void>(
     context: context,
     title: title,
     message: message,
+    content: content,
+    barrierDismissible: barrierDismissible,
     actions: [
       GlassDialogAction(
         label: actionLabel,
@@ -102,11 +106,13 @@ Future<bool?> showGlassConfirm(
   String confirmLabel = '确定',
   String cancelLabel = '取消',
   bool destructive = false,
+  bool barrierDismissible = true,
 }) {
   return GlassDialog.show<bool>(
     context: context,
     title: title,
     message: message,
+    barrierDismissible: barrierDismissible,
     actions: [
       GlassDialogAction(
         label: cancelLabel,
