@@ -24,7 +24,6 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -43,49 +42,8 @@ import 'system_speech.dart';
 import 'tts_events.dart';
 import 'voice_gender.dart';
 
-class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
-  TtsAudioHandler() {
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle != null) _foreground = lifecycle == AppLifecycleState.resumed;
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  /// 是否前台。后台时取消高频位置订阅、缩减预取，避免听书发热。
-  bool _foreground = true;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    final foreground = state == AppLifecycleState.resumed;
-    if (_foreground == foreground) return;
-    _foreground = foreground;
-    if (!_foreground) {
-      // 后台不需要靠 200ms 位置事件刷新通知栏：系统按 updatePosition + speed
-      // 自行外推进度，这里把订阅整个停掉。
-      _posSub?.cancel();
-      _posSub = null;
-      if (_watchdog != null) {
-        _disarmWatchdog();
-        _armWatchdog();
-      }
-      return;
-    }
-    if (_watchdog != null) {
-      _disarmWatchdog();
-      _armWatchdog();
-    }
-    if (_boundEpoch == _epoch && _plan != null) {
-      _lastPosPublishMs = 0;
-      _bindPosition(_epoch);
-      _publishState(
-        playing: _playing,
-        processing: _mapProcessing(_player.processingState),
-        position: position,
-      );
-      // 后台只保留少量缓冲，回前台后把整章预热续上。
-      unawaited(_prefetch(_epoch));
-    }
-  }
+class TtsAudioHandler extends BaseAudioHandler {
+  TtsAudioHandler();
 
   final EdgeSpeechClient _edgeClient = EdgeSpeechClient();
   final SystemSpeechClient _systemClient = SystemSpeechClient();
@@ -743,10 +701,6 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
   static const int _lookAhead = 12;
   static const int _warmLimit = 48;
 
-  /// 后台听书时的预取窗口：保留 8 段（约 3~4 分钟音频）足够防卡顿，
-  /// 不再把后面的 48 段持续合成完，减少后台联网 / 系统 TTS / CPU 发热。
-  static const int _backgroundLookAhead = 8;
-
   /// 取一句的音频文件（`seg_*` 缓存命中直接用；否则合成落盘）。
   ///
   /// 同句并发请求（预取 vs 现场）经 [InflightCoalescer] 合并成一次合成。
@@ -933,12 +887,11 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
         while (epoch == _epoch && identical(_prefetchRun, run)) {
           final plan = _plan;
           if (plan == null) return;
-          final fg = _foreground;
           final next = nextPrefetchTarget(
             count: plan.count,
             current: _segmentIndex,
-            lookAhead: fg ? _lookAhead : _backgroundLookAhead,
-            warmLimit: fg ? _warmLimit : _backgroundLookAhead,
+            lookAhead: _lookAhead,
+            warmLimit: _warmLimit,
             isReady: _preparedAhead.containsKey,
             isTried: tried.contains,
           );
@@ -951,11 +904,8 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
         }
       }
 
-      final workers = _foreground
-          ? _synth.concurrency
-          : (_synth.concurrency > 2 ? 2 : _synth.concurrency);
       await Future.wait([
-        for (var i = 0; i < workers; i++) worker(),
+        for (var i = 0; i < _synth.concurrency; i++) worker(),
       ]);
     } finally {
       if (identical(_prefetchRun, run)) _prefetchRun = null;
@@ -1001,7 +951,9 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
     // 不经过 `play()`。以前只在 play() 里绑，于是「装载完第一句就直接开声」
     // 的路径上根本没有 completed 监听 —— 第一句放完就静默停住，
     // 在线与系统引擎一模一样（这正是「听一句就停」的根因）。
-    _ensurePlayerStreams(_epoch);
+    if (_posSub == null || _stateSub == null || _boundEpoch != _epoch) {
+      _bindPlayerStreams(_epoch);
+    }
     _player.play().catchError((Object e) {
       _playing = false;
       _lastNotice = '$e';
@@ -1013,33 +965,31 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
   /// 开播后挂上看门狗（已在跑就复用）。
   void _armWatchdog() {
     if (_watchdog != null) return;
-    // 后台只当兜底看门狗，间隔从 2 秒放宽到 5 秒，少唤醒 CPU。
-    _watchdog = Timer.periodic(
-      Duration(seconds: _foreground ? 2 : 5),
-      (_) {
-        if (!_desiredPlaying || _pausedByUser) return;
-        if (_loadsInFlight > 0 || _advancing) return;
-        if (_player.playing) return;
-        final ps = _player.processingState;
-        final dur = _player.duration;
-        final pos = _player.position;
-        final atEnd =
-            _atSegmentEnd ||
-            ps == ProcessingState.completed ||
-            (dur != null &&
-                dur > Duration.zero &&
-                pos >= dur - const Duration(milliseconds: 120));
-        if (!atEnd) return;
-        // 推进失败会立刻回到这里，看门狗节奏内别打转
-        final now = DateTime.now();
-        if (now.difference(_lastWatchdogAdvance) <
-            const Duration(milliseconds: 1500)) {
-          return;
-        }
-        _lastWatchdogAdvance = now;
-        unawaited(_runAdvance(_epoch));
-      },
-    );
+    _watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!_desiredPlaying || _pausedByUser) return;
+      if (_loadsInFlight > 0 || _advancing) return;
+      final ps = _player.processingState;
+      // just_audio 播完后 playing 仍保持 true（processingState 才是 completed），
+      // 看门狗必须放行 completed，否则漏掉一次事件就永远停在这一句。
+      if (_player.playing && ps != ProcessingState.completed) return;
+      final dur = _player.duration;
+      final pos = _player.position;
+      final atEnd =
+          _atSegmentEnd ||
+          ps == ProcessingState.completed ||
+          (dur != null &&
+              dur > Duration.zero &&
+              pos >= dur - const Duration(milliseconds: 120));
+      if (!atEnd) return;
+      // 推进失败会立刻回到这里，2 秒一次别打转
+      final now = DateTime.now();
+      if (now.difference(_lastWatchdogAdvance) <
+          const Duration(milliseconds: 1500)) {
+        return;
+      }
+      _lastWatchdogAdvance = now;
+      unawaited(_runAdvance(_epoch));
+    });
   }
 
   void _disarmWatchdog() {
@@ -1051,51 +1001,24 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
   // 播放控制
   // ------------------------------------------------------------------ //
 
-  int _lastPosPublishMs = 0;
-
-  /// 只在前台订阅播放器位置流，并限制到最多约 1 秒发布一次。
-  ///
-  /// just_audio 的 positionStream 在播放时约 200ms 一次；通知栏 / 锁屏进度
-  /// 本来就会按 updatePosition + speed 自行外推，没必要每 200ms 跨平台重建
-  /// PlaybackState（后台听书时还会持续唤醒 Dart 与 MediaSession）。
-  void _bindPosition(int epoch) {
+  void _bindPlayerStreams(int epoch) {
+    _boundEpoch = epoch;
     _posSub?.cancel();
+    _stateSub?.cancel();
     _posSub = _player.positionStream.listen((p) {
       if (epoch != _epoch) return;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - _lastPosPublishMs < 1000) return;
-      _lastPosPublishMs = now;
+      // 段级播放：一句 = 一段，_segmentIndex 就是当前句，无需从位置反查
       _publishState(
         playing: _playing,
         processing: _mapProcessing(_player.processingState),
         position: position,
       );
     });
-  }
-
-  void _bindPlayerStreams(int epoch) {
-    _boundEpoch = epoch;
-    _posSub?.cancel();
-    _posSub = null;
-    _stateSub?.cancel();
-    if (_foreground) _bindPosition(epoch);
     _stateSub = _player.processingStateStream.listen((s) {
       if (epoch != _epoch) return;
       if (s != ProcessingState.completed) return;
       _onSegmentCompleted();
     });
-  }
-
-  /// 确保当前 epoch 的播放状态监听已挂上；后台时不强求位置订阅。
-  void _ensurePlayerStreams(int epoch) {
-    if (_boundEpoch == epoch && _stateSub != null) {
-      if (_foreground && _posSub == null) {
-        _lastPosPublishMs = 0;
-        _bindPosition(epoch);
-      }
-      return;
-    }
-    _bindPlayerStreams(epoch);
   }
 
   /// 当前句播完：推进到下一句。
@@ -1376,7 +1299,9 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
     }
     await ensureEngine();
     await configureAudioSession();
-    _ensurePlayerStreams(_epoch);
+    if (_posSub == null || _stateSub == null || _boundEpoch != _epoch) {
+      _bindPlayerStreams(_epoch);
+    }
     // completed 是**持续状态**不是新事件：这一句已经播完时点播放，
     // 必须显式推进到下一句，否则播放器停在 completed 上永远不动。
     if (_atSegmentEnd || _player.processingState == ProcessingState.completed) {
@@ -1640,7 +1565,6 @@ class TtsAudioHandler extends BaseAudioHandler with WidgetsBindingObserver {
   }
 
   Future<void> disposeHandler() async {
-    WidgetsBinding.instance.removeObserver(this);
     _disarmWatchdog();
     _pitchReloadTimer?.cancel();
     _pitchReloadTimer = null;
