@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -83,9 +84,10 @@ class _ListenBookPageState extends State<ListenBookPage> {
   int _tocGen = 0;
 
   bool _playing = false;
-  Duration _pos = Duration.zero;
+  /// 播放位置单独走 ValueNotifier：进度流约 200ms 一条，只让进度条/时间文字
+  /// 刷新，不再把整页（含目录列表）每 200ms 重建一次。
+  final ValueNotifier<Duration> _pos = ValueNotifier(Duration.zero);
   Duration _dur = Duration.zero;
-  double? _dragMs;
 
   double _rate = 1.0;
   int _sleepMin = 0;
@@ -101,7 +103,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
     _subs.add(
       _player.positionStream.listen((p) {
         if (!mounted || _tuning) return;
-        setState(() => _pos = p);
+        _pos.value = p;
         final now = DateTime.now().millisecondsSinceEpoch;
         if (_index >= 0 && now - _lastHistoryMs >= 2000) {
           _lastHistoryMs = now;
@@ -111,14 +113,14 @@ class _ListenBookPageState extends State<ListenBookPage> {
     );
     _subs.add(
       _player.durationStream.listen((d) {
-        if (!mounted || _tuning || d == null) return;
+        if (!mounted || _tuning || d == null || d == _dur) return;
         setState(() => _dur = d);
       }),
     );
     _subs.add(
       _player.playerStateStream.listen((s) {
         if (!mounted) return;
-        setState(() => _playing = s.playing);
+        if (s.playing != _playing) setState(() => _playing = s.playing);
         if (s.processingState == ProcessingState.completed) {
           _onCompleted();
         }
@@ -142,6 +144,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
       s.cancel();
     }
     _player.dispose();
+    _pos.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -208,11 +211,11 @@ class _ListenBookPageState extends State<ListenBookPage> {
     if (src == null) return;
     final gen = ++_startGen;
     final ch = _chapters[i];
+    _pos.value = Duration(milliseconds: startAtMs < 0 ? 0 : startAtMs);
     setState(() {
       _index = i;
       _tuning = true;
       _trackError = null;
-      _pos = Duration(milliseconds: startAtMs < 0 ? 0 : startAtMs);
       _dur = Duration.zero;
     });
     try {
@@ -239,9 +242,9 @@ class _ListenBookPageState extends State<ListenBookPage> {
       }
       setState(() {
         _tuning = false;
-        _pos = Duration(milliseconds: atMs < 0 ? 0 : atMs);
         _dur = _player.duration ?? Duration.zero;
       });
+      _pos.value = Duration(milliseconds: atMs < 0 ? 0 : atMs);
       if (autoPlay) unawaited(_player.play());
       _recordHistory();
     } catch (e) {
@@ -277,7 +280,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
 
   void _seekBy(int seconds) {
     if (_tuning || !listenCanSeek(_index, _dur)) return;
-    final target = _pos + Duration(seconds: seconds);
+    final target = _pos.value + Duration(seconds: seconds);
     final clamped = target < Duration.zero
         ? Duration.zero
         : (target > _dur ? _dur : target);
@@ -292,7 +295,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
       chapterIndex: _index,
       chapterCount: _chapters.length,
       chapterTitle: _chapters[_index].name,
-      positionMs: _pos.inMilliseconds,
+      positionMs: _pos.value.inMilliseconds,
       durationMs: _dur.inMilliseconds,
     );
   }
@@ -313,15 +316,6 @@ class _ListenBookPageState extends State<ListenBookPage> {
       unawaited(_player.pause());
       setState(() => _sleepMin = 0);
     });
-  }
-
-  String _fmt(Duration d) {
-    final total = d.inSeconds;
-    final h = total ~/ 3600;
-    final m = (total % 3600) ~/ 60;
-    final s = total % 60;
-    String two(int v) => v.toString().padLeft(2, '0');
-    return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
   }
 
   @override
@@ -562,10 +556,6 @@ class _ListenBookPageState extends State<ListenBookPage> {
   }
 
   Widget _controls() {
-    final maxMs = _dur.inMilliseconds <= 0
-        ? 1.0
-        : _dur.inMilliseconds.toDouble();
-    final cur = (_dragMs ?? _pos.inMilliseconds.toDouble()).clamp(0.0, maxMs);
     final big = _playing && !_tuning;
     final canPrev = !_tuning && listenCanGoPrevious(_index);
     final canNext = !_tuning && listenCanGoNext(_index, _chapters.length);
@@ -575,42 +565,11 @@ class _ListenBookPageState extends State<ListenBookPage> {
       padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
       child: Column(
         children: [
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-            ),
-            child: Slider(
-              value: cur,
-              max: maxMs,
-              activeColor: AppColors.accent,
-              inactiveColor: AppColors.line,
-              onChanged: _dur.inMilliseconds <= 0
-                  ? null
-                  : (v) => setState(() => _dragMs = v),
-              onChangeEnd: _dur.inMilliseconds <= 0
-                  ? null
-                  : (v) {
-                      setState(() => _dragMs = null);
-                      unawaited(
-                        _player.seek(Duration(milliseconds: v.round())),
-                      );
-                    },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                Text(_fmt(_pos), style: T.caption.copyWith(fontSize: 11)),
-                const Spacer(),
-                Text(
-                  _dur == Duration.zero ? '--:--' : _fmt(_dur),
-                  style: T.caption.copyWith(fontSize: 11),
-                ),
-              ],
-            ),
+          _ListenProgress(
+            pos: _pos,
+            dur: _dur,
+            onSeek: (ms) =>
+                unawaited(_player.seek(Duration(milliseconds: ms))),
           ),
           const SizedBox(height: 4),
           Row(
@@ -830,4 +789,95 @@ class _ListenBookPageState extends State<ListenBookPage> {
       ),
     );
   }
+}
+
+/// 进度条独立成小部件：位置流每 200ms 一跳、拖动时每帧 setState 都只重建
+/// 这一小块，不再带着整页目录列表一起重建。
+class _ListenProgress extends StatefulWidget {
+  const _ListenProgress({
+    required this.pos,
+    required this.dur,
+    required this.onSeek,
+  });
+
+  final ValueListenable<Duration> pos;
+  final Duration dur;
+  final ValueChanged<int> onSeek;
+
+  @override
+  State<_ListenProgress> createState() => _ListenProgressState();
+}
+
+class _ListenProgressState extends State<_ListenProgress> {
+  double? _dragMs;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxMs = widget.dur.inMilliseconds <= 0
+        ? 1.0
+        : widget.dur.inMilliseconds.toDouble();
+    final enabled = widget.dur.inMilliseconds > 0;
+    return ValueListenableBuilder<Duration>(
+      valueListenable: widget.pos,
+      builder: (context, pos, _) {
+        final cur = (_dragMs ?? pos.inMilliseconds.toDouble()).clamp(
+          0.0,
+          maxMs,
+        );
+        return Column(
+          children: [
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 3,
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              ),
+              child: Slider(
+                value: cur,
+                max: maxMs,
+                activeColor: AppColors.accent,
+                inactiveColor: AppColors.line,
+                onChanged: enabled
+                    ? (v) => setState(() => _dragMs = v)
+                    : null,
+                onChangeEnd: enabled
+                    ? (v) {
+                        setState(() => _dragMs = null);
+                        widget.onSeek(v.round());
+                      }
+                    : null,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                children: [
+                  Text(
+                    _fmtListenTime(pos),
+                    style: T.caption.copyWith(fontSize: 11),
+                  ),
+                  const Spacer(),
+                  Text(
+                    widget.dur == Duration.zero
+                        ? '--:--'
+                        : _fmtListenTime(widget.dur),
+                    style: T.caption.copyWith(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+String _fmtListenTime(Duration d) {
+  final total = d.inSeconds;
+  final h = total ~/ 3600;
+  final m = (total % 3600) ~/ 60;
+  final s = total % 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
 }

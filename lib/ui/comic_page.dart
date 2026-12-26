@@ -303,6 +303,7 @@ class _ComicPageState extends State<ComicPage> {
 
   Timer? _barsTimer;
   Timer? _touchTimer;
+  Timer? _chapterTurnTimer;
   int _lastBuilt = -1;
   int _lastTouchedChapter = -1;
   int _lastTouchedPage = -1;
@@ -387,6 +388,7 @@ class _ComicPageState extends State<ComicPage> {
   void dispose() {
     ReadingCacheCleaner.leave(_item.book);
     _barsTimer?.cancel();
+    _chapterTurnTimer?.cancel();
     // 进度是 1.2s 防抖落盘的：刚滑两下就退出时定时器会被取消，
     // 最后这一段就白读了。退出前把待写的位置补上。
     //
@@ -2446,8 +2448,9 @@ class _ComicPageState extends State<ComicPage> {
     final target = _index + delta;
     if (target < 0 || target >= _chapterCount) return;
     _chapterTurning = true;
-    Future.delayed(const Duration(milliseconds: 700), () {
-      _chapterTurning = false;
+    _chapterTurnTimer?.cancel();
+    _chapterTurnTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) _chapterTurning = false;
     });
     unawaited(_openChapter(target, toLast: toLast));
   }

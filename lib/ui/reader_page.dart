@@ -928,7 +928,7 @@ class _ReaderPageState extends State<ReaderPage>
     _scroll.addListener(_onScroll);
     _bootstrap();
     _scheduleBarsHide();
-    _startBatteryWatch();
+    _syncBatteryWatch();
     // 注意：**不**在这里绑 chapterLoader——只有开始听这一本书时才绑。
     // 否则打开别的书的阅读页会把正在播的书的换章回调劫走。
     tts.prefetchNext = app.settings.ttsPrefetchNext;
@@ -1223,7 +1223,7 @@ class _ReaderPageState extends State<ReaderPage>
         _startStatsTimer();
         // 后台期间自动阅读已停，回来接着走
         if (_autoSec > 0) _armAuto();
-        _startBatteryWatch();
+        _syncBatteryWatch();
         _syncSpeechAfterResume();
         // 部分 ROM 回前台会重新拉起系统栏，这里再隐藏一次。
         if (!_readerRouteCovered) _enterReaderFullscreen();
@@ -1324,6 +1324,7 @@ class _ReaderPageState extends State<ReaderPage>
     // 被盖住（点进详情 / 目录）时立刻放弃音量键：那上面按音量该是调音量，
     // 而不是在看不见的阅读页里翻页。
     _syncVolumeKeys(active: false);
+    _syncBatteryWatch();
   }
 
   /// 盖住阅读页的页面退出 → 再上报回当前纸张底色。
@@ -1335,6 +1336,7 @@ class _ReaderPageState extends State<ReaderPage>
     pageTopColor.value = theme.bg;
     _enterReaderFullscreen();
     _syncVolumeKeys(active: true);
+    _syncBatteryWatch();
   }
 
   // ---------------- 音量键翻页（v1.26.37） ----------------
@@ -1679,6 +1681,8 @@ class _ReaderPageState extends State<ReaderPage>
         await _loadImages(index);
         if (!mounted || gen != _loadGen) return;
       }
+      // 换章可能从翻页切到滚动 / 图片章，电量徽标是否需要轮询跟着变。
+      _syncBatteryWatch();
       // 朗读驱动换章时不要清掉高亮：服务马上会发新章的句子事件，
       // 清一次会让「正在读哪儿」闪一下空白
       if (!fromSpeech) _activeSegment = -1;
@@ -1869,6 +1873,7 @@ class _ReaderPageState extends State<ReaderPage>
       if (v) _topBlurOn = true;
     });
     immersiveReading.value = !v;
+    _syncBatteryWatch();
   }
 
   void _toggleBars() {
@@ -1877,7 +1882,25 @@ class _ReaderPageState extends State<ReaderPage>
   }
 
   /// 沉浸阅读时系统顶栏消失，在页脚页码旁补一个实时电量。
-  /// 10 秒刷新一次粘性电池广播；只在前台读，切后台即停。
+  /// 只在「电量徽标真的可见」时轮询：翻页模式、无工具栏、前台、非图片章。
+  /// 滚动模式 / 图片章没有页脚，工具栏显示时徽标也被藏起来，这些时段
+  /// 不再每 10 秒跨平台通道查询并白白唤醒一次重建。
+  bool get _batteryBadgeWanted =>
+      !_bars &&
+      !_readerRouteCovered &&
+      _appForeground &&
+      _pageMode != kPageModeScroll &&
+      !_isImageChapter;
+
+  void _syncBatteryWatch() {
+    if (_batteryBadgeWanted) {
+      if (_batteryTimer == null) _startBatteryWatch();
+    } else {
+      _batteryTimer?.cancel();
+      _batteryTimer = null;
+    }
+  }
+
   void _startBatteryWatch() {
     _batteryTimer?.cancel();
     unawaited(_refreshBattery());
@@ -1887,8 +1910,9 @@ class _ReaderPageState extends State<ReaderPage>
   }
 
   Future<void> _refreshBattery() async {
+    if (!_batteryBadgeWanted) return;
     final next = await Native.batteryState();
-    if (!mounted) return;
+    if (!mounted || !_batteryBadgeWanted) return;
     final value = (next != null && next.level >= 0) ? next : null;
     if (value == _battery) return;
     setState(() => _battery = value);

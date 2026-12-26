@@ -199,7 +199,9 @@ void main() {
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );
       expect(decoded, isNotNull);
-      expect(decoded!.length, 953);
+      // 书源包会随导入扩充；完整性与逐条一致由上面的 JSON 对比测试保证，
+      // 这里只兜底资产确实装进了完整的一大批（不再写死会过期的具体条数）。
+      expect(decoded!.length, greaterThan(900));
 
       final dir = Directory.systemTemp.createTempSync('batch124_repo_');
       try {

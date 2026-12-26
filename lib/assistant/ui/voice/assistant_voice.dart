@@ -206,10 +206,10 @@ class AssistantMic {
           partialResults: true,
           cancelOnError: true,
           autoPunctuation: true,
+          listenFor: const Duration(seconds: 60),
+          pauseFor: const Duration(seconds: 4),
+          localeId: 'zh_CN',
         ),
-        listenFor: const Duration(seconds: 60),
-        pauseFor: const Duration(seconds: 4),
-        localeId: 'zh_CN',
       );
       // listen() 等待期间用户点了 stop：把刚起来的录音收掉，别让麦克风继续开。
       if (op != _op) {

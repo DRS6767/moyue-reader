@@ -141,13 +141,15 @@ class _UpscaledImageState extends State<_UpscaledImage> {
         widget.bytes,
         targetWidth: widget.targetWidth,
       );
+      // 列表回收复用 / 切章时 widget 可能已经换了图，旧结果回来不能盖到新图；
+      // 否则会闪一下上一张的高清图。
+      if (!mounted || key != _key) return;
       if (rep == null || rep.scale <= 1.0) {
         // 原图本来就够宽 / 解不开：直接显示原图，不缓存
-        if (mounted) setState(() {});
+        setState(() {});
         return;
       }
       final b = rep.png;
-      if (!mounted) return;
       // upscaleImage 失败会原样返回，尺寸没变 —— 那种情况下不缓存，
       // 免得「这次网络抖了一下」的结果被记住 12 张。
       if (_upscaled.length >= _upscaledMax) {
@@ -158,7 +160,7 @@ class _UpscaledImageState extends State<_UpscaledImage> {
     } catch (_) {
       // 失败就继续显示原图（_out 保持 null），不额外提示 ——
       // 用户的诉求是「看图」，不是「知道超分失败了」。
-      if (mounted) setState(() {});
+      if (mounted && key == _key) setState(() {});
     }
   }
 

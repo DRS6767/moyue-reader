@@ -15,7 +15,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../main.dart';
 import 'app_history.dart';
@@ -84,7 +84,13 @@ class ReadingCacheCleaner {
 
   static void start() {
     if (_timer != null) return;
-    _timer = Timer.periodic(interval, (_) => unawaited(runOnce()));
+    // 退后台 / 锁屏 / 挂后台听书时必须停手：清理要遍历历史与两个缓存目录，
+    // 在后台每 5 分钟扫一次盘只会抢 I/O、白耗电；回到前台后下一拍自然补上。
+    _timer = Timer.periodic(interval, (_) {
+      final lc = WidgetsBinding.instance.lifecycleState;
+      if (lc != null && lc != AppLifecycleState.resumed) return;
+      unawaited(runOnce());
+    });
     unawaited(runOnce());
   }
 
