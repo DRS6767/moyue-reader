@@ -42,6 +42,7 @@ import '../search/chapter_verify.dart';
 import '../search/page_pager.dart';
 import '../search/toc_reader.dart';
 import '../search/toc_sanity.dart';
+import '../search/web_http_error.dart';
 import 'book_url_scope.dart';
 import 'tool.dart';
 import 'volume_expand.dart';
@@ -276,7 +277,9 @@ class _ScrapeBookTool extends Tool {
       }
     }
     if (tocRes.status >= 400) {
-      return OpResult.fail('目录页 HTTP ${tocRes.status}（$tocUrl）。');
+      return OpResult.fail(
+        '目录页抓不下来：${webHttpErrorHint(tocRes.status, url: tocUrl, body: tocRes.body)}',
+      );
     }
 
     var tocBase = tocRes.finalUrl.isEmpty ? tocUrl : tocRes.finalUrl;

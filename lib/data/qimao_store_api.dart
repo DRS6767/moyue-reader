@@ -11,6 +11,8 @@
 /// 也未实现，因此本文件不伪造账号能力；本地书架与进度继续走原链路。
 library;
 
+import 'dart:convert';
+
 import 'models.dart';
 import 'qimao_client.dart';
 
@@ -254,6 +256,7 @@ class QimaoStoreApi {
   final QimaoClient _client;
 
   static const int categoryPageSize = 10;
+  static const int webCategoryPageSize = 30;
 
   /// 榜单里明确不想要或匿名不可用的类型（与参考实现一致，防服务端改版）。
   static const Set<String> _hiddenRankTypes = <String>{
@@ -308,36 +311,84 @@ class QimaoStoreApi {
   }
 
   /// 分类树（男频 1 / 女频 2 / 出版 3）。
+  ///
+  /// 优先使用 App 分类树（分组更细、与分类书籍接口配套）；仅当 App 分类
+  /// 为空/失败时，回退到网页端 `/api/classify/select-option` 的一级分类。
   Future<List<QimaoCategoryGroup>> categoryGroups({int genderTab = 1}) async {
-    final data = await _client.categoryIndex(genderTab: genderTab);
-    final raw = data['category_list'];
-    if (raw is! List) return const <QimaoCategoryGroup>[];
-    final groups = <QimaoCategoryGroup>[];
-    for (final g in raw.whereType<Map>()) {
-      final gm = g.cast<String, dynamic>();
-      final itemsRaw = gm['list'];
+    Object? appError;
+    try {
+      final data = await _client.categoryIndex(genderTab: genderTab);
+      final raw = data['category_list'];
+      if (raw is List) {
+        final groups = <QimaoCategoryGroup>[];
+        for (final g in raw.whereType<Map>()) {
+          final gm = g.cast<String, dynamic>();
+          final itemsRaw = gm['list'];
+          final items = <QimaoCategory>[];
+          if (itemsRaw is List) {
+            for (final it in itemsRaw.whereType<Map>()) {
+              final c = QimaoCategory.fromJson(it.cast<String, dynamic>());
+              if (c.id.isEmpty || c.title.isEmpty) continue;
+              items.add(c);
+            }
+          }
+          final title = '${gm['title'] ?? ''}'.trim();
+          if (title.isEmpty || items.isEmpty) continue;
+          groups.add(QimaoCategoryGroup(title: title, items: items));
+        }
+        if (groups.isNotEmpty) return groups;
+      }
+    } catch (e) {
+      appError = e;
+    }
+    try {
+      final data = await _client.webClassifyOptions();
+      final list = data['category'];
       final items = <QimaoCategory>[];
-      if (itemsRaw is List) {
-        for (final it in itemsRaw.whereType<Map>()) {
-          final c = QimaoCategory.fromJson(it.cast<String, dynamic>());
-          if (c.id.isEmpty || c.title.isEmpty) continue;
-          items.add(c);
+      if (list is List) {
+        for (final e in list.whereType<Map>()) {
+          final m = e.cast<String, dynamic>();
+          final id = '${m['id'] ?? ''}'.trim();
+          final title = '${m['name'] ?? ''}'.trim();
+          if (id.isEmpty || id == 'a' || title.isEmpty || title == '全部') {
+            continue;
+          }
+          items.add(QimaoCategory(id: id, type: 'web', title: title));
         }
       }
-      final title = '${gm['title'] ?? ''}'.trim();
-      if (title.isEmpty || items.isEmpty) continue;
-      groups.add(QimaoCategoryGroup(title: title, items: items));
+      if (items.isNotEmpty) {
+        return <QimaoCategoryGroup>[
+          QimaoCategoryGroup(title: '网页分类', items: items),
+        ];
+      }
+    } catch (e) {
+      appError ??= e;
     }
-    return groups;
+    if (appError != null) throw appError;
+    return const <QimaoCategoryGroup>[];
   }
 
-  /// 分类下的书籍（10 本/页；只返回有 id 与书名的卡片）。
+  /// 分类下的书籍（App 10 本/页；网页端回退 30 本/页）。
   Future<QimaoCategoryPage> categoryBooks({
     required int genderTab,
     required String categoryId,
     String categoryType = '2',
     int page = 1,
   }) async {
+    if (categoryType == 'web') {
+      final html = await _client.webClassifyHtml(
+        categoryId: categoryId,
+        page: page,
+      );
+      final books = parseClassifyHtml(html);
+      return QimaoCategoryPage(
+        title: '',
+        annotation: '',
+        books: books,
+        page: page,
+        hasMore: books.length >= webCategoryPageSize,
+      );
+    }
     final data = await _client.categoryBooks(
       genderTab: genderTab,
       categoryId: categoryId,
@@ -355,6 +406,105 @@ class QimaoStoreApi {
       page: rawPage ?? page,
       hasMore: hasMore,
     );
+  }
+
+  /// 解析网页分类页 HTML 中的 `bookList:[{...}]`。
+  ///
+  /// 网页数据是 JS 字面量而非严格 JSON：部分字段是变量引用（如 `is_over_txt:i`），
+  /// 这里只取字符串/数字字面量，变量引用留空，由 [QimaoBookItem] 兜底。
+  static List<QimaoBookItem> parseClassifyHtml(String html) {
+    final start = html.indexOf('bookList');
+    if (start < 0) return const <QimaoBookItem>[];
+    final bracket = html.indexOf('[', start);
+    if (bracket < 0) return const <QimaoBookItem>[];
+    final arrayEnd = _balancedEnd(html, bracket, '[', ']');
+    if (arrayEnd < 0) return const <QimaoBookItem>[];
+    final arr = html.substring(bracket + 1, arrayEnd);
+    final out = <QimaoBookItem>[];
+    final seen = <String>{};
+    var i = 0;
+    while (i < arr.length) {
+      if (arr[i] != '{') {
+        i++;
+        continue;
+      }
+      final end = _balancedEnd(arr, i, '{', '}');
+      if (end < 0) break;
+      final fields = _parseJsFields(arr.substring(i + 1, end));
+      final id = '${fields['book_id'] ?? ''}'.trim();
+      final title = '${fields['title'] ?? ''}'.trim();
+      if (id.isNotEmpty && title.isNotEmpty) {
+        final m = <String, dynamic>{
+          ...fields,
+          'id': id,
+          'is_over': fields['is_over_txt'],
+          'update_time': fields['update_time_txt'],
+          'latest_chapter_title': fields['latest_chapter_title'],
+        };
+        final item = QimaoBookItem.fromJson(m);
+        if (item.name.isNotEmpty && seen.add(item.id)) out.add(item);
+      }
+      i = end + 1;
+    }
+    return out;
+  }
+
+  static Map<String, dynamic> _parseJsFields(String obj) {
+    final re = RegExp(
+      r'''([A-Za-z_$][\w$]*)\s*:\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^,}]+))''',
+    );
+    final out = <String, dynamic>{};
+    for (final m in re.allMatches(obj)) {
+      final key = m.group(1);
+      if (key == null) continue;
+      if (m.group(2) != null) {
+        try {
+          out[key] = jsonDecode('"${m.group(2)}"');
+        } catch (_) {
+          out[key] = m.group(2);
+        }
+      } else if (m.group(3) != null) {
+        out[key] = m.group(3)!
+            .replaceAll(r"\'", "'")
+            .replaceAll(r'\\', '\\');
+      } else {
+        final t = (m.group(4) ?? '').trim();
+        if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(t)) out[key] = t;
+      }
+    }
+    return out;
+  }
+
+  static int _balancedEnd(String s, int openIdx, String open, String close) {
+    var depth = 0;
+    String? quote;
+    var escaped = false;
+    for (var i = openIdx; i < s.length; i++) {
+      final c = s[i];
+      if (quote != null) {
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (c == r'\') {
+          escaped = true;
+          continue;
+        }
+        if (c == quote) quote = null;
+        continue;
+      }
+      if (c == '"' || c == "'" || c == '`') {
+        quote = c;
+        continue;
+      }
+      if (c == open) {
+        depth++;
+      } else if (c == close) {
+        depth--;
+        if (depth == 0) return i;
+      }
+    }
+    return -1;
   }
 
   /// 供搜索/详情里快速查分页（复用原 QimaoRepository 的签名与解析）。

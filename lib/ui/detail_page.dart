@@ -22,6 +22,7 @@ import 'author_page.dart';
 import 'detail_reviews_strip.dart';
 import 'official_book_card.dart';
 import 'book_recommend_strip.dart';
+import 'qimao_preview_strip.dart';
 import 'collections_page.dart';
 import '../data/book_collections.dart';
 import '../data/chapter_source.dart';
@@ -357,6 +358,9 @@ class _DetailPageState extends State<DetailPage> {
                         SliverToBoxAdapter(
                           child: BookRecommendStrip(book: _book),
                         ),
+                        SliverToBoxAdapter(
+                          child: QimaoPreviewStrip(book: _book),
+                        ),
                         SliverToBoxAdapter(child: _tocHeader()),
                         if (_loading)
                           const SliverToBoxAdapter(child: _TocSkeleton())
@@ -382,15 +386,44 @@ class _DetailPageState extends State<DetailPage> {
                                     horizontal: 20,
                                     vertical: 13,
                                   ),
-                                  child: Text(
-                                    visible[i].name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14.5,
-                                      height: 1.35,
+                                  child: Row(
+                                  children: <Widget>[
+                                    if (visible[i].isVip) ...<Widget>[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: ShapeDecoration(
+                                          color: AppColors.accentSoft,
+                                          shape: Ios27Radii.shape(
+                                            Ios27Radii.xs,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'VIP',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.accent,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        visible[i].name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14.5,
+                                          height: 1.35,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
+                                ),
                                 ),
                               );
                               return i < 12

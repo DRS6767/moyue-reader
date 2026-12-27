@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../data/models.dart';
+import '../data/qimao_client.dart';
 import '../data/renren_api.dart';
 import '../data/renren_store.dart';
 import 'detail_page.dart';
@@ -27,6 +28,7 @@ class BookRecommendStrip extends StatefulWidget {
 class _BookRecommendStripState extends State<BookRecommendStrip> {
   List<Book> _books = const [];
   String _category = '';
+  String _title = '同类热门';
   bool _loading = true;
 
   @override
@@ -36,6 +38,23 @@ class _BookRecommendStripState extends State<BookRecommendStrip> {
   }
 
   Future<void> _load() async {
+    final qmId = QimaoRepository.bookIdOf(widget.book);
+    if (qmId.isNotEmpty && widget.book.bookUrl.contains('qimao.com')) {
+      var out = const <Book>[];
+      try {
+        out = await QimaoRepository(QimaoClient()).recommend(qmId);
+      } catch (_) {
+        // 拉不到就整块不显示：详情页主体信息不依赖它。
+      }
+      if (!mounted) return;
+      setState(() {
+        _title = '相关推荐';
+        _category = '';
+        _books = out.take(12).toList();
+        _loading = false;
+      });
+      return;
+    }
     final id = RenrenApi.bookIdOf(widget.book.bookUrl);
     if (id <= 0) {
       if (mounted) setState(() => _loading = false);
@@ -81,7 +100,7 @@ class _BookRecommendStripState extends State<BookRecommendStrip> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Text('同类热门', style: T.section),
+                Text(_title, style: T.section),
                 const SizedBox(width: 8),
                 if (_category.isNotEmpty)
                   Text(_category, style: T.caption)

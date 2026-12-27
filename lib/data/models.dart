@@ -574,18 +574,29 @@ class Chapter {
   /// 「按卷下载」「按卷分享」靠它划范围，不用去猜章节名里的「第 X 卷」。
   final String volume;
 
-  const Chapter({required this.name, required this.url, this.volume = ''});
+  /// 是否为 VIP / 付费章节（目前由七猫网页目录的 `is_vip=1` 标记）。
+  /// 只用于明确提示与阻止误请求，不做任何解密或绕过。
+  final bool isVip;
+
+  const Chapter({
+    required this.name,
+    required this.url,
+    this.volume = '',
+    this.isVip = false,
+  });
 
   Map<String, dynamic> toJson() => {
     'name': name,
     'url': url,
     if (volume.isNotEmpty) 'volume': volume,
+    if (isVip) 'isVip': true,
   };
 
   factory Chapter.fromJson(Map<String, dynamic> j) => Chapter(
     name: j['name'] as String? ?? '',
     url: j['url'] as String? ?? '',
     volume: j['volume'] as String? ?? '',
+    isVip: j['isVip'] == true,
   );
 }
 

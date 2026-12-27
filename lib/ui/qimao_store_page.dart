@@ -865,7 +865,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text('匿名搜索最多展示约 40 本', style: T.caption),
+          child: Text('匿名搜索合并 App + 网页结果，最多展示约 70 本', style: T.caption),
         ),
       ],
     );
@@ -1019,6 +1019,13 @@ class _QmBookRow extends StatelessWidget {
   final Book book;
   final VoidCallback onTap;
 
+  static String _wordLabel(String raw) {
+    final t = raw.trim();
+    if (t.isEmpty) return '';
+    if (t.endsWith('字')) return t;
+    return '$t字';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
@@ -1051,7 +1058,7 @@ class _QmBookRow extends StatelessWidget {
                       if (book.author.isNotEmpty) book.author,
                       if (book.kind.isNotEmpty) book.kind,
                       if (book.status.isNotEmpty) book.status,
-                      if (book.wordCount.isNotEmpty) '${book.wordCount}字',
+                      if (book.wordCount.isNotEmpty) _wordLabel(book.wordCount),
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

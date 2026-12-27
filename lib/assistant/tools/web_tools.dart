@@ -18,6 +18,7 @@ import '../search/article_extractor.dart';
 import '../search/page_reader.dart';
 import '../search/query_guard.dart';
 import '../search/toc_reader.dart' show findTocEntryLink;
+import '../search/web_http_error.dart';
 import '../search/web_search.dart';
 import 'download_probe.dart' show DownloadProbeTools, findDownloadTargets;
 import 'tool.dart';
@@ -217,7 +218,7 @@ class _WebFetchTool extends Tool {
       return OpResult.fail('抓取失败：$e（地址：$url）');
     }
     if (res.status >= 400) {
-      return OpResult.fail('HTTP ${res.status}（$url）。这个地址可能已经失效或被拦了。');
+      return OpResult.fail(webHttpErrorHint(res.status, url: url, body: res.body));
     }
 
     final head = res.body.trimLeft();
@@ -407,7 +408,7 @@ class _WebArticleTool extends Tool {
       return OpResult.fail('抓取失败：$e（地址：$url）');
     }
     if (res.status >= 400) {
-      return OpResult.fail('HTTP ${res.status}（$url）。这个地址可能已经失效或被拦了。');
+      return OpResult.fail(webHttpErrorHint(res.status, url: url, body: res.body));
     }
 
     final head = res.body.trimLeft();

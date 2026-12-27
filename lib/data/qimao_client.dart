@@ -46,6 +46,93 @@ class QimaoApiException implements Exception {
 /// 把搜索接口带高亮标签 / HTML 实体的 `title` 清成纯文本。
 String cleanQimaoTitle(String raw) => cleanSearchText(raw);
 
+/// 七猫 VIP / 付费章节提示：明确告知，不做解密或绕过。
+class QimaoChapterLockedException implements Exception {
+  const QimaoChapterLockedException([
+    this.message = '该章为 VIP / 付费章节，当前版本不提供解锁或绕过，请支持正版阅读。',
+  ]);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// 七猫游客态会话：仅用于匿名游客身份，不代表真实账号登录。
+///
+/// 接口返回的 JWT 为游客 token；报告与 2026-12-28 实网均确认它不能直接
+/// 换取云端书架/进度等业务数据，因此不接入账号体系，也不持久化保存。
+class QimaoTouristSession {
+  const QimaoTouristSession({required this.uid, required this.token});
+
+  final String uid;
+  final String token;
+
+  /// 后续请求若使用该游客态，`Authorization` 放裸 JWT（不带 `Bearer `）。
+  Map<String, String> get authHeaders => <String, String>{
+    'Authorization': token,
+  };
+}
+
+/// 七猫网页目录里的一章（含 `is_vip` 标记）。
+class QimaoWebChapter {
+  const QimaoWebChapter({
+    required this.id,
+    required this.title,
+    this.isVip = false,
+    this.sort = 0,
+  });
+
+  final String id;
+  final String title;
+  final bool isVip;
+  final int sort;
+}
+
+/// 七猫网页详情简介 + 首章试读。
+class QimaoBookIntro {
+  const QimaoBookIntro({
+    required this.intro,
+    required this.firstChapterTitle,
+    required this.firstChapterParagraphs,
+    this.continueReadUrl = '',
+  });
+
+  final String intro;
+  final String firstChapterTitle;
+  final List<String> firstChapterParagraphs;
+  final String continueReadUrl;
+
+  bool get hasPreview => firstChapterParagraphs.isNotEmpty;
+}
+
+/// 把七猫网页正文 HTML 转成段落列表：保留分段、去标签与实体。
+List<String> cleanQimaoHtmlParagraphs(String html) {
+  final raw = html.trim();
+  if (raw.isEmpty) return const [];
+  if (!raw.contains('<')) {
+    return raw
+        .split(RegExp(r'\r?\n'))
+        .map(cleanSearchText)
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+  final withBreaks = raw
+      .replaceAll(
+        RegExp(r'</(?:p|div|h[1-6]|li)\s*>', caseSensitive: false),
+        '\n',
+      )
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
+  final lines = withBreaks
+      .split('\n')
+      .map(cleanSearchText)
+      .where((e) => e.isNotEmpty)
+      .toList();
+  if (lines.isNotEmpty) return lines;
+  final plain = cleanSearchText(raw);
+  return plain.isEmpty ? const [] : <String>[plain];
+}
+
 class QimaoClient {
   QimaoClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
@@ -55,6 +142,12 @@ class QimaoClient {
   static const String _appVersion = '73720';
   static const String _apiBc = 'https://api-bc.wtzw.com';
   static const String _apiKs = 'https://api-ks.wtzw.com';
+  static const String _webBase = 'https://www.qimao.com';
+  static const String _webUserAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  static const String _touristUrl =
+      'https://xiaoshuo.wtzw.com/api/v1/login/tourist';
 
   final http.Client _http;
 
@@ -162,6 +255,212 @@ class QimaoClient {
     'category_id': categoryId,
     'category_type': categoryType,
   }, '00000000');
+
+  // ---------------- 网页端公开只读接口（免签、免登录；2026-12-28 实测） ----------------
+  //
+  // 只解析公开页面/接口返回的字段；VIP 章只标记与提示，不解密、不绕过。
+
+  /// 网页端搜索：`/api/search/result?keyword=&page=`，每页 15 本。
+  Future<Map<String, dynamic>> webSearch(
+    String keyword, {
+    int page = 1,
+  }) => _webGetJson('/api/search/result', <String, String>{
+    'keyword': keyword,
+    'page': '${page < 1 ? 1 : page}',
+  });
+
+  /// 网页端一级分类（`data.category`，含「全部」与 children）与筛选项。
+  Future<Map<String, dynamic>> webClassifyOptions() =>
+      _webGetJson('/api/classify/select-option', const <String, String>{});
+
+  /// 网页端 HTML 分类页（`/shuku/a-{cat}-{sub}-a-a-a-a-{sort}-{page}/`）。
+  Future<String> webClassifyHtml({
+    required String categoryId,
+    String subId = 'a',
+    int page = 1,
+    String sort = 'click',
+  }) {
+    final cat = categoryId.trim().isEmpty ? 'a' : categoryId.trim();
+    final sub = subId.trim().isEmpty ? 'a' : subId.trim();
+    final p = page < 1 ? 1 : page;
+    final s = sort.trim().isEmpty ? 'click' : sort.trim();
+    return _webGetText('/shuku/a-$cat-$sub-a-a-a-a-$s-$p/');
+  }
+
+  /// 网页端书籍主信息（评分、分类、字数、最新章、目录数等）。
+  Future<Map<String, dynamic>> webBookMainInfo(String bookId) =>
+      _webGetJson('/api/book-detail/main-info', <String, String>{
+        'book_id': bookId,
+      });
+
+  /// 网页端简介 + 首章预览（`first_chapter_content` 为 HTML）。
+  Future<Map<String, dynamic>> webBookIntro(String bookId) =>
+      _webGetJson('/api/book-detail/intro', <String, String>{
+        'book_id': bookId,
+      });
+
+  /// 网页端相关推荐（`data.list`）。
+  Future<Map<String, dynamic>> webBookRecommend(String bookId) =>
+      _webGetJson('/api/book-detail/recommend', <String, String>{
+        'book_id': bookId,
+      });
+
+  /// 网页端完整目录，含 `is_vip` 标记；作为 App 目录的 VIP 标记来源与兜底。
+  Future<List<QimaoWebChapter>> webChapterList(String bookId) async {
+    final data = await _webGetJson(
+      '/qimaoapi/api/book/chapter-list',
+      <String, String>{'book_id': bookId},
+    );
+    final raw = data['chapters'];
+    if (raw is! List) return const <QimaoWebChapter>[];
+    final out = <QimaoWebChapter>[];
+    for (final e in raw.whereType<Map>()) {
+      final m = e.cast<String, dynamic>();
+      final id = '${m['id'] ?? ''}'.trim();
+      final title = '${m['title'] ?? ''}'.trim();
+      if (id.isEmpty || title.isEmpty) continue;
+      final vip = '${m['is_vip'] ?? ''}'.trim() == '1';
+      final sort = int.tryParse('${m['chapter_sort'] ?? ''}') ??
+          int.tryParse('${m['index'] ?? ''}') ??
+          0;
+      out.add(QimaoWebChapter(id: id, title: title, isVip: vip, sort: sort));
+    }
+    return out;
+  }
+
+  /// 网页阅读页免费章正文：解析 `window.__NUXT__` 的 `chapterData`。
+  ///
+  /// 免费章是 `\u003Cp\u003E...` 转义的 HTML 段落；VIP 章该字段为加密串
+  /// （不含 HTML 标签）——只抛 [QimaoChapterLockedException]，绝不解密。
+  Future<List<String>> webChapterContent(
+    String bookId,
+    String chapterId,
+  ) async {
+    final html = await _webGetText('/shuku/$bookId-$chapterId/');
+    final m = RegExp(
+      r'''chapterData\s*:\s*"((?:\\.|[^"\\])*)"''',
+    ).firstMatch(html);
+    if (m == null) {
+      throw Exception('七猫网页正文未找到');
+    }
+    String raw;
+    try {
+      raw = jsonDecode('"${m.group(1)}"') as String;
+    } catch (_) {
+      raw = m.group(1) ?? '';
+    }
+    final text = raw.trim();
+    if (text.isEmpty) return const <String>[];
+    // 没有 HTML 标签且是长 base64 串 → 加密/受限正文（VIP），不尝试解码。
+    if (!text.contains('<') &&
+        text.length > 40 &&
+        RegExp(r'^[A-Za-z0-9+/=\s]+$').hasMatch(text)) {
+      throw const QimaoChapterLockedException();
+    }
+    return cleanQimaoHtmlParagraphs(text);
+  }
+
+  /// 游客态登录（**不是**真实账号登录）：免签拿临时 JWT。
+  ///
+  /// 只作为公开能力保留；游客 token 不能换取云端书架/进度等业务数据，
+  /// 因此不接入账号 UI、不持久化。绝不实现手机号登录签名绕过或 hook。
+  Future<QimaoTouristSession?> touristLogin() async {
+    final uri = Uri.parse(_touristUrl);
+    lastUrl = uri.toString();
+    final res = await _http
+        .post(
+          uri,
+          headers: const <String, String>{
+            'User-Agent':
+                'QimaoNovel/7.57 (Linux; U; Android 13; zh-CN; Pixel 6 '
+                'Build/TQ3A.230805.001) okhttp/3.12.0',
+            'channel': 'a1',
+            'app-version': '75700',
+            'application-id': 'com.kmxs.reader',
+            'platform': 'android',
+            'reg': 'cn',
+            'is-white': '0',
+            'net-env': '1',
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 16));
+    lastStatus = res.statusCode;
+    if (res.statusCode >= 400) {
+      throw Exception('七猫游客登录 HTTP ${res.statusCode}');
+    }
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    if (decoded is! Map) throw Exception('七猫游客登录返回格式异常');
+    final root = decoded.cast<String, dynamic>();
+    final errors = root['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final err = errors.cast<String, dynamic>();
+      throw QimaoApiException(
+        '${err['code'] ?? ''}',
+        '${err['title'] ?? err['details'] ?? ''}',
+      );
+    }
+    final data = root['data'];
+    if (data is! Map) return null;
+    final dm = data.cast<String, dynamic>();
+    final token = '${dm['token'] ?? ''}'.trim();
+    if (token.isEmpty) return null;
+    return QimaoTouristSession(
+      uid: '${dm['id'] ?? ''}'.trim(),
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> _webGetJson(
+    String path,
+    Map<String, String> query,
+  ) async {
+    final text = await _webGetText(path, query: query, acceptJson: true);
+    if (text.trim().isEmpty) return <String, dynamic>{};
+    final decoded = jsonDecode(text);
+    if (decoded is! Map) throw Exception('七猫网页返回格式异常');
+    final root = decoded.cast<String, dynamic>();
+    final errors = root['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final err = errors.cast<String, dynamic>();
+      throw QimaoApiException(
+        '${err['code'] ?? ''}',
+        '${err['title'] ?? err['details'] ?? ''}',
+      );
+    }
+    final data = root['data'];
+    return data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
+  }
+
+  Future<String> _webGetText(
+    String path, {
+    Map<String, String>? query,
+    bool acceptJson = false,
+  }) async {
+    var uri = Uri.parse('$_webBase$path');
+    if (query != null && query.isNotEmpty) {
+      uri = uri.replace(queryParameters: query);
+    }
+    lastUrl = uri.toString();
+    final res = await _http
+        .get(
+          uri,
+          headers: <String, String>{
+            'User-Agent': _webUserAgent,
+            'Accept': acceptJson
+                ? 'application/json, text/plain, */*'
+                : 'text/html,application/xhtml+xml,*/*',
+            'Referer': 'https://www.qimao.com/',
+          },
+        )
+        .timeout(const Duration(seconds: 16));
+    lastStatus = res.statusCode;
+    if (res.statusCode >= 400) {
+      throw Exception('七猫网页 HTTP ${res.statusCode}');
+    }
+    return utf8.decode(res.bodyBytes, allowMalformed: true);
+  }
 
   /// 七猫正文：base64 → 前 16 字节 IV + AES-128-CBC 密文。
   List<String> decryptContent(String raw) {
@@ -299,28 +598,41 @@ class QimaoRepository {
     ruleContent: const <String, String>{'content': 'content'},
   );
 
-  /// 搜索翻页上限：每页约 10 本，4 页 ≈ 40 本，足够覆盖热门关键词的
-  /// 长尾（只取第 1 页 11 本时，App 搜得到但排在第 2 页之后的书会漏掉）。
+  /// 搜索翻页上限：App 每页约 10 本（4 页 ≈ 40 本），网页每页 15 本
+  /// （3 页 ≈ 45 本），两路并发合并去重，覆盖更深的长尾结果。
   static const int searchPages = 4;
+  static const int webSearchPages = 3;
 
   Future<List<Book>> search(String keyword) async {
     final kw = keyword.trim();
     if (kw.isEmpty) return const [];
     final idBook = await _lookupBookById(kw);
     Object? firstError;
-    final pages = await Future.wait<Map<String, dynamic>?>(<Future<Map<String, dynamic>?>>[
-      for (var page = 1; page <= searchPages; page++)
-        client.search(kw, page: page).catchError((Object e) {
-          if (page == 1) firstError = e;
-          return <String, dynamic>{};
-        }).then<Map<String, dynamic>?>((d) => d.isEmpty ? null : d),
-    ]);
+    final appFuture = Future.wait<Map<String, dynamic>?>(
+      <Future<Map<String, dynamic>?>>[
+        for (var page = 1; page <= searchPages; page++)
+          client.search(kw, page: page).catchError((Object e) {
+            if (page == 1) firstError = e;
+            return <String, dynamic>{};
+          }).then<Map<String, dynamic>?>((d) => d.isEmpty ? null : d),
+      ],
+    );
+    final webFuture = Future.wait<Map<String, dynamic>?>(
+      <Future<Map<String, dynamic>?>>[
+        for (var page = 1; page <= webSearchPages; page++)
+          client.webSearch(kw, page: page).catchError((Object _) {
+            return <String, dynamic>{};
+          }).then<Map<String, dynamic>?>((d) => d.isEmpty ? null : d),
+      ],
+    );
+    final appPages = await appFuture;
+    final webPages = await webFuture;
+
     final raw = <Map<String, dynamic>>[];
-    var okPages = 0;
-    for (var i = 0; i < pages.length; i++) {
-      final data = pages[i];
+    var appOkPages = 0;
+    for (final data in appPages) {
       if (data == null) continue;
-      okPages++;
+      appOkPages++;
       final books = data['books'];
       if (books is! List) continue;
       for (final e in books) {
@@ -336,11 +648,25 @@ class QimaoRepository {
       }
       // 第 1 页失败但后几页成功时继续合并；全部失败才把错误抛回源层。
     }
-    if (okPages == 0 && firstError != null) {
+
+    var webOkPages = 0;
+    for (final data in webPages) {
+      if (data == null) continue;
+      webOkPages++;
+      final list = data['search_list'];
+      if (list is! List) continue;
+      for (final e in list) {
+        if (e is! Map) continue;
+        final m = _normalizeWebSearchItem(e.cast<String, dynamic>());
+        if (_str(m['id']).isEmpty) continue;
+        raw.add(m);
+      }
+    }
+    if (appOkPages == 0 && webOkPages == 0 && firstError != null) {
       throw firstError!;
     }
 
-    // 去重：同一本书在相邻页可能重复出现（实测 page1 末尾与 page2 首条重叠）。
+    // 去重：同一本书在相邻页或 App/网页两路间可能重复（以先出现的 App 为准）。
     final seen = <String>{};
     final dedup = <Map<String, dynamic>>[];
     for (final m in raw) {
@@ -377,6 +703,24 @@ class QimaoRepository {
     }
     // 统一收口：清高亮/实体、别名精确命中时展示原名、作者名匹配标注、去重。
     return prepareSearchBooks(out, kw);
+  }
+
+  /// 网页搜索条目结构归一化为 App 搜索字段（`book_id`→`id` 等）。
+  static Map<String, dynamic> _normalizeWebSearchItem(Map<String, dynamic> m) {
+    final id = _str(m['book_id']).ifEmpty(_str(m['id']));
+    final overTxt = _str(m['is_over_txt']);
+    final isOver = overTxt.contains('完结')
+        ? '1'
+        : (overTxt.isNotEmpty ? '0' : '');
+    return <String, dynamic>{
+      ...m,
+      'id': id,
+      'original_title': _str(m['title']),
+      'original_author': _str(m['author']),
+      'is_over': isOver,
+      'update_time': _str(m['update_time']),
+      'words_num': _str(m['words_num']),
+    };
   }
 
   /// 纯数字书号直查详情：不改名/被搜索排序压下去时也能找到。
@@ -443,71 +787,233 @@ class QimaoRepository {
   Future<Book> bookInfo(Book book) async {
     final id = bookIdOf(book);
     if (id.isEmpty) return book;
+    Future<Map<String, dynamic>?> safe(
+      Future<Map<String, dynamic>> f,
+    ) async {
+      try {
+        return await f;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // App 详情 + 网页主信息 + 网页简介并发；任一路失败仍可用其它路补齐。
+    final results = await Future.wait<Map<String, dynamic>?>(<
+      Future<Map<String, dynamic>?>
+    >[
+      safe(client.detail(id)),
+      safe(client.webBookMainInfo(id)),
+      safe(client.webBookIntro(id)),
+    ]);
+    final appRaw = results[0]?['book'];
+    final app = appRaw is Map
+        ? appRaw.cast<String, dynamic>()
+        : <String, dynamic>{};
+    final webRaw = results[1]?['book_detail'];
+    final web = webRaw is Map
+        ? webRaw.cast<String, dynamic>()
+        : <String, dynamic>{};
+    final introText = _str(results[2]?['intro']);
+    final tags = _tagText(app);
+    return book.copyWith(
+      name: _str(app['title']).ifEmpty(_str(web['title'])).ifEmpty(book.name),
+      author: _str(app['author'])
+          .ifEmpty(_str(web['author']))
+          .ifEmpty(book.author),
+      coverUrl: _str(app['image_link'])
+          .ifEmpty(_str(web['image_link']))
+          .ifEmpty(book.coverUrl),
+      intro: _str(app['intro'])
+          .ifEmpty(introText)
+          .ifEmpty(_str(web['intro']))
+          .ifEmpty(book.intro),
+      kind: _str(app['category2_name'])
+          .ifEmpty(_str(app['category1_name']))
+          .ifEmpty(_str(web['category_2_name']))
+          .ifEmpty(_str(web['category_1_name']))
+          .ifEmpty(book.kind),
+      lastChapter: _str(app['latest_chapter_title'])
+          .ifEmpty(_str(web['latest_chapter_title']))
+          .ifEmpty(book.lastChapter),
+      updateTime: formatTime(app['update_time'])
+          .ifEmpty(formatTime(web['update_time']))
+          .ifEmpty(book.updateTime),
+      status: _status(app['is_over'])
+          .ifEmpty(_status(web['is_over']))
+          .ifEmpty(book.status),
+      wordCount: _str(app['words_num'])
+          .ifEmpty(_webWordCount(web))
+          .ifEmpty(book.wordCount),
+      rating: _str(app['score'])
+          .ifEmpty(_str(web['score']))
+          .ifEmpty(book.rating),
+      heat: _str(app['read_cnt_text'])
+          .ifEmpty(_str(app['read_count']))
+          .ifEmpty(book.heat),
+      tags: tags.ifEmpty(_tagText(web)).ifEmpty(book.tags),
+    );
+  }
+
+  /// 网页端简介 + 首章试读（失败返回 null，不阻塞详情页）。
+  Future<QimaoBookIntro?> intro(String bookId) async {
+    if (bookId.trim().isEmpty) return null;
     try {
-      final data = await client.detail(id);
-      final raw = data['book'];
-      if (raw is! Map) return book;
-      final m = raw.cast<String, dynamic>();
-      final tags = _tagText(m);
-      return book.copyWith(
-        name: _str(m['title']).ifEmpty(book.name),
-        author: _str(m['author']).ifEmpty(book.author),
-        coverUrl: _str(m['image_link']).ifEmpty(book.coverUrl),
-        intro: _str(m['intro']).ifEmpty(book.intro),
-        kind: _str(m['category2_name'])
-            .ifEmpty(_str(m['category1_name']))
-            .ifEmpty(book.kind),
-        lastChapter: _str(m['latest_chapter_title']).ifEmpty(book.lastChapter),
-        updateTime: formatTime(m['update_time']).ifEmpty(book.updateTime),
-        status: _status(m['is_over']).ifEmpty(book.status),
-        wordCount: _str(m['words_num']).ifEmpty(book.wordCount),
-        rating: _str(m['score']).ifEmpty(book.rating),
-        heat: _str(m['read_cnt_text'])
-            .ifEmpty(_str(m['read_count']))
-            .ifEmpty(book.heat),
-        tags: tags.ifEmpty(book.tags),
+      final data = await client.webBookIntro(bookId.trim());
+      final paragraphs = cleanQimaoHtmlParagraphs(
+        _str(data['first_chapter_content']),
+      );
+      final intro = cleanSearchText(_str(data['intro']));
+      final title = cleanSearchText(_str(data['first_chapter_title']));
+      if (intro.isEmpty && paragraphs.isEmpty) return null;
+      return QimaoBookIntro(
+        intro: intro,
+        firstChapterTitle: title,
+        firstChapterParagraphs: paragraphs,
+        continueReadUrl: _str(data['continue_read_url']),
       );
     } catch (_) {
-      return book;
+      return null;
+    }
+  }
+
+  /// 网页端相关推荐：按 `book_read_url` 解析书号，映射成统一 [Book]。
+  Future<List<Book>> recommend(String bookId) async {
+    final id = bookId.trim();
+    if (id.isEmpty) return const <Book>[];
+    try {
+      final data = await client.webBookRecommend(id);
+      final list = data['list'];
+      if (list is! List) return const <Book>[];
+      final out = <Book>[];
+      final seen = <String>{};
+      for (final e in list.whereType<Map>()) {
+        final m = e.cast<String, dynamic>();
+        final url = _str(m['book_read_url']);
+        final bid =
+            RegExp(r'/shuku/(\d+)').firstMatch(url)?.group(1) ??
+            RegExp(r'/book/(\d+)').firstMatch(url)?.group(1) ??
+            '';
+        final name = cleanSearchText(_str(m['title']));
+        if (bid.isEmpty || name.isEmpty || bid == id) continue;
+        if (!seen.add(bid)) continue;
+        out.add(
+          Book(
+            name: name,
+            author: cleanSearchAuthor(_str(m['author'])),
+            coverUrl: _str(m['image_link']),
+            intro: _str(m['short_comment']),
+            bookUrl: '$sourceUrl/book/$bid/',
+            sourceUrl: sourceUrl,
+            sourceName: sourceName,
+          ),
+        );
+      }
+      return out;
+    } catch (_) {
+      return const <Book>[];
     }
   }
 
   Future<List<Chapter>> toc(Book book) async {
     final id = bookIdOf(book);
     if (id.isEmpty) return const [];
-    final data = await client.toc(id);
-    final raw = data['chapter_lists'];
-    if (raw is! List) return const [];
+    Object? appError;
+    Future<Map<String, dynamic>?> appFuture = () async {
+      try {
+        return await client.toc(id);
+      } catch (e) {
+        appError = e;
+        return null;
+      }
+    }();
+    Future<List<QimaoWebChapter>> webFuture = () async {
+      try {
+        return await client.webChapterList(id);
+      } catch (_) {
+        return const <QimaoWebChapter>[];
+      }
+    }();
+    final data = await appFuture;
+    final web = await webFuture;
+    final vipById = <String, bool>{
+      for (final c in web) c.id: c.isVip,
+    };
+
+    final raw = data?['chapter_lists'];
     final chapters = <Chapter>[];
-    for (final e in raw) {
-      if (e is! Map) continue;
-      final m = e.cast<String, dynamic>();
-      final cid = _str(m['id']);
-      final name = _str(m['title']);
-      if (cid.isEmpty || name.isEmpty) continue;
-      chapters.add(Chapter(name: name, url: '$sourceUrl/chapter/$id/$cid'));
-    }
-    // 接口顺序已经基本正确，但部分书带 chapter_sort，稳一手。
-    if (raw.any((e) => e is Map && e['chapter_sort'] != null)) {
-      final order = <String, int>{};
+    if (raw is List) {
       for (final e in raw) {
         if (e is! Map) continue;
-        order[_str(e['id'])] = _int(e['chapter_sort']);
+        final m = e.cast<String, dynamic>();
+        final cid = _str(m['id']);
+        final name = _str(m['title']);
+        if (cid.isEmpty || name.isEmpty) continue;
+        final vip = _isVipValue(m['is_vip']) || (vipById[cid] ?? false);
+        chapters.add(
+          Chapter(
+            name: name,
+            url: '$sourceUrl/chapter/$id/$cid',
+            isVip: vip,
+          ),
+        );
       }
-      chapters.sort((a, b) {
-        final ai = order[_chapterIdOf(a)] ?? 0;
-        final bi = order[_chapterIdOf(b)] ?? 0;
-        return ai.compareTo(bi);
-      });
+      // 接口顺序已经基本正确，但部分书带 chapter_sort，稳一手。
+      if (raw.any((e) => e is Map && e['chapter_sort'] != null)) {
+        final order = <String, int>{};
+        for (final e in raw) {
+          if (e is! Map) continue;
+          order[_str(e['id'])] = _int(e['chapter_sort']);
+        }
+        chapters.sort((a, b) {
+          final ai = order[_chapterIdOf(a)] ?? 0;
+          final bi = order[_chapterIdOf(b)] ?? 0;
+          return ai.compareTo(bi);
+        });
+      }
     }
-    return chapters;
+    if (chapters.isNotEmpty) return chapters;
+    if (web.isNotEmpty) {
+      final sorted = List<QimaoWebChapter>.from(web);
+      if (sorted.any((c) => c.sort > 0)) {
+        sorted.sort((a, b) => a.sort.compareTo(b.sort));
+      }
+      return <Chapter>[
+        for (final c in sorted)
+          Chapter(
+            name: c.title,
+            url: '$sourceUrl/chapter/$id/${c.id}',
+            isVip: c.isVip,
+          ),
+      ];
+    }
+    if (appError != null) throw appError!;
+    return const [];
   }
 
   Future<List<String>> content(Chapter chapter) async {
+    // 目录/网页已标记 VIP 的章节：直接优雅提示，不发正文请求、不尝试解密。
+    if (chapter.isVip) {
+      throw const QimaoChapterLockedException();
+    }
     final ids = chapterIdsOf(chapter);
     if (ids.$1.isEmpty || ids.$2.isEmpty) return const [];
-    final data = await client.chapterContent(ids.$1, ids.$2);
-    return client.decryptContent(_str(data['content']));
+    try {
+      final data = await client.chapterContent(ids.$1, ids.$2);
+      return client.decryptContent(_str(data['content']));
+    } on QimaoChapterLockedException {
+      rethrow;
+    } catch (appError) {
+      // App 正文失败时，回退网页阅读页的免费章正文（NUXT chapterData）。
+      try {
+        final web = await client.webChapterContent(ids.$1, ids.$2);
+        if (web.isNotEmpty) return web;
+      } on QimaoChapterLockedException {
+        rethrow;
+      } catch (_) {
+        // 网页也失败则保留 App 原错误，避免掩盖主链路。
+      }
+      rethrow;
+    }
   }
 
   static String bookIdOf(Book book) {
@@ -549,7 +1055,12 @@ class QimaoRepository {
         tags.addAll(v.map(_str).where((e) => e.isNotEmpty));
       }
     }
-    for (final key in const ['category1_name', 'category2_name']) {
+    for (final key in const [
+      'category1_name',
+      'category2_name',
+      'category_1_name',
+      'category_2_name',
+    ]) {
       final t = _str(m[key]);
       if (t.isNotEmpty) tags.add(t);
     }
@@ -563,8 +1074,13 @@ class QimaoRepository {
 
   static String formatTime(Object? raw) {
     final v = _str(raw);
+    if (v.isEmpty) return '';
     final n = int.tryParse(v);
-    if (n == null || n <= 0) return v;
+    if (n == null || n <= 0) {
+      // 网页接口直接给 `yyyy-MM-dd HH:mm:ss`，统一只展示日期部分。
+      final m = RegExp(r'^(\d{4}-\d{2}-\d{2})').firstMatch(v);
+      return m?.group(1) ?? v;
+    }
     final d = DateTime.fromMillisecondsSinceEpoch(n * 1000);
     final mm = '${d.month}'.padLeft(2, '0');
     final dd = '${d.day}'.padLeft(2, '0');
@@ -574,7 +1090,21 @@ class QimaoRepository {
   static String _status(Object? raw) {
     final v = _str(raw).toLowerCase();
     if (v.isEmpty) return '';
-    return v == '1' || v == 'true' || v == '完结' ? '完结' : '连载中';
+    if (v == '1' || v == 'true' || v == '完结') return '完结';
+    return '连载中';
+  }
+
+  static bool _isVipValue(Object? raw) {
+    final v = _str(raw).toLowerCase();
+    return v == '1' || v == 'true';
+  }
+
+  static String _webWordCount(Map<String, dynamic> web) {
+    final raw = _str(web['words_num']);
+    if (raw.isEmpty) return '';
+    // 网页主信息与 App 字段单位不同：纯数字按「万字」展示。
+    if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(raw)) return '$raw万字';
+    return raw;
   }
 
   static String _str(Object? v) => v == null ? '' : '$v'.trim();
