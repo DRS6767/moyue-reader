@@ -33,6 +33,7 @@ import 'chapter_plan.dart';
 import 'chunk_store.dart';
 import 'edge_speech.dart';
 import 'inflight_coalescer.dart';
+import 'playback_advance.dart';
 import 'prefetch_window.dart';
 import 'speech_lang.dart';
 import 'speech_params.dart';
@@ -43,7 +44,29 @@ import 'tts_events.dart';
 import 'voice_gender.dart';
 
 class TtsAudioHandler extends BaseAudioHandler {
-  TtsAudioHandler();
+  TtsAudioHandler({
+    Directory? debugCacheDir,
+    Future<File?> Function(
+      int index,
+      String text,
+      Directory dir, {
+      bool Function()? cancelled,
+    })?
+    debugSynthesize,
+    Duration watchdogInterval = const Duration(seconds: 2),
+  }) : _debugCacheDir = debugCacheDir,
+       _debugSynthesize = debugSynthesize,
+       _watchdogInterval = watchdogInterval;
+
+  final Directory? _debugCacheDir;
+  final Future<File?> Function(
+    int index,
+    String text,
+    Directory dir, {
+    bool Function()? cancelled,
+  })?
+  _debugSynthesize;
+  final Duration _watchdogInterval;
 
   final EdgeSpeechClient _edgeClient = EdgeSpeechClient();
   final SystemSpeechClient _systemClient = SystemSpeechClient();
@@ -425,6 +448,8 @@ class TtsAudioHandler extends BaseAudioHandler {
   }
 
   Future<Directory> _ensureCacheDir() async {
+    final debug = _debugCacheDir;
+    if (debug != null) return debug;
     final d = _cacheDir;
     if (d != null) return d;
     final base = await getTemporaryDirectory();
@@ -712,15 +737,23 @@ class TtsAudioHandler extends BaseAudioHandler {
     final dir = await _ensureCacheDir();
     final started = DateTime.now();
     try {
-      final file = await _inflight.run(
-        '${_synth.cacheKey(text.trim(), index)}@$epoch',
-        () => _synth.synthesize(
-          index,
-          text,
-          dir,
-          cancelled: () => epoch != _epoch,
-        ),
-      );
+      final debugSynth = _debugSynthesize;
+      final file = debugSynth != null
+          ? await debugSynth(
+              index,
+              text,
+              dir,
+              cancelled: () => epoch != _epoch,
+            )
+          : await _inflight.run(
+              '${_synth.cacheKey(text.trim(), index)}@$epoch',
+              () => _synth.synthesize(
+                index,
+                text,
+                dir,
+                cancelled: () => epoch != _epoch,
+              ),
+            );
       // 等这一句的时间过长，说明网络跟不上，面板据此提示换离线语音
       if (file != null && _source == SpeechSource.edge) {
         final ms = DateTime.now().difference(started).inMilliseconds;
@@ -834,7 +867,18 @@ class TtsAudioHandler extends BaseAudioHandler {
     }
     _consecutiveFailures = 0;
 
-    // 2. 切到这一语段：一次调用带初始位置，省掉 setFilePath + seek 两次平台往返
+    // 2. 换源前必须先把 just_audio 的 playing 标志落回 false。
+    // just_audio 在自然播完后 Dart 侧 playing 仍是 true；此时 setFilePath
+    // 触发 load() → Android 原生 player.stop() 会把 ExoPlayer 的
+    // playWhenReady 置 false。随后 _startPlayback() 调 play() 会因
+    // `if (playing) return` 直接返回，根本不向底层发 PlayRequest——
+    // 新段装载好了却没声音。进度条又按 playing+ready 继续外推，
+    // 看门狗旧条件也被 `playing` 挡住，于是“读几句就停”。
+    // 先 await pause()，让 Dart playing 与原生 playWhenReady 同步为 false，
+    // setFilePath 后 _startPlayback() 的 play() 才会真正下发播放请求。
+    await _pauseBeforeSourceSwap();
+    if (epoch != _epoch || seq != _loadSeq) return;
+
     _atSegmentEnd = false;
     _segmentIndex = index;
     final dur =
@@ -850,11 +894,15 @@ class TtsAudioHandler extends BaseAudioHandler {
     if (dur != null && dur.inMilliseconds > 0) {
       plan.applyReal(index, dur.inMilliseconds);
     }
-    _emitSegment(index);
-    // 合成期间用户按了暂停：装载完也不许自动开声
+    // 合成期间用户按了暂停：装载完也不许自动开声。
+    // 必须先更新 _playing 再 _emitSegment：_emitSegment 会按 _playing
+    // 发布 audio_service 状态；旧顺序先发 playing:false 再改成 true，
+    // 后台换章时会短暂退出前台服务/释放唤醒锁，Android 12+ 下可能
+    // 无法从后台重新拉起（不依赖前台播放的红线）。
     final shouldPlay = play && !_pausedByUser;
     _playing = shouldPlay;
     _desiredPlaying = shouldPlay;
+    _emitSegment(index);
     _publishState(
       playing: shouldPlay,
       processing: AudioProcessingState.ready,
@@ -869,6 +917,14 @@ class TtsAudioHandler extends BaseAudioHandler {
       }
     }
     unawaited(_prefetch(epoch));
+  }
+
+  /// 换段前同步 just_audio 的 playing 标志：只暂停，不触发停止/卸载平台。
+  Future<void> _pauseBeforeSourceSwap() async {
+    if (!_player.playing) return;
+    try {
+      await _player.pause();
+    } catch (_) {}
   }
 
   /// 后台预取：并发 worker 把「优先窗口 + 整章」补进 [_preparedAhead]。
@@ -965,22 +1021,19 @@ class TtsAudioHandler extends BaseAudioHandler {
   /// 开播后挂上看门狗（已在跑就复用）。
   void _armWatchdog() {
     if (_watchdog != null) return;
-    _watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (!_desiredPlaying || _pausedByUser) return;
-      if (_loadsInFlight > 0 || _advancing) return;
-      final ps = _player.processingState;
-      // just_audio 播完后 playing 仍保持 true（processingState 才是 completed），
-      // 看门狗必须放行 completed，否则漏掉一次事件就永远停在这一句。
-      if (_player.playing && ps != ProcessingState.completed) return;
-      final dur = _player.duration;
-      final pos = _player.position;
-      final atEnd =
-          _atSegmentEnd ||
-          ps == ProcessingState.completed ||
-          (dur != null &&
-              dur > Duration.zero &&
-              pos >= dur - const Duration(milliseconds: 120));
-      if (!atEnd) return;
+    _watchdog = Timer.periodic(_watchdogInterval, (_) {
+      if (!shouldAdvanceSegment(
+        desiredPlaying: _desiredPlaying,
+        pausedByUser: _pausedByUser,
+        loadsInFlight: _loadsInFlight,
+        advancing: _advancing,
+        processingState: _player.processingState,
+        duration: _player.duration,
+        position: _player.position,
+        atSegmentEnd: _atSegmentEnd,
+      )) {
+        return;
+      }
       // 推进失败会立刻回到这里，2 秒一次别打转
       final now = DateTime.now();
       if (now.difference(_lastWatchdogAdvance) <
