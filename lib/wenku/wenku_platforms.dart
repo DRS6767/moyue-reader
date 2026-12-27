@@ -11,6 +11,7 @@ import '../data/go_site_adapters.dart';
 import '../data/models.dart';
 import '../data/renren_api.dart';
 import '../data/renren_store.dart';
+import '../data/search_compat.dart';
 
 /// 文库书城支持的第三方登录平台。
 enum WenkuPlatform { wenku, renren, sf, cwm }
@@ -123,7 +124,7 @@ Future<List<Book>> searchRenrenPlatform(
     if (b.name.isEmpty || b.bookUrl.isEmpty) continue;
     if (seen.add(b.bookUrl)) out.add(b);
   }
-  return out;
+  return prepareSearchBooks(out, kw);
 }
 
 /// 只查一个 goSite 适配站点（SF 菠萝包 / 刺猬猫），复用现有 [GoSiteAdapters.search]。
@@ -153,5 +154,5 @@ Future<List<Book>> searchGoSitePlatform({
     if (b.name.isEmpty || b.bookUrl.isEmpty) continue;
     if (seen.add(b.bookUrl)) out.add(b);
   }
-  return out;
+  return prepareSearchBooks(out, kw);
 }

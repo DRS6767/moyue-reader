@@ -46,6 +46,7 @@ class Net {
     String? referer,
     bool cookies = true,
     Duration timeout = const Duration(seconds: 20),
+    String? charset,
   }) async {
     final uri = Uri.parse(url);
     final h = <String, String>{
@@ -78,7 +79,7 @@ class Net {
 
     _captureCookies(url, resp.headers);
     final bytes = resp.bodyBytes;
-    final text = _decode(bytes, resp.headers);
+    final text = _decode(bytes, resp.headers, explicitCharset: charset);
     return FetchResult(
       text,
       resp.request?.url.toString() ?? url,
@@ -300,12 +301,30 @@ class Net {
     if (ck.isNotEmpty) h['Cookie'] = ck;
   }
 
-  static String _decode(List<int> bytes, Map<String, String> headers) {
+  static String _decode(
+    List<int> bytes,
+    Map<String, String> headers, {
+    String? explicitCharset,
+  }) {
     if (bytes.isEmpty) return '';
-    String? enc;
+    final out = _decodeRaw(bytes, headers, explicitCharset);
+    // UTF-8 BOM 解码后会留成 U+FEFF；搜索标题/作者里带着它既难匹配也难展示。
+    return out.startsWith('\uFEFF') ? out.substring(1) : out;
+  }
+
+  static String _decodeRaw(
+    List<int> bytes,
+    Map<String, String> headers,
+    String? explicitCharset,
+  ) {
+    String? enc = explicitCharset?.trim().isNotEmpty == true
+        ? explicitCharset!.trim().toLowerCase()
+        : null;
     final ct = (headers['content-type'] ?? '').toLowerCase();
-    final m = _kHeaderCharsetRe.firstMatch(ct);
-    if (m != null) enc = m.group(1);
+    if (enc == null) {
+      final m = _kHeaderCharsetRe.firstMatch(ct);
+      if (m != null) enc = m.group(1);
+    }
 
     if (enc == null) {
       // 从 HTML meta 里嗅探（只读前 3KB，不复制整页字节）

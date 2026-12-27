@@ -19,6 +19,7 @@ import 'package:http/http.dart' as http;
 import 'api_content_native.dart';
 import 'fanqie_crypto.dart' show FqBytes;
 import 'models.dart';
+import 'search_compat.dart';
 
 const String kQimaoSourceUrl = 'https://www.qimao.com';
 const String kQimaoSourceName = '七猫免费小说';
@@ -42,9 +43,8 @@ class QimaoApiException implements Exception {
   String toString() => '七猫接口错误 $code: $title';
 }
 
-/// 把搜索接口带高亮标签的 `title` 清成纯文本（`original_title` 缺失时兜底）。
-String cleanQimaoTitle(String raw) =>
-    raw.replaceAll(_kQmTagRe, '').replaceAll('&nbsp;', ' ').trim();
+/// 把搜索接口带高亮标签 / HTML 实体的 `title` 清成纯文本。
+String cleanQimaoTitle(String raw) => cleanSearchText(raw);
 
 class QimaoClient {
   QimaoClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
@@ -347,16 +347,18 @@ class QimaoRepository {
       if (seen.add(_str(m['id']))) dedup.add(m);
     }
 
-    // 精确书名 > 前缀 > 包含 > 其他；同档保持服务端相关性顺序（稳定）。
-    final qn = _normTitle(kw);
+    // 精确书名/别名 > 作者精确 > 前缀 > 包含 > 其他；同档保持服务端相关性顺序。
     int bucket(Map<String, dynamic> m) {
-      final t = _normTitle(
-        _str(m['original_title']).ifEmpty(cleanQimaoTitle(_str(m['title']))),
+      final name = _str(m['original_title'])
+          .ifEmpty(cleanQimaoTitle(_str(m['title'])));
+      final author = _str(m['original_author'])
+          .ifEmpty(cleanSearchAuthor(_str(m['author'])));
+      return searchMatchRank(
+        kw,
+        title: name,
+        author: author,
+        aliases: _aliasesOf(m, name),
       );
-      if (t == qn) return 0;
-      if (t.startsWith(qn)) return 1;
-      if (t.contains(qn)) return 2;
-      return 3;
     }
 
     final indexed = dedup.asMap().entries.toList();
@@ -373,7 +375,8 @@ class QimaoRepository {
       final b = _bookFromSearchItem(e.value);
       if (b != null) out.add(b);
     }
-    return out;
+    // 统一收口：清高亮/实体、别名精确命中时展示原名、作者名匹配标注、去重。
+    return prepareSearchBooks(out, kw);
   }
 
   /// 纯数字书号直查详情：不改名/被搜索排序压下去时也能找到。
@@ -399,13 +402,19 @@ class QimaoRepository {
 
   Book? _bookFromSearchItem(Map<String, dynamic> m) {
     final id = _str(m['id']);
-    final name = _str(m['original_title'])
-        .ifEmpty(cleanQimaoTitle(_str(m['title'])));
+    final name = cleanSearchText(
+      _str(m['original_title'])
+          .ifEmpty(cleanQimaoTitle(_str(m['title']))),
+    );
     if (id.isEmpty || name.isEmpty) return null;
+    final author = cleanSearchAuthor(
+      _str(m['original_author']).ifEmpty(_str(m['author'])),
+    );
     final tags = _tagText(m);
     return Book(
       name: name,
-      author: _str(m['original_author']).ifEmpty(_str(m['author'])),
+      aliases: _aliasesOf(m, name),
+      author: author,
       coverUrl: _str(m['image_link']),
       intro: _str(m['intro']),
       kind: _str(
@@ -423,12 +432,13 @@ class QimaoRepository {
     );
   }
 
-  static String _normTitle(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp(r'[\s\u3000]+'), '')
-      .replaceAll('《', '')
-      .replaceAll('》', '')
-      .trim();
+  static List<String> _aliasesOf(Map<String, dynamic> m, String primary) {
+    return <String>[
+      ...aliasesFromJson(m, primary: primary),
+      ...extractAliasesFromText(primary),
+      ...extractAliasesFromText(_str(m['intro'])),
+    ];
+  }
 
   Future<Book> bookInfo(Book book) async {
     final id = bookIdOf(book);

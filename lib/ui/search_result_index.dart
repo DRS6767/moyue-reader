@@ -21,28 +21,47 @@ class SearchResultIndex {
   int get length => _groups.length;
   bool get isNotEmpty => _groups.isNotEmpty;
 
+  int _relevanceOf(Book b) => SourceRepo.relevanceWithTerms(
+    _terms,
+    b.name,
+    b.author,
+    aliases: b.aliases,
+    authorMatched: b.authorMatched,
+  );
+
   void add(Iterable<Book> books) {
     mergeSearchBooks(
       _groups,
-      books.where(
-        (b) => SourceRepo.relevanceWithTerms(_terms, b.name, b.author) > 0,
-      ),
+      books.where((b) => _relevanceOf(b) > 0),
       weight: SourceRepo.weightOfBook,
       onChanged: (group, book, replaced) {
+        final rel = _relevanceOf(book);
         final rank = _ranks.putIfAbsent(
           group,
           () => _Rank(
             _ranks.length,
-            SourceRepo.relevanceWithTerms(_terms, group.name, group.author),
+            SourceRepo.relevanceWithTerms(
+              _terms,
+              group.name,
+              group.author,
+              aliases: group.items.expand((b) => b.aliases),
+              authorMatched: group.items.any((b) => b.authorMatched),
+            ),
           ),
         );
+        // 同一组的另一条结果可能带着曾用名/作者匹配标记，相关性别漏算。
+        if (rel > rank.relevance) rank.relevance = rel;
         // 更完整的同源版本也可能丢失原来的最高评分或更新时间。
         if (replaced) {
           rank.latest = null;
           rank.hot = null;
+          var bestRel = 0;
           for (final item in group.items) {
             rank.include(item, _reference);
+            final r = _relevanceOf(item);
+            if (r > bestRel) bestRel = r;
           }
+          rank.relevance = bestRel;
         } else {
           rank.include(book, _reference);
         }
@@ -92,7 +111,7 @@ class SearchResultIndex {
 class _Rank {
   _Rank(this.order, this.relevance);
   final int order;
-  final int relevance;
+  int relevance;
   int weight = 0;
   int? latest;
   double? hot;

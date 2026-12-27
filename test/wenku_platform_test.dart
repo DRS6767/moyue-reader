@@ -237,6 +237,36 @@ void main() {
       expect(find.byKey(const ValueKey('wenku:platform:cwm')), findsOneWidget);
     });
 
+    testWidgets('全部书城/书源选择器列出番茄与全部已登录平台并可切换', (tester) async {
+      await _pump(tester, _FakeRepo(_FakeSession()));
+      expect(find.byKey(const ValueKey('wenku:all-sources')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('wenku:all-sources')));
+      await tester.pumpAndSettle();
+      expect(find.text('选择书城/书源'), findsOneWidget);
+      for (final name in <String>[
+        '番茄',
+        '七猫',
+        '人人',
+        '轻小说文库',
+        '人人书库',
+        'SF 菠萝包',
+        '刺猬猫',
+      ]) {
+        await tester.enterText(find.byType(TextField).last, name);
+        await tester.pump();
+        expect(find.text(name), findsWidgets, reason: '文库书城选择器缺少 $name');
+      }
+
+      // 选中 SF 菠萝包后落到该平台自己的搜索页（不聚合）。
+      await tester.enterText(find.byType(TextField).last, 'SF 菠萝包');
+      await tester.pump();
+      await tester.tap(find.text('SF 菠萝包').last);
+      await tester.pumpAndSettle();
+      expect(find.text('SF 菠萝包 需要登录后才能搜索'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('切换到其它平台会刷新搜索框提示、隐藏线路检测并显示对应登录态', (tester) async {
       var loginCalls = 0;
       await _pump(

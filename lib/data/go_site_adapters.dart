@@ -38,6 +38,7 @@ import 'go_web_channel.dart';
 import 'models.dart';
 import 'net.dart';
 import 'renren_api.dart';
+import 'search_compat.dart';
 import 'search_filter.dart';
 import 'source_cookies.dart';
 
@@ -411,6 +412,12 @@ class GoSiteAdapters {
       src.goSite.isNotEmpty && kGoSiteBases.containsKey(src.goSite);
 
   static Future<List<Book>> search(BookSource src, String keyword) async {
+    final raw = await _searchRaw(src, keyword);
+    // 所有 Go 原生适配器共用同一套收口：清高亮/实体、补别名、作者匹配标注、去重。
+    return prepareSearchBooks(raw, keyword);
+  }
+
+  static Future<List<Book>> _searchRaw(BookSource src, String keyword) async {
     switch (src.goSite) {
       case 'sfacg':
         return _sfSearch(src, keyword);

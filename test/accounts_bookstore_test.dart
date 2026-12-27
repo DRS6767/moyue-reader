@@ -136,7 +136,10 @@ void main() {
   });
 
   group('统一书城 · 单源换源不聚合', () {
-    final bookstore = _read('lib/ui/bookstore_page.dart');
+    // 书源目录在 bookstore_sources.dart，书城页负责渲染与切换。
+    final bookstore =
+        '${_read('lib/ui/bookstore_page.dart')}\n'
+        '${_read('lib/ui/bookstore_sources.dart')}';
 
     test('书城页提供 番茄 / 七猫 / 人人 三个源', () {
       expect(bookstore.contains("'番茄'"), isTrue);

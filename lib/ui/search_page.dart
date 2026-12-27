@@ -40,7 +40,21 @@ import 'search_sort.dart';
 import 'widgets.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({
+    super.key,
+    this.initialOnlyUrl,
+    this.initialSourceName,
+    this.initialKind = MediaKind.novel,
+    this.lockSingleSource = false,
+  });
+
+  /// 从书城指定某个书源进入时，打开即锁定该源。
+  final String? initialOnlyUrl;
+  final String? initialSourceName;
+  final MediaKind initialKind;
+
+  /// 锁定时选择器只列出该源、不提供「全部」聚合项。
+  final bool lockSingleSource;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -136,6 +150,8 @@ class _SearchPageState extends State<SearchPage>
   @override
   void initState() {
     super.initState();
+    _kind = widget.initialKind;
+    _onlyUrl = widget.initialOnlyUrl;
     // 输入过程中要实时刷新联想，所以监听输入框
     _controller.addListener(_onType);
     _focus.addListener(_onFocusChanged);
@@ -804,20 +820,32 @@ class _SearchPageState extends State<SearchPage>
     final current = effectiveOnly == null
         ? null
         : sources.sourceByUrl(effectiveOnly);
+    final lockSingle = widget.lockSingleSource && effectiveOnly != null;
     return AndroidSourcePicker(
       optionsBuilder: () => [
-        for (final s in sources.enabledOf(_kind))
+        if (lockSingle && current != null)
           AndroidSourceOption(
-            id: s.url,
-            name: s.name,
-            subtitle: _hostOf(s.url),
-            group: s.group,
-          ),
+            id: current.url,
+            name: current.name,
+            subtitle: _hostOf(current.url),
+            group: current.group,
+          )
+        else
+          for (final s in sources.enabledOf(_kind))
+            AndroidSourceOption(
+              id: s.url,
+              name: s.name,
+              subtitle: _hostOf(s.url),
+              group: s.group,
+            ),
       ],
       selected: effectiveOnly,
-      selectedName: current?.name,
+      selectedName:
+          current?.name ??
+          (effectiveOnly != null ? widget.initialSourceName : null),
       allLabel: _kind == MediaKind.audio ? '全部听书源' : '全部书源',
       sourceLabel: _kind == MediaKind.audio ? '听书源' : '书源',
+      showAllOption: !lockSingle,
       onChanged: (v) {
         if (v == _onlyUrl) return;
         setState(() {

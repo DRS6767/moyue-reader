@@ -149,6 +149,7 @@ class AndroidSourcePicker extends StatelessWidget {
     this.sourceLabel = '书源',
     this.optionsBuilder,
     this.selectedName,
+    this.showAllOption = true,
   });
 
   final List<AndroidSourceOption> options;
@@ -158,6 +159,9 @@ class AndroidSourcePicker extends StatelessWidget {
   final String allLabel;
   final String sourceLabel;
   final ValueChanged<String?> onChanged;
+
+  /// 是否在弹层顶部提供「全部来源」。书城是单源切换，不提供聚合项。
+  final bool showAllOption;
 
   String get _label {
     if (selected == null) return allLabel;
@@ -176,6 +180,7 @@ class AndroidSourcePicker extends StatelessWidget {
         selected: selected,
         allLabel: allLabel,
         sourceLabel: sourceLabel,
+        showAllOption: showAllOption,
       ),
     );
     // 点空白关闭返回 null，点「全部」才用空串恢复全部来源。
@@ -203,12 +208,14 @@ class _SourceSheet extends StatefulWidget {
   final String? selected;
   final String allLabel;
   final String sourceLabel;
+  final bool showAllOption;
 
   const _SourceSheet({
     required this.options,
     required this.selected,
     required this.allLabel,
     required this.sourceLabel,
+    required this.showAllOption,
   });
 
   @override
@@ -256,7 +263,7 @@ class _SourceSheetState extends State<_SourceSheet> {
                     o.id.toLowerCase().contains(q),
               )
               .toList(growable: false);
-    final showAll = q.isEmpty && list.isNotEmpty;
+    final showAll = widget.showAllOption && q.isEmpty && list.isNotEmpty;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.62,
       child: CustomScrollView(

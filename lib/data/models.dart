@@ -409,6 +409,9 @@ class Book {
   /// 不参与持久化与正文阅读）。
   final bool authorMatched;
 
+  /// 搜索/解析阶段提取到的曾用名、别名（只用于搜索匹配与展示，不持久化）。
+  final List<String> aliases;
+
   const Book({
     required this.name,
     this.author = '',
@@ -429,6 +432,7 @@ class Book {
     this.mediaType = MediaKind.novel,
     this.source = 'fanqie',
     this.authorMatched = false,
+    this.aliases = const <String>[],
   });
 
   /// 正文在设备上的书：没有远端书源可查。
@@ -489,6 +493,7 @@ class Book {
     String? sourceUrl,
     String? sourceName,
     bool? authorMatched,
+    List<String>? aliases,
   }) => Book(
     name: name ?? this.name,
     author: author ?? this.author,
@@ -509,6 +514,7 @@ class Book {
     mediaType: mediaType ?? this.mediaType,
     source: source ?? this.source,
     authorMatched: authorMatched ?? this.authorMatched,
+    aliases: aliases ?? this.aliases,
   );
 
   Map<String, dynamic> toJson() => {

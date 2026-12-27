@@ -12,6 +12,7 @@ library;
 
 import '../data/book_query.dart';
 import '../data/models.dart';
+import '../data/search_compat.dart';
 
 /// 一条结果按「归一化书名 + 归一化作者」聚合。
 class BookGroup {
@@ -27,7 +28,8 @@ class BookGroup {
 /// 归一化复用 [normalizeBookText]：全半角、分隔符、大小写不干扰判断。
 /// 展示名 / 作者仍用第一次见到的原文，不做改动。
 String bookGroupKey(Book b) =>
-    '${normalizeBookText(b.name)}|${normalizeBookText(b.author)}';
+    '${normalizeBookText(cleanSearchText(b.name))}|'
+    '${normalizeBookText(cleanSearchAuthor(b.author))}';
 
 /// 「信息更完整」判定：同源重复（或同名书换源）时留正文更多的那本。
 ///
@@ -58,7 +60,14 @@ bool mergeSearchBooks(
   for (final b in books) {
     final k = bookGroupKey(b);
     final existed = groups.containsKey(k);
-    final g = groups.putIfAbsent(k, () => BookGroup(k, b.name, b.author));
+    final g = groups.putIfAbsent(
+      k,
+      () => BookGroup(
+        k,
+        cleanSearchText(b.name),
+        cleanSearchAuthor(b.author),
+      ),
+    );
     if (!existed) addedNewGroup = true;
     final i = g.items.indexWhere((x) => x.sourceUrl == b.sourceUrl);
     if (i < 0) {

@@ -29,10 +29,16 @@ import '../../wenku/wenku_platforms.dart';
 import '../../wenku/wenku_repository.dart';
 import '../../wenku/wenku_rules.dart';
 import '../accounts_page.dart';
+import '../android/material_search.dart';
+import '../bookstore_auth.dart';
+import '../bookstore_page.dart';
+import '../bookstore_sources.dart';
 import '../detail_page.dart';
+import '../manga/manga_search_page.dart';
 import '../search_disclaimer.dart';
 import '../search_feedback.dart';
 import '../search_history.dart';
+import '../search_page.dart';
 import '../ios27/components.dart' show IosScrollbar;
 import '../ios27/page_chrome.dart';
 import '../ios27/tablet.dart';
@@ -40,13 +46,21 @@ import '../widgets.dart';
 import 'wenku_detail_page.dart';
 
 class WenkuPage extends StatefulWidget {
-  const WenkuPage({super.key, this.repo, this.loginOverride});
+  const WenkuPage({
+    super.key,
+    this.repo,
+    this.loginOverride,
+    this.initialPlatform,
+  });
 
   /// 测试可注入受控仓库；正常页面使用全局 [wenku]。
   final WenkuRepository? repo;
 
   /// 测试可替代统一登录入口；正常页面始终推入统一「账号管理」页的对应平台项。
   final Future<void> Function(BuildContext context)? loginOverride;
+
+  /// 从统一书城选择某个文库平台时，直接落到该平台。
+  final WenkuPlatform? initialPlatform;
 
   @override
   State<WenkuPage> createState() => _WenkuPageState();
@@ -61,7 +75,7 @@ class _WenkuPageState extends State<WenkuPage> {
   /// 【v1.26.58】检索结果的滚动控制器（挂全站那条细滚动条）。
   final _scroll = ScrollController();
 
-  WenkuPlatform _platform = WenkuPlatform.wenku;
+  late WenkuPlatform _platform;
   bool _searching = false;
   int _searchGen = 0;
   String _searchedQuery = '';
@@ -84,6 +98,9 @@ class _WenkuPageState extends State<WenkuPage> {
   bool _probing = false;
   String? _probeMsg;
 
+  /// 统一书城选择器里其它平台的登录态（番茄 / 当前平台之外的文库平台）。
+  BookstoreAuthState _sharedAuth = const BookstoreAuthState();
+
   bool get _isWenku => _platform == WenkuPlatform.wenku;
 
   String _scopeOf(WenkuPlatform p) => switch (p) {
@@ -105,8 +122,23 @@ class _WenkuPageState extends State<WenkuPage> {
   @override
   void initState() {
     super.initState();
+    _platform = widget.initialPlatform ?? WenkuPlatform.wenku;
     _ctrl.addListener(_onInputChanged);
     _refreshLogin();
+    unawaited(_refreshSharedAuth());
+  }
+
+  Future<void> _refreshSharedAuth() async {
+    final next = await loadBookstoreAuthState();
+    if (!mounted) return;
+    final same =
+        next.fanqieLoggedIn == _sharedAuth.fanqieLoggedIn &&
+        next.wenkuLoggedIn == _sharedAuth.wenkuLoggedIn &&
+        next.renrenLoggedIn == _sharedAuth.renrenLoggedIn &&
+        next.sfLoggedIn == _sharedAuth.sfLoggedIn &&
+        next.cwmLoggedIn == _sharedAuth.cwmLoggedIn;
+    if (same) return;
+    setState(() => _sharedAuth = next);
   }
 
   void _onInputChanged() {
@@ -353,6 +385,8 @@ class _WenkuPageState extends State<WenkuPage> {
     return math.max(44, painter.height + 26);
   }
 
+  static const double _bookstorePickerRowHeight = 38 + 8;
+
   double _headerHeight(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final titleHeight = math.max(
@@ -365,6 +399,7 @@ class _WenkuPageState extends State<WenkuPage> {
     return 8 +
         titleHeight +
         8 +
+        _bookstorePickerRowHeight +
         chipHeight +
         8 +
         _searchHeight(context) +
@@ -412,6 +447,7 @@ class _WenkuPageState extends State<WenkuPage> {
         );
       }
       final ok = await _refreshLogin();
+      unawaited(_refreshSharedAuth());
       if (!mounted ||
           !ok ||
           !_errorNeedsLogin ||
@@ -443,6 +479,10 @@ class _WenkuPageState extends State<WenkuPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _header(),
+          TabletFrame(
+            maxWidth: Layout.listMaxWidth,
+            child: _bookstorePickerRow(),
+          ),
           TabletFrame(maxWidth: Layout.listMaxWidth, child: _platformSwitcher()),
           TabletFrame(maxWidth: Layout.listMaxWidth, child: _searchBar()),
         ],
@@ -511,6 +551,108 @@ class _WenkuPageState extends State<WenkuPage> {
     );
   }
 
+  BookstoreAuthState _pickerAuth() {
+    return BookstoreAuthState(
+      fanqieLoggedIn: _sharedAuth.fanqieLoggedIn,
+      wenkuLoggedIn: _platform == WenkuPlatform.wenku
+          ? _loggedIn
+          : _sharedAuth.wenkuLoggedIn,
+      renrenLoggedIn: _platform == WenkuPlatform.renren
+          ? _loggedIn
+          : _sharedAuth.renrenLoggedIn,
+      sfLoggedIn: _platform == WenkuPlatform.sf
+          ? _loggedIn
+          : _sharedAuth.sfLoggedIn,
+      cwmLoggedIn: _platform == WenkuPlatform.cwm
+          ? _loggedIn
+          : _sharedAuth.cwmLoggedIn,
+    );
+  }
+
+  /// 与书城页 / 找书页同源：列出全部官方书城、文库平台、漫画图源与启用书源。
+  /// 读取全局仓库失败时（如页面单测未初始化全局）退回平台清单，不影响已有功能。
+  List<AndroidSourceOption> _bookstoreOptions() {
+    final auth = _pickerAuth();
+    List<BookstoreSourceEntry> entries;
+    try {
+      entries = buildBookstoreCatalog(
+        platforms: <BookstoreSourceEntry>[
+          ...buildOfficialStoreEntries(auth),
+          ...buildWenkuPlatformEntries(auth),
+        ],
+        novelSources: sources.enabledOf(MediaKind.novel),
+        audioSources: sources.enabledOf(MediaKind.audio),
+        mangaSources: manga.visibleSources,
+        adultUnlocked: manga.adultUnlocked,
+      );
+    } catch (_) {
+      entries = <BookstoreSourceEntry>[
+        ...buildOfficialStoreEntries(auth),
+        ...buildWenkuPlatformEntries(auth),
+      ];
+    }
+    return <AndroidSourceOption>[
+      for (final e in entries)
+        AndroidSourceOption(
+          id: e.id,
+          name: e.name,
+          subtitle: e.pickerSubtitle,
+          group: e.group,
+        ),
+    ];
+  }
+
+  Future<void> _openStoreRoute(Widget page) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    if (!mounted) return;
+    unawaited(_refreshSharedAuth());
+    unawaited(_refreshLogin());
+  }
+
+  void _onBookstorePicked(String? id) {
+    if (id == null || id.isEmpty) return;
+    if (id.startsWith('wenku:')) {
+      final key = id.substring('wenku:'.length);
+      for (final p in WenkuPlatform.values) {
+        if (p.key != key) continue;
+        if (p != _platform) _switchPlatform(p);
+        return;
+      }
+      return;
+    }
+    if (id.startsWith('store:')) {
+      final source = switch (id) {
+        'store:fanqie' => 0,
+        'store:qimao' => 1,
+        'store:renren' => 2,
+        _ => -1,
+      };
+      if (source >= 0) {
+        unawaited(_openStoreRoute(BookstorePage(initialSource: source)));
+      }
+      return;
+    }
+    if (id.startsWith('manga:')) {
+      final sourceId = id.substring('manga:'.length);
+      if (sourceId.isNotEmpty) {
+        unawaited(_openStoreRoute(MangaSearchPage(sourceId: sourceId)));
+      }
+      return;
+    }
+    if (id.startsWith('source:')) {
+      final url = id.substring('source:'.length);
+      if (url.isNotEmpty) {
+        unawaited(
+          _openStoreRoute(
+            SearchPage(initialOnlyUrl: url, lockSingleSource: true),
+          ),
+        );
+      }
+    }
+  }
+
   Widget _platformSwitcher() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -528,6 +670,37 @@ class _WenkuPageState extends State<WenkuPage> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// 完整书城选择器行：与统一书城 / 找书页同一份源目录，额外固定在平台
+  /// 切换栏上方，不挤占原有四个文库平台 chip 的横向滚动位置。
+  Widget _bookstorePickerRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          AndroidSourcePicker(
+            key: const ValueKey<String>('wenku:all-sources'),
+            optionsBuilder: _bookstoreOptions,
+            selected: 'wenku:${_platform.key}',
+            selectedName: '全部书城/书源',
+            allLabel: '选择书城/书源',
+            sourceLabel: '书城/书源',
+            showAllOption: false,
+            onChanged: _onBookstorePicked,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '番茄 / 七猫 / 漫画与全部已启用书源',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: T.caption.copyWith(fontSize: 11.5),
+            ),
+          ),
+        ],
       ),
     );
   }

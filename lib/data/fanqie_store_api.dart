@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/atomic_io.dart';
 import 'models.dart';
+import 'search_compat.dart';
 
 const String kFanqieWebOrigin = 'https://fanqienovel.com';
 const String kFanqieLoginPage = '$kFanqieWebOrigin/main/writer/login';
@@ -196,7 +197,7 @@ class FanqieBookItem {
     ]);
     return FanqieBookItem(
       id: id,
-      name: firstString(m, <String>[
+      name: cleanSearchText(firstString(m, <String>[
         'search_display_name',
         'book_name',
         'bookName',
@@ -205,12 +206,12 @@ class FanqieBookItem {
         'name',
         'original_book_name',
         'alias_name',
-      ]),
-      author: firstString(m, <String>[
+      ])),
+      author: cleanSearchAuthor(firstString(m, <String>[
         'author',
         'author_name',
         'authorName',
-      ]),
+      ])),
       cover: coverOf(m),
       intro: firstString(m, <String>[
         'abstract',
@@ -281,6 +282,7 @@ class FanqieBookItem {
       mediaType: MediaKind.novel,
       source: 'fanqie',
       authorMatched: authorMatched,
+      aliases: aliasesFromJson(raw, primary: name),
     );
   }
 }
@@ -626,6 +628,9 @@ class FanqieStoreApi {
   Map<String, String> get cookieSnapshot => Map<String, String>.unmodifiable(
         _cookies.map((k, v) => MapEntry(k, v)),
       );
+
+  /// 只用于读本地登录态后释放连接（书城选择器刷新状态时使用）。
+  void close() => _http.close();
 
   // ---------------------------------------------------------------------------
   // 公共榜单 / 分类 / 搜索

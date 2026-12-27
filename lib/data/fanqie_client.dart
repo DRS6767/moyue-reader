@@ -18,10 +18,12 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../core/atomic_io.dart';
+import 'book_query.dart';
 import 'fanqie_crypto.dart';
 import 'fanqie_sign.dart';
 import 'models.dart';
 import 'net.dart';
+import 'search_compat.dart';
 
 /// 番茄搜索命中的官方作者账号（综合 tab 的作者卡片 / 用户 tab）。
 class FanqieAuthorMatch {
@@ -536,7 +538,7 @@ class FanqieClient {
   }
 
   /// 归一化搜索词/书名/作者名：去空白、书名号、常见标点并转小写。
-  static String normalizeSearchTitle(String s) => s
+  static String normalizeSearchTitle(String s) => cleanSearchText(s)
       .trim()
       .toLowerCase()
       .replaceAll(
@@ -559,7 +561,7 @@ class FanqieClient {
       'aliasName',
       'cell_content_raw_alias',
     ]) {
-      final s = _firstString(b, <String>[key]);
+      final s = cleanSearchText(_firstString(b, <String>[key]));
       if (s.isNotEmpty && !out.contains(s)) out.add(s);
     }
     return out;
@@ -1198,22 +1200,32 @@ class FanqieRepository {
 
   Future<List<Book>> search(String keyword) async {
     final raw = await client.search(keyword);
-    return [
-      for (final b in raw)
+    final out = <Book>[];
+    for (final b in raw) {
+      final displayName = cleanSearchText(_string(b, <String>[
+        'search_display_name',
+        'title',
+        'book_name',
+        'bookName',
+        'original_book_name',
+        'alias_name',
+      ]));
+      final id = _string(b, <String>['book_id', 'bookId', 'bookID']);
+      if (displayName.isEmpty || id.isEmpty) continue;
+      final displayNorm = normalizeBookText(displayName);
+      final aliases = <String>[
+        for (final n in FanqieClient.searchNamesOf(b))
+          if (normalizeBookText(n) != displayNorm) n,
+      ];
+      out.add(
         Book(
-          name: _string(b, <String>[
-            'search_display_name',
-            'title',
-            'book_name',
-            'bookName',
-            'original_book_name',
-            'alias_name',
-          ]),
-          author: _string(b, <String>[
+          name: displayName,
+          aliases: aliases,
+          author: cleanSearchAuthor(_string(b, <String>[
             'author',
             'author_name',
             'authorName',
-          ]),
+          ])),
           coverUrl: _coverOf(b),
           intro: _string(b, <String>[
             'book_abstract_v2',
@@ -1239,13 +1251,14 @@ class FanqieRepository {
             'last_chapter_title',
             'lastChapterTitle',
           ]),
-          bookUrl:
-              '$sourceUrl/page/${_string(b, <String>['book_id', 'bookId', 'bookID'])}',
+          bookUrl: '$sourceUrl/page/$id',
           sourceUrl: sourceUrl,
           sourceName: sourceName,
           authorMatched: b['search_author_match'] == true,
         ),
-    ].where((b) => b.name.isNotEmpty && _bookIdOf(b).isNotEmpty).toList();
+      );
+    }
+    return out;
   }
 
   static String _coverOf(Map<String, dynamic> b) {

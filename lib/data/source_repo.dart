@@ -23,6 +23,7 @@ import 'go_site_adapters.dart';
 import 'landing_probe_native.dart';
 import 'models.dart';
 import 'net.dart';
+import 'search_compat.dart';
 import 'legado_rule.dart';
 import 'rule_engine.dart';
 import 'rule_eval.dart';
@@ -266,10 +267,28 @@ class SourceRepo {
   /// 也盖过番茄那 1000 的源权重——相关性是主序，源权重只是同分时的次序。
   ///
   /// 归一化复用 [normalizeBookText]：全角、分隔符、大小写不干扰判断。
+  /// 单源整体超时：规则源可能「搜索前置页 12s + 主请求 16s + 302 跟随」串联，
+  /// 单个慢源会一直占着并发槽位，拖到整轮搜索预算结束。这里在共享入口统一
+  /// 兜底，超时按失败记账并释放槽位，其它源照常返回。
+  static Duration searchSourceTimeout = const Duration(seconds: 15);
+
   static int relevanceOf(String keyword, String title, String author) {
     final terms = relevanceTerms(keyword);
     if (terms.isEmpty) return 0;
     return relevanceWithTerms(terms, title, author);
+  }
+
+  /// 一本书（含曾用名、作者匹配标记）与关键词的相关性。
+  static int relevanceOfBook(String keyword, Book book) {
+    final terms = relevanceTerms(keyword);
+    if (terms.isEmpty) return 0;
+    return relevanceWithTerms(
+      terms,
+      book.name,
+      book.author,
+      aliases: book.aliases,
+      authorMatched: book.authorMatched,
+    );
   }
 
   /// 关键词拆词 + 归一化（一次搜索内可复用，避免每次打分都现拆正则）。
@@ -287,26 +306,47 @@ class SourceRepo {
   static int relevanceWithTerms(
     List<String> terms,
     String title,
-    String author,
-  ) {
+    String author, {
+    Iterable<String> aliases = const <String>[],
+    bool authorMatched = false,
+  }) {
     if (terms.isEmpty) return 0;
-    final t = normalizeBookText(title);
-    final a = normalizeBookText(author);
+    final t = normalizeBookText(cleanSearchText(title));
+    final aliasNorms = <String>[
+      for (final a in aliases)
+        if (normalizeBookText(cleanSearchText(a)).isNotEmpty)
+          normalizeBookText(cleanSearchText(a)),
+    ];
+    final a = normalizeBookText(cleanSearchAuthor(author));
     var total = 0;
     for (final kw in terms) {
+      var titleBest = 0;
+      // 主书名分档与原口径完全一致：精确 > 前缀（补得少优先）> 包含（靠前优先）。
       if (t == kw) {
-        total += 10000000;
+        titleBest = 10000000;
       } else if (t.startsWith(kw)) {
-        // 同是前缀还要再分：补得越少越像用户想找的那本。
-        // 「诡秘」→「诡秘之主」应排在「诡秘之主外传」「诡秘：xxx」前面，
-        // 哪怕后者来自番茄（源权重 1000）也不能盖过它。
-        final extra = t.length - kw.length;
-        total += 8000000 + _closer(extra * 60000);
+        titleBest = 8000000 + _closer((t.length - kw.length) * 60000);
       } else if (t.contains(kw)) {
-        // 书名中间命中：关键词出现得越靠前越相关。
-        total += 6000000 + _closer(t.indexOf(kw) * 60000);
-      } else if (a == kw) {
-        total += 4000000;
+        titleBest = 6000000 + _closer(t.indexOf(kw) * 60000);
+      }
+      // 曾用名/别名单独一档：精确命中放最前，但略低于主书名精确，
+      // 前缀/包含也略低于主书名同档，避免别名压过正主。
+      for (final alias in aliasNorms) {
+        int score = 0;
+        if (alias == kw) {
+          score = 9600000;
+        } else if (alias.startsWith(kw)) {
+          score = 7800000 + _closer((alias.length - kw.length) * 60000);
+        } else if (alias.contains(kw)) {
+          score = 5800000 + _closer(alias.indexOf(kw) * 60000);
+        }
+        if (score > titleBest) titleBest = score;
+      }
+      total += titleBest;
+      // 作者分档：精确命中 < 书名包含档（保持「书名命中优先」的旧口径），
+      // 但作者搜索拉回来的作品（authorMatched）在同档里再靠前一点。
+      if (a == kw) {
+        total += 4000000 + (authorMatched ? 100000 : 0);
       } else if (a.contains(kw)) {
         total += 2000000;
       }
@@ -337,10 +377,10 @@ class SourceRepo {
     final scored = <(int rank, int near, int order, String text)>[];
     var order = 0;
 
-    void add(String raw, {required bool title}) {
+    void add(String raw, {required bool title, String? match}) {
       final v = raw.trim();
       if (v.isEmpty || seen.contains(v)) return;
-      final n = normalizeBookText(v);
+      final n = normalizeBookText(match == null ? v : match);
       if (n.isEmpty) return;
       int rank;
       int near = 0;
@@ -376,6 +416,10 @@ class SourceRepo {
     }
     for (final b in shelf) {
       add(b.name, title: true);
+      // 书架里记的是新书名时，旧书名/别名也能把这本书联想出来。
+      for (final a in b.aliases) {
+        add(b.name, title: true, match: a);
+      }
       add(b.author, title: false);
     }
     // 本地热词（人人书库发现页书名）与分类名也参与联想，零网络请求。
@@ -405,19 +449,19 @@ class SourceRepo {
   }) {
     final best = <String, Book>{};
     for (final b in books) {
-      final k = '${normalizeBookText(b.name)}|${normalizeBookText(b.author)}';
+      final k =
+          '${normalizeBookText(cleanSearchText(b.name))}|${normalizeBookText(cleanSearchAuthor(b.author))}';
       final cur = best[k];
       if (cur == null || weightOfBook(b) > weightOfBook(cur)) best[k] = b;
     }
-    final terms = relevanceTerms(keyword);
-    final list = best.values
-        .where((b) => relevanceWithTerms(terms, b.name, b.author) > 0)
-        .toList();
+    final list = best.values.where((b) => relevanceOfBook(keyword, b) > 0).toList();
     final sorted = sortByRelevanceThenWeight(
       list,
       keyword: keyword,
       title: (b) => b.name,
       author: (b) => b.author,
+      aliases: (b) => b.aliases,
+      authorMatched: (b) => b.authorMatched,
       weight: weightOfBook,
     );
     return limit > 0 && sorted.length > limit
@@ -432,12 +476,20 @@ class SourceRepo {
     required String keyword,
     required String Function(T) title,
     required String Function(T) author,
+    Iterable<String> Function(T)? aliases,
+    bool Function(T)? authorMatched,
     required int Function(T) weight,
   }) {
     final terms = relevanceTerms(keyword);
     final scores = <int>[
       for (final item in items)
-        relevanceWithTerms(terms, title(item), author(item)),
+        relevanceWithTerms(
+          terms,
+          title(item),
+          author(item),
+          aliases: aliases?.call(item) ?? const <String>[],
+          authorMatched: authorMatched?.call(item) ?? false,
+        ),
     ];
     final weights = <int>[for (final item in items) weight(item)];
     final order = List<int>.generate(items.length, (i) => i);
@@ -459,12 +511,20 @@ class SourceRepo {
     required String keyword,
     required String Function(T) title,
     required String Function(T) author,
+    Iterable<String> Function(T)? aliases,
+    bool Function(T)? authorMatched,
     required int Function(T) weight,
   }) {
     final terms = relevanceTerms(keyword);
     final scores = <int>[
       for (final item in items)
-        relevanceWithTerms(terms, title(item), author(item)),
+        relevanceWithTerms(
+          terms,
+          title(item),
+          author(item),
+          aliases: aliases?.call(item) ?? const <String>[],
+          authorMatched: authorMatched?.call(item) ?? false,
+        ),
     ];
     final weights = <int>[for (final item in items) weight(item)];
     final order = List<int>.generate(items.length, (i) => i);
@@ -1032,7 +1092,9 @@ class SourceRepo {
     final future = completer.future;
     _inflightSearch[key] = future;
     final watch = Stopwatch()..start();
-    performSearch(src, keyword).then((books) {
+    performSearch(src, keyword)
+        .timeout(searchSourceTimeout)
+        .then((books) {
       watch.stop();
       _markStat(src.url, ok: true, ms: watch.elapsedMilliseconds);
       _clearFail(src.url);
@@ -1056,19 +1118,76 @@ class SourceRepo {
   @visibleForTesting
   Future<List<Book>> performSearch(BookSource src, String keyword) async {
     if (GoSiteAdapters.supports(src)) {
-      return _bookPagesFirst(await GoSiteAdapters.search(src, keyword), src);
+      final raw = await GoSiteAdapters.search(src, keyword);
+      return _bookPagesFirst(prepareSearchBooks(raw, keyword), src);
     }
     if (_isFanqie(src)) {
       final resolver = fanqieSearch;
       if (resolver == null) throw Exception('番茄书源尚未初始化');
-      return _bookPagesFirst(await resolver(keyword), src);
+      final raw = await resolver(keyword);
+      return _bookPagesFirst(prepareSearchBooks(raw, keyword), src);
     }
     if (_isQimao(src)) {
       final resolver = qimaoSearch;
       if (resolver == null) throw Exception('七猫书源尚未初始化');
-      return _bookPagesFirst(await resolver(keyword), src);
+      final raw = await resolver(keyword);
+      return _bookPagesFirst(prepareSearchBooks(raw, keyword), src);
     }
-    final parsed = _parseSearchUrl(src.searchUrl, keyword, src.effectiveUrl);
+    // 分页：只有搜索地址显式写了 {{page}} 的规则源才翻页，最多 3 页；
+    // 不写 page 的源多请求只会拿回同一页，反而白耗超时预算。
+    final pageAware = src.searchUrl.contains('{{page}}');
+    final maxPages = pageAware && !src.catalogSearch ? 3 : 1;
+    final collected = <Book>[];
+    final seenUrls = <String>{};
+    for (var page = 1; page <= maxPages; page++) {
+      List<Book> got;
+      try {
+        got = await _fetchRuleSearchPage(src, keyword, page);
+      } catch (_) {
+        if (page == 1) rethrow;
+        break;
+      }
+      if (got.isEmpty) break;
+      var added = 0;
+      for (final b in got) {
+        if (seenUrls.add(b.bookUrl)) {
+          collected.add(b);
+          added++;
+        }
+      }
+      // 后一页全是重复/没有新书：站方不分页或已到底。
+      if (page > 1 && added == 0) break;
+      // 只有 1 条多半是「搜索命中即跳转」的落地页结果，不再翻。
+      if (got.length < 2) break;
+    }
+    final prepared = prepareSearchBooks(collected, keyword);
+    // 【v1.30.5】「目录当检索」的源：搜索页返回的是全站书目，必须在这里
+    // 按关键词筛一遍。否则用户搜「恶役少爷」，列出来的是全站 58 本 ——
+    // 看着像搜索坏了，其实只是没筛。
+    if (src.catalogSearch) {
+      final hit = prepared
+          .where((b) => relevanceOfBook(keyword, b) > 0)
+          .toList(growable: false);
+      return _bookPagesFirst(hit, src);
+    }
+    return _bookPagesFirst(prepared, src);
+  }
+
+  /// 抓取并解析规则书源的某一页搜索结果。
+  ///
+  /// page=1 时还负责「搜索命中即跳转到书页」的落地兜底；之后页失败只丢失
+  /// 后续页，不推翻前面已经拿到的结果。
+  Future<List<Book>> _fetchRuleSearchPage(
+    BookSource src,
+    String keyword,
+    int page,
+  ) async {
+    final parsed = _parseSearchUrl(
+      src.searchUrl,
+      keyword,
+      src.effectiveUrl,
+      page: page,
+    );
     if (parsed == null) throw Exception('搜索规则无效');
     final fetchUrl = applyMirror(parsed.url, src);
     if (src.searchPreUrl.trim().isNotEmpty) {
@@ -1095,6 +1214,7 @@ class SourceRepo {
       headers: baseHeaders,
       referer: src.effectiveUrl,
       timeout: const Duration(seconds: 16),
+      charset: parsed.charset,
     );
     final challenged = await _retryHumanChallenge(
       src,
@@ -1121,6 +1241,7 @@ class SourceRepo {
         headers: baseHeaders,
         referer: fetchUrl,
         timeout: const Duration(seconds: 16),
+        charset: parsed.charset,
       );
       hop++;
     }
@@ -1134,15 +1255,17 @@ class SourceRepo {
     );
     final items = await RuleEval.list(src.ruleSearch['bookList'] ?? '', doc);
     if (items.isEmpty) {
-      // 【命中即跳转】不少站（杰奇系的 `search.php?searchkey=` 最典型）在
-      // **只命中一本**时不返回结果列表，而是 302 直接落到那本书的详情页。
-      // 这时候 `bookList` 永远是空 —— 以前一律当「搜不到」，131 个能搜到目标
-      // 书的源里有 115 个死在这一步（结果页无容器可匹配）。
-      // 判据只认「地址真的变了 + 落到的页面像书页」，不猜：
-      //   · 最终地址 ≠ 请求地址（跟随了跳转）
-      //   · 页面上有书名（h1 或 title）与「作者/目录」这类书页特征
-      final landing = await landingBook(src, keyword, fetchUrl, res);
-      if (landing != null) return [landing];
+      if (page == 1) {
+        // 【命中即跳转】不少站（杰奇系的 `search.php?searchkey=` 最典型）在
+        // **只命中一本**时不返回结果列表，而是 302 直接落到那本书的详情页。
+        // 这时候 `bookList` 永远是空 —— 以前一律当「搜不到」，131 个能搜到目标
+        // 书的源里有 115 个死在这一步（结果页无容器可匹配）。
+        // 判据只认「地址真的变了 + 落到的页面像书页」，不猜：
+        //   · 最终地址 ≠ 请求地址（跟随了跳转）
+        //   · 页面上有书名（h1 或 title）与「作者/目录」这类书页特征
+        final landing = await landingBook(src, keyword, fetchUrl, res);
+        if (landing != null) return [landing];
+      }
       return [];
     }
 
@@ -1152,8 +1275,21 @@ class SourceRepo {
     final pageUrl = res.finalUrl.trim().isEmpty
         ? fetchUrl
         : res.finalUrl.trim();
-    // 13 个字段逐条 `await RuleEval.str` 会对每条结果跨十几次 FFI；
-    // 原生可用时整页结果 × 全部字段一次网格算完，单格不支持的再逐格回落。
+    // 13 个基础字段 + 可选 alias 规则字段；原生可用时整页结果 × 全部字段
+    // 一次网格算完，单格不支持的再逐格回落。
+    final aliasRule = const <String>[
+      'alias',
+      'aliases',
+      'originalName',
+      'originalBookName',
+      'formerName',
+      'oldName',
+      'original_name',
+      'former_name',
+    ].map((k) => src.ruleSearch[k] ?? '').firstWhere(
+      (v) => v.trim().isNotEmpty,
+      orElse: () => '',
+    );
     final fieldRules = <String>[
       src.ruleSearch['name'] ?? '',
       src.ruleSearch['bookUrl'] ?? '',
@@ -1168,22 +1304,42 @@ class SourceRepo {
       src.ruleSearch['score'] ?? '',
       src.ruleSearch['readCount'] ?? '',
       src.ruleSearch['tags'] ?? '',
+      aliasRule,
     ];
     final grid = await RuleEval.strGrid(items, fieldRules);
     final books = <Book>[];
     for (var idx = 0; idx < items.length; idx++) {
       final n = items[idx];
       final row = grid[idx];
-      final name = row[0];
-      if (name.isEmpty) continue;
-      var bookUrl = row[1];
-      bookUrl = RuleEngine.resolveUrl(pageUrl, bookUrl);
+      final rawJson = n.json is Map ? n.json : null;
+      var name = cleanSearchText(row[0]);
+      if (name.isEmpty && rawJson != null) {
+        name = cleanSearchText(jsonBookName(rawJson));
+      }
+      if (isJunkSearchName(name)) continue;
+
+      var bookUrl = row[1].trim();
+      if (bookUrl.isEmpty && rawJson != null) {
+        bookUrl = jsonBookUrl(rawJson);
+      }
       if (bookUrl.isEmpty) continue;
-      var cover = row[2];
+      bookUrl = RuleEngine.resolveUrl(pageUrl, bookUrl);
+      if (!isUsableBookUrl(bookUrl)) continue;
+
+      var author = cleanSearchAuthor(row[3]);
+      if (author.isEmpty && rawJson != null) {
+        author = jsonAuthor(rawJson);
+      }
+      if (author.isEmpty && n.isHtml) {
+        author = _inferHtmlAuthor(n) ?? '';
+      }
+
+      var cover = row[2].trim();
+      if (cover.isEmpty && rawJson != null) cover = jsonCover(rawJson);
       // 很多源的搜索规则不写封面，但条目里其实带缩略图，直接兜底。
       // 兜底规则是纯 CSS，只在 HTML 条目上试 —— JSON 条目上套 CSS 只会把
       // 整个对象当文本返回，封面会变成一串 JSON。
-      if (cover.trim().isEmpty && n.isHtml) {
+      if (cover.isEmpty && n.isHtml) {
         for (final sel in const [
           'img@data-src',
           'img@data-original',
@@ -1199,39 +1355,71 @@ class SourceRepo {
           }
         }
       }
+
+      final introRaw = row[4].trim().isNotEmpty
+          ? row[4]
+          : (rawJson == null ? '' : jsonIntro(rawJson));
+      final lastChapterRaw = row[6].trim().isNotEmpty
+          ? row[6]
+          : (rawJson == null ? '' : jsonLastChapter(rawJson));
+      final wordCountRaw = row[9].trim().isNotEmpty
+          ? row[9]
+          : (rawJson == null ? '' : jsonWordCount(rawJson));
+
+      final aliases = <String>[
+        ..._splitAliasCell(row[13]),
+        ...aliasesFromJson(rawJson, primary: name),
+        ...extractAliasesFromText(row[4]),
+      ];
+
       books.add(
         Book(
           name: name,
-          author: row[3],
+          author: author,
           coverUrl: cover.trim().isEmpty
               ? ''
               : RuleEngine.resolveUrl(pageUrl, cover),
-          intro: row[4],
-          kind: row[5],
-          lastChapter: row[6],
-          updateTime: row[7],
-          status: row[8],
-          wordCount: row[9],
-          rating: row[10],
-          heat: row[11],
-          tags: row[12],
+          intro: cleanSearchText(introRaw),
+          kind: cleanSearchText(row[5]),
+          lastChapter: cleanSearchText(lastChapterRaw),
+          updateTime: cleanSearchText(row[7]),
+          status: cleanSearchText(row[8]),
+          wordCount: cleanSearchText(wordCountRaw),
+          rating: cleanSearchText(row[10]),
+          heat: cleanSearchText(row[11]),
+          tags: cleanSearchText(row[12]),
           bookUrl: bookUrl,
           sourceUrl: src.url,
           sourceName: src.name,
           mediaType: src.type,
+          aliases: aliases,
         ),
       );
     }
-    // 【v1.30.5】「目录当检索」的源：搜索页返回的是全站书目，必须在这里
-    // 按关键词筛一遍。否则用户搜「恶役少爷」，列出来的是全站 58 本 ——
-    // 看着像搜索坏了，其实只是没筛。
-    if (src.catalogSearch) {
-      final hit = books
-          .where((b) => relevanceOf(keyword, b.name, b.author) > 0)
-          .toList(growable: false);
-      return _bookPagesFirst(hit, src);
+    return books;
+  }
+
+  static List<String> _splitAliasCell(String raw) {
+    final s = cleanSearchText(raw);
+    if (s.isEmpty) return const <String>[];
+    return <String>[
+      for (final part in s.split(RegExp(r'[、,，/|;；]')))
+        if (cleanSearchText(part).isNotEmpty) cleanSearchText(part),
+    ];
+  }
+
+  /// 作者规则缺失时的保守兜底：只认列表条目文本里明确写了「作者：xxx」的。
+  String? _inferHtmlAuthor(RuleItem item) {
+    try {
+      final text = item.text;
+      final m =
+          RegExp(r'作\s*者\s*[:：]?\s*([^\s/|｜,，;；<>]{1,24})').firstMatch(text);
+      if (m == null) return null;
+      final a = cleanSearchAuthor(m.group(1) ?? '');
+      return a.isEmpty ? null : a;
+    } catch (_) {
+      return null;
     }
-    return _bookPagesFirst(books, src);
   }
 
   /// 「搜索命中即跳转到书页」的兜底：从落地页里拼出一本书。
@@ -1380,23 +1568,37 @@ class SourceRepo {
     String method,
     String? body,
     Map<String, String>? headers,
+    String? charset,
   })?
-  parseSearchUrlForTest(String raw, String keyword, String baseUrl) {
-    final r = _parseSearchUrl(raw, keyword, baseUrl);
+  parseSearchUrlForTest(
+    String raw,
+    String keyword,
+    String baseUrl, {
+    int page = 1,
+  }) {
+    final r = _parseSearchUrl(raw, keyword, baseUrl, page: page);
     if (r == null) return null;
-    return (url: r.url, method: r.method, body: r.body, headers: r.headers);
+    return (
+      url: r.url,
+      method: r.method,
+      body: r.body,
+      headers: r.headers,
+      charset: r.charset,
+    );
   }
 
   static _SearchReq? _parseSearchUrl(
     String raw,
     String keyword,
-    String baseUrl,
-  ) {
+    String baseUrl, {
+    int page = 1,
+  }) {
     final s = raw.trim();
     if (s.isEmpty) return null;
     String url = s;
     String method = 'GET';
     String? body;
+    String? charset;
     Map<String, String>? headers;
 
     // Legado 的搜索参数是 `url,{json}` 后缀。JSON 常被格式化过（`, \n {`），
@@ -1404,13 +1606,32 @@ class SourceRepo {
     final m = _searchParamJsonRe.firstMatch(s);
     if (m != null && m.start > 0) {
       url = s.substring(0, m.start);
+      final optRaw = s.substring(m.start + 1);
+      Map<String, dynamic>? opt;
       try {
-        final opt = jsonDecode(s.substring(m.start + 1)) as Map;
+        opt = (jsonDecode(optRaw) as Map).cast<String, dynamic>();
+      } catch (_) {
+        // 老版 Legado 源大量使用单引号写法：
+        //   `{'method':'POST','charset':'gbk','body':'...'}`
+        // 以前 jsonDecode 失败就整段忽略 → POST 变 GET、GBK 声明丢失。
+        try {
+          final fixed = optRaw.replaceAllMapped(
+            RegExp(r"'([^']*)'"),
+            (x) => jsonEncode(x.group(1)!),
+          );
+          opt = (jsonDecode(fixed) as Map).cast<String, dynamic>();
+        } catch (_) {
+          opt = null;
+        }
+      }
+      if (opt != null) {
         method = (opt['method'] as String? ?? 'GET').toUpperCase();
         body = opt['body'] as String?;
+        final cs = opt['charset'];
+        if (cs is String && cs.trim().isNotEmpty) charset = cs.trim();
         final h = opt['headers'];
         if (h is Map) headers = h.map((k, v) => MapEntry('$k', '$v'));
-      } catch (_) {}
+      }
     }
 
     // 【顺序不能反】先填占位符，再补全相对路径。
@@ -1422,18 +1643,38 @@ class SourceRepo {
     // 「{{key}}」—— 站方返回 404 或空结果页，看起来像「源已死」。
     //
     // 实测 351 条候选里有 10 条卡在这一步（全部 `{{key}}` 未展开 + 404）。
-    url = _fillSearchTemplate(url.trim(), keyword, baseUrl);
+    final pageStr = '$page';
+    url = _fillSearchTemplate(
+      url.trim(),
+      keyword,
+      baseUrl,
+      page: pageStr,
+    );
     url = RuleEngine.resolveUrl(baseUrl, url);
     if (body != null) {
-      body = _fillSearchTemplate(body, keyword, baseUrl);
+      body = _fillSearchTemplate(
+        body,
+        keyword,
+        baseUrl,
+        page: pageStr,
+      );
     }
-    return _SearchReq(url, method, body, headers);
+    return _SearchReq(url, method, body, headers, charset: charset);
   }
 
   /// 展开搜索 URL 里的占位符。规则语法统一放在 [LegadoRule.fillTemplate]，
   /// 体检脚本也调同一个函数，保证「测出来能用」和「实际能用」是一条链路。
-  static String _fillSearchTemplate(String s, String keyword, String baseUrl) =>
-      LegadoRule.fillTemplate(s, key: keyword, baseUrl: baseUrl);
+  static String _fillSearchTemplate(
+    String s,
+    String keyword,
+    String baseUrl, {
+    String page = '1',
+  }) => LegadoRule.fillTemplate(
+    s,
+    key: keyword,
+    baseUrl: baseUrl,
+    page: page,
+  );
 
   // ---------------- 详情 ----------------
 
@@ -2851,7 +3092,14 @@ class _SearchReq {
   final String method;
   final String? body;
   final Map<String, String>? headers;
-  _SearchReq(this.url, this.method, this.body, this.headers);
+  final String? charset;
+  _SearchReq(
+    this.url,
+    this.method,
+    this.body,
+    this.headers, {
+    this.charset,
+  });
 }
 
 class SourceSearchResult {

@@ -37,6 +37,17 @@ class MangaBrief {
     this.updateAt = 0,
     this.rating = '',
   });
+
+  MangaBrief copyWith({String? title}) => MangaBrief(
+    id: id,
+    title: title ?? this.title,
+    cover: cover,
+    latest: latest,
+    sourceId: sourceId,
+    url: url,
+    updateAt: updateAt,
+    rating: rating,
+  );
 }
 
 /// 详情页：封面、标题、简介、分类、章节列表。

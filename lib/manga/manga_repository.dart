@@ -11,6 +11,7 @@ import 'dart:io';
 import '../core/atomic_io.dart';
 import '../core/t2s.dart';
 import '../data/models.dart';
+import '../data/search_compat.dart';
 import '../data/net.dart';
 import 'manga_binder.dart';
 import 'manga_models.dart';
@@ -468,7 +469,10 @@ class MangaRepository {
     }
     final deduped = <MangaBrief>[];
     final seen = <String>{};
-    for (final b in out) {
+    for (final raw in out) {
+      final cleaned = cleanSearchText(raw.title);
+      if (isJunkSearchName(cleaned)) continue;
+      final b = cleaned == raw.title ? raw : raw.copyWith(title: cleaned);
       final t = b.title.trim();
       if (t.isEmpty) continue;
       // 同一源里繁简只差字形的同名条目也只留一条；不同源同名都保留。
@@ -485,7 +489,10 @@ class MangaRepository {
   static List<MangaBrief> _filterBatch(List<MangaBrief> list, String kwLower) {
     final out = <MangaBrief>[];
     final seen = <String>{};
-    for (final b in list) {
+    for (final raw in list) {
+      final cleaned = cleanSearchText(raw.title);
+      if (isJunkSearchName(cleaned)) continue;
+      final b = cleaned == raw.title ? raw : raw.copyWith(title: cleaned);
       final t = b.title.trim();
       if (t.isEmpty) continue;
       final lower = T2S.convert(t).toLowerCase();
