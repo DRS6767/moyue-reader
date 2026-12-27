@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../core/ios27.dart';
 import '../core/theme.dart';
 import '../data/renren_api.dart';
+import 'accounts_page.dart';
 import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
@@ -331,7 +332,13 @@ Future<bool> ensureRenrenLogin(
 }) async {
   if (RenrenApi.instance.loggedIn) return true;
   final ok = await Navigator.of(context).push<bool>(
-    MaterialPageRoute<bool>(builder: (_) => RenrenAccountPage(hint: hint)),
+    MaterialPageRoute<bool>(
+      builder: (_) => AccountsPage(
+        focus: 'renren',
+        hint: hint,
+        popOnLogin: true,
+      ),
+    ),
   );
   return ok == true && RenrenApi.instance.loggedIn;
 }

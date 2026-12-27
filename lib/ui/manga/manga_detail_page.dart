@@ -19,13 +19,14 @@ import '../../main.dart';
 import '../../manga/manga_binder.dart';
 import '../../manga/manga_models.dart';
 import '../../manga/manga_rating.dart';
+import '../accounts_page.dart';
 import '../comic_page.dart';
 import '../shelf_reading.dart';
 import '../ios27/page_chrome.dart';
 import '../ios27/tablet.dart';
 import '../widgets.dart';
 import '../motion/stagger.dart';
-import 'jm_account_page.dart';
+import 'jm_account_page.dart' show ensureJmLogin;
 import 'jm_comments_panel.dart';
 import 'manga_search_page.dart';
 
@@ -201,7 +202,9 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
 
   Future<void> _openAccount() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const JmAccountPage()),
+      MaterialPageRoute<void>(
+        builder: (_) => const AccountsPage(focus: 'jm'),
+      ),
     );
     if (!mounted) return;
     setState(() {});

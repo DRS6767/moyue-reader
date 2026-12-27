@@ -22,6 +22,7 @@ import '../recommend/explore_feed.dart';
 import '../recommend/recommend_repo.dart';
 import 'detail_page.dart';
 import 'browse_books_page.dart';
+import 'bookstore_page.dart';
 import 'request_square_page.dart';
 import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
@@ -755,7 +756,7 @@ class _ThemeShelf extends StatelessWidget {
             height: 84,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: _themes.length + 1,
+              itemCount: _themes.length + 2,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, i) {
                 if (i == _themes.length) {
@@ -794,6 +795,9 @@ class _ThemeShelf extends StatelessWidget {
                       ),
                     ),
                   );
+                }
+                if (i == _themes.length + 1) {
+                  return _bookstoreCard(context);
                 }
                 final th = _themes[i];
                 return Pressable(
@@ -847,6 +851,50 @@ class _ThemeShelf extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _bookstoreCard(BuildContext context) {
+    return Pressable(
+      key: const ValueKey<String>('recommend:bookstore'),
+      scale: 0.97,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const BookstorePage(),
+        ),
+      ),
+      child: Container(
+        width: 156,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
+        decoration: ShapeDecoration(
+          color: AppColors.surfaceAlt,
+          shape: Ios27Radii.shape(Ios27Radii.md),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '书城',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '番茄 · 七猫 · 人人，单源换源搜索',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: T.caption,
+            ),
+            const Spacer(),
+            Text('#书城', style: T.caption.copyWith(color: AppColors.accent)),
+          ],
+        ),
       ),
     );
   }

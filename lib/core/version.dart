@@ -2,4 +2,4 @@
 ///
 /// 与 `pubspec.yaml` 的 `version:` 前半段保持一致；改版本时两处一起改，
 /// 否则设置页显示的还是旧号。
-const kAppVersion = '1.35.5';
+const kAppVersion = '1.35.8';

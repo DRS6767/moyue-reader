@@ -10,6 +10,7 @@ import '../../core/ios27.dart';
 import '../../core/theme.dart';
 import '../../data/jm_api.dart';
 import '../../manga/manga_models.dart';
+import '../accounts_page.dart';
 import '../ios27/icons.dart';
 import '../ios27/page_chrome.dart';
 import '../ios27/tablet.dart';
@@ -60,7 +61,11 @@ Future<bool> ensureJmLogin(
   if (JmApi.instance.loggedIn) return true;
   final ok = await Navigator.of(context).push<bool>(
     MaterialPageRoute<bool>(
-      builder: (_) => JmAccountPage(hint: hint, popOnLogin: true),
+      builder: (_) => AccountsPage(
+        focus: 'jm',
+        hint: hint,
+        popOnLogin: true,
+      ),
     ),
   );
   return ok == true && JmApi.instance.loggedIn;

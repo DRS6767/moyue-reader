@@ -403,28 +403,32 @@ class FanqieClient {
     final q = keyword.trim();
     if (q.isEmpty) return const [];
     lastErrors.clear();
-    List<Map<String, dynamic>> books = const [];
 
-    // 1) 下载器同款官方签名接口。
-    try {
-      final data = await _signedGet(
-        '/reading/bookapi/search/tab/v',
-        <List<String>>[
-          <String>['query', q],
-          <String>['offset', '0'],
-          <String>['count', '20'],
-          <String>['tab_type', '3'],
-          <String>['search_source', '1'],
-          <String>['tab_name', 'feed'],
-          <String>['user_is_login', '0'],
-        ],
-      );
-      books = _collectBooks(data['search_tabs']);
-    } catch (e) {
-      lastErrors.add('签名搜索失败: $e');
-    }
+    // 三条链路并发：
+    // 1) 官方签名 App 搜索（分类/推荐混排，字段最全）；
+    // 2) 官方轻量搜索 novel.snssdk.com 连续翻 3 页（解决签名接口只给 20 条、
+    //    风控时只回空 body 导致「有些书搜不到」）；
+    // 3) 旧网页搜索域名兜底（前两条都空时才用）。
+    final signedFuture = _signedSearch(q).timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        lastErrors.add('签名搜索超时');
+        return const <Map<String, dynamic>>[];
+      },
+    );
+    final officialFuture = _officialSearchPages(q).timeout(
+      const Duration(seconds: 15),
+      onTimeout: () {
+        lastErrors.add('轻量搜索超时');
+        return const <Map<String, dynamic>>[];
+      },
+    );
+    final results = await Future.wait<List<Map<String, dynamic>>>([
+      signedFuture,
+      officialFuture,
+    ]);
+    var books = <Map<String, dynamic>>[...results[0], ...results[1]];
 
-    // 2) 官方端风控时，网页搜索端不需要签名。
     if (books.isEmpty) {
       try {
         final data = await _unsignedJson(
@@ -437,14 +441,246 @@ class FanqieClient {
       }
     }
 
+    // 纯数字且足够长时支持按书号直达（避免书名改名/被搜索接口漏掉）。
+    Map<String, dynamic>? direct;
+    if (RegExp(r'^\d{10,20}$').hasMatch(q)) {
+      try {
+        final data = await _unsignedJson(
+          'https://fanqienovel.com/api/book/info?bookId=$q',
+          headers: const <String, String>{
+            'Referer': 'https://fanqienovel.com/',
+            'Origin': 'https://fanqienovel.com',
+          },
+        );
+        final m = data['bookId'] != null || data['bookName'] != null
+            ? data
+            : (data['book_info'] is Map
+                  ? (data['book_info'] as Map).cast<String, dynamic>()
+                  : null);
+        if (m != null) direct = m;
+      } catch (_) {}
+    }
+
+    // 让完全匹配/前缀匹配的书排最前：官方搜索会把同名推荐、同作者旧书混进来。
     final seen = <String>{};
-    return books
-        .where((b) {
-          final id = _firstString(b, <String>['book_id', 'bookId']);
-          if (id.isEmpty || !seen.add(id)) return false;
-          return true;
-        })
-        .toList(growable: false);
+    final dedup = <Map<String, dynamic>>[];
+    for (final b in books) {
+      final id = _firstString(b, <String>['book_id', 'bookId', 'bookID']);
+      if (id.isEmpty || !seen.add(id)) continue;
+      dedup.add(b);
+    }
+    final qn = _normalizeSearchTitle(q);
+    int bucket(Map<String, dynamic> b) {
+      final t = _normalizeSearchTitle(
+        _firstString(b, <String>['title', 'book_name', 'bookName']),
+      );
+      if (t == qn) return 0;
+      if (t.startsWith(qn)) return 1;
+      if (t.contains(qn)) return 2;
+      return 3;
+    }
+    final indexed = dedup.asMap().entries.toList();
+    indexed.sort((a, b) {
+      final c = bucket(a.value).compareTo(bucket(b.value));
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
+    final sorted = [for (final e in indexed) e.value];
+    if (direct != null) {
+      final directId = _firstString(direct, <String>[
+        'book_id',
+        'bookId',
+        'bookID',
+      ]);
+      return <Map<String, dynamic>>[
+        direct,
+        ...sorted.where(
+          (b) =>
+              _firstString(b, <String>['book_id', 'bookId', 'bookID']) !=
+              directId,
+        ),
+      ];
+    }
+    return sorted;
+  }
+
+  static String _normalizeSearchTitle(String s) => s
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s\u3000·•:：\-—–_()（）\[\]【】《》「」『』!！?？,，.。~～"“”‘’]'), '');
+
+  /// 官方 App 签名搜索（小说 tab）：沿 passback 连续翻页。
+  ///
+  /// 旧实现只取第 1 页 20 条，番茄 App「小说」标签里排在第 2/3 页的书
+  /// 在本 App 里就搜不到；这里最多翻 3 页（每页 20，相邻页可能重叠 1-2 条，
+  /// 统一交给 [search] 按 book_id 去重），任一步失败都保留已拿到的结果。
+  Future<List<Map<String, dynamic>>> _signedSearch(String q) async {
+    const pageSize = 20;
+    const maxPages = 3;
+    final out = <Map<String, dynamic>>[];
+    var cursor = '';
+    for (var page = 0; page < maxPages; page++) {
+      try {
+        final data = await _signedGet(
+          '/reading/bookapi/search/tab/v',
+          <List<String>>[
+            <String>['query', q],
+            <String>['offset', '${page * pageSize}'],
+            <String>['count', '$pageSize'],
+            <String>['tab_type', '3'],
+            <String>['search_source', '1'],
+            <String>['tab_name', 'feed'],
+            <String>['user_is_login', '0'],
+            if (cursor.isNotEmpty) <String>['passback', cursor],
+          ],
+        );
+        final items = _collectBooks(data['search_tabs']);
+        if (items.isEmpty) break;
+        out.addAll(items);
+        final next = _searchTabNextCursor(data['search_tabs'], 3);
+        if (next.isEmpty || next == cursor) break;
+        cursor = next;
+      } catch (e) {
+        if (page == 0) lastErrors.add('签名搜索失败: $e');
+        break;
+      }
+    }
+    return out;
+  }
+
+  /// 取某个 tab 的下一页游标；`has_more` 为假或没有游标时返回空串。
+  static String _searchTabNextCursor(Object? tabs, int tabType) {
+    if (tabs is! List) return '';
+    for (final t in tabs) {
+      if (t is! Map) continue;
+      if (_asInt(t['tab_type']) != tabType) continue;
+      final more = t['has_more'];
+      final hasMore = more == true || more == 1 || more == '1';
+      if (!hasMore) return '';
+      final raw = t['passback'] ?? t['next_offset'];
+      final s = raw == null ? '' : '$raw'.trim();
+      return s == '0' ? '' : s;
+    }
+    return '';
+  }
+
+  /// 官方轻量搜索（H5/SSDK 网关）：每页固定 10 条，相邻页有 1 条重叠。
+  /// 并发拉 5 页（共 50 条），让搜索结果不再只限首页 10 条。
+  Future<List<Map<String, dynamic>>> _officialSearchPages(String q) async {
+    final pages = await Future.wait<List<Map<String, dynamic>>>([
+      for (final offset in const <int>[0, 10, 20, 30, 40])
+        _officialSearchPage(q, offset),
+    ]);
+    return [for (final p in pages) ...p];
+  }
+
+  Future<List<Map<String, dynamic>>> _officialSearchPage(
+    String q,
+    int offset,
+  ) async {
+    try {
+      final data = await _unsignedJson(
+        'https://novel.snssdk.com/api/novel/channel/homepage/search/search/v1/'
+        '?aid=1967&q=${Uri.encodeQueryComponent(q)}&offset=$offset',
+        headers: const <String, String>{
+          'Referer': 'https://api.fanqiesdk.com/',
+        },
+      );
+      return _collectBooks(data['ret_data']);
+    } catch (_) {
+      return const <Map<String, dynamic>>[];
+    }
+  }
+
+  /// 分类搜索（3 小说 / 2 听书 / 8 漫画 / 11 短剧）的原始分页结果。
+  ///
+  /// 返回 `items`（原始书/视频对象）、`cursor`（分类搜索继续翻页必须原样回传）
+  /// 与 `hasMore`。小说第一条链路仍走 [search]，这里给书城的全类型搜索用。
+  Future<Map<String, dynamic>> searchTabRaw(
+    String keyword, {
+    int tabType = 3,
+    int offset = 0,
+    String? cursor,
+    int count = 20,
+  }) async {
+    final q = keyword.trim();
+    if (q.isEmpty) {
+      return const <String, dynamic>{
+        'items': <Map<String, dynamic>>[],
+        'cursor': '',
+        'hasMore': false,
+      };
+    }
+    final pairs = <List<String>>[
+      <String>['query', q],
+      <String>['offset', '$offset'],
+      <String>['count', '$count'],
+      <String>['tab_type', '$tabType'],
+      <String>['search_source', '1'],
+      <String>['tab_name', 'feed'],
+      <String>['user_is_login', '0'],
+    ];
+    if (cursor != null && cursor.isNotEmpty) {
+      pairs.add(<String>['passback', cursor]);
+    }
+    final data = await _signedGet('/reading/bookapi/search/tab/v', pairs);
+    final tabs = data['search_tabs'];
+    Map<String, dynamic>? tab;
+    if (tabs is List) {
+      for (final t in tabs) {
+        if (t is Map && _asInt(t['tab_type']) == tabType) {
+          tab = t.cast<String, dynamic>();
+          break;
+        }
+      }
+    }
+    if (tab == null) {
+      return <String, dynamic>{
+        'items': <Map<String, dynamic>>[],
+        'cursor': '',
+        'hasMore': false,
+      };
+    }
+    final items = <Map<String, dynamic>>[];
+    final cells = tab['data'];
+    if (cells is List) {
+      for (final c in cells) {
+        if (c is! Map) continue;
+        final cm = c.cast<String, dynamic>();
+        final list = tabType == 11 ? cm['video_data'] : cm['book_data'];
+        void addOne(Object? e) {
+          if (e is! Map) return;
+          final m = e.cast<String, dynamic>();
+          final id = tabType == 11
+              ? _firstString(m, <String>['series_id', 'book_id', 'vid'])
+              : _firstString(m, <String>['book_id', 'bookId', 'bookID']);
+          if (id.isEmpty) return;
+          m['_tab_type'] = tabType;
+          if (tabType == 11) {
+            m['book_id'] = id;
+            m['_vid'] = _firstString(m, <String>['vid', 'video_id', 'item_id']);
+          }
+          items.add(m);
+        }
+
+        if (list is List) {
+          for (final e in list) {
+            addOne(e);
+          }
+        } else if (list is Map) {
+          addOne(list);
+        }
+      }
+    }
+    final rawCursor = tab['passback'] ?? tab['next_offset'] ?? '';
+    return <String, dynamic>{
+      'items': items,
+      'cursor': '$rawCursor',
+      'hasMore':
+          tab['has_more'] == true ||
+          tab['has_more'] == 1 ||
+          tab['has_more'] == '1',
+      'offset': offset,
+    };
   }
 
   Future<Map<String, dynamic>> catalog(String bookId) async {
@@ -632,22 +868,59 @@ class FanqieRepository {
       for (final b in raw)
         Book(
           name: _string(b, <String>['title', 'book_name', 'bookName']),
-          author: _string(b, <String>['author', 'author_name']),
-          coverUrl: _string(b, <String>['thumb_url', 'expand_thumb_url']),
-          intro: _string(b, <String>['book_abstract_v2', 'abstract']),
-          kind: _string(b, <String>['category', 'pure_category_tags']),
-          status: _status(_string(b, <String>['creation_status'])),
-          wordCount: _string(b, <String>['word_number', 'wordCount']),
+          author: _string(b, <String>[
+            'author',
+            'author_name',
+            'authorName',
+          ]),
+          coverUrl: _coverOf(b),
+          intro: _string(b, <String>[
+            'book_abstract_v2',
+            'abstract',
+            'description',
+          ]),
+          kind: _string(b, <String>[
+            'category',
+            'pure_category_tags',
+            'completeCategory',
+          ]),
+          status: _status(
+            _string(b, <String>['creation_status', 'creationStatus']),
+          ),
+          wordCount: _string(b, <String>['word_number', 'wordCount', 'wordNumber']),
           rating: _string(b, <String>['score']),
-          heat: _string(b, <String>['read_cnt_text', 'sub_info']),
+          heat: _string(b, <String>['read_cnt_text', 'sub_info', 'read_count', 'readCount']),
           tags: _string(b, <String>['tags', 'pure_category_tags']),
-          updateTime: _date(_string(b, <String>['last_publish_time'])),
-          lastChapter: _string(b, <String>['last_chapter_title']),
-          bookUrl: '$sourceUrl/page/${_string(b, <String>['book_id'])}',
+          updateTime: _date(
+            _string(b, <String>['last_publish_time', 'lastPublishTime']),
+          ),
+          lastChapter: _string(b, <String>[
+            'last_chapter_title',
+            'lastChapterTitle',
+          ]),
+          bookUrl:
+              '$sourceUrl/page/${_string(b, <String>['book_id', 'bookId', 'bookID'])}',
           sourceUrl: sourceUrl,
           sourceName: sourceName,
         ),
     ].where((b) => b.name.isNotEmpty && _bookIdOf(b).isNotEmpty).toList();
+  }
+
+  static String _coverOf(Map<String, dynamic> b) {
+    final direct = _string(b, <String>[
+      'thumb_url',
+      'expand_thumb_url',
+      'thumbUrl',
+      'cover',
+      'cover_url',
+      'audio_thumb_url_hd',
+      'audio_thumb_url',
+    ]);
+    if (direct.isNotEmpty) return direct;
+    final uri = _string(b, <String>['thumb_uri', 'thumbUri', 'sourceUri', 'thumb']);
+    if (uri.isEmpty) return '';
+    if (uri.startsWith('http')) return uri;
+    return 'https://p6-novel.byteimg.com/origin/$uri';
   }
 
   /// 官方榜单。榜单页的 `book_list` 未签名、无风控，但站点给书名插了
@@ -705,14 +978,68 @@ class FanqieRepository {
 
   static final RegExp _privateGlyph = RegExp(r'[\uE000-\uF8FF]');
 
+  /// 榜单展示书名解析（供单测直接验证，不发起网络请求）。
+  ///
+  /// 榜单列表里的 `bookName` 普遍是字体反混淆后的 PUA 字符串，不能直接展示；
+  /// 优先用 SSR 详情页的明文 `bookName`，其次用官方 `api/book/info` 的明文名，
+  /// 再退化为剔除 PUA 的残余文本，全部不可用时保留书号并给出中性占位名，
+  /// 而不是像旧实现那样直接把整本书丢掉。
+  static String rankDisplayName({
+    required String bookId,
+    String pageName = '',
+    String infoName = '',
+    String rawName = '',
+  }) {
+    bool clean(String s) {
+      final t = s.trim();
+      return t.isNotEmpty && !_privateGlyph.hasMatch(t);
+    }
+
+    if (clean(pageName)) return pageName.trim();
+    if (clean(infoName)) return infoName.trim();
+    for (final candidate in <String>[pageName, infoName, rawName]) {
+      final stripped = candidate.replaceAll(_privateGlyph, '').trim();
+      if (stripped.isNotEmpty) return stripped;
+    }
+    return '番茄小说 #$bookId';
+  }
+
+  Future<String> _rankInfoName(String id) async {
+    try {
+      final r = await Net.get(
+        'https://fanqienovel.com/api/book/info?bookId=$id',
+        headers: {
+          'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+              'AppleWebKit/537.36 (KHTML, like Gecko) '
+              'Chrome/125.0.0.0 Safari/537.36',
+          'Referer': 'https://fanqienovel.com/',
+        },
+        timeout: const Duration(seconds: 12),
+      );
+      final root = _jsonObjectAt(r.body, '{');
+      if (root == null) return '';
+      final data = root['data'];
+      if (data is! Map) return '';
+      final dm = data.cast<String, dynamic>();
+      return _string(dm, <String>['bookName', 'originalBookName', 'title']);
+    } catch (_) {
+      return '';
+    }
+  }
+
   Future<Book?> _bookFromRank(Map<String, dynamic> m) async {
     final id = '${m['bookId'] ?? ''}';
     if (id.isEmpty) return null;
     final cover = '${m['thumbUri'] ?? ''}';
+    final rawName = '${m['bookName'] ?? m['book_name'] ?? m['title'] ?? ''}';
     final readCount = int.tryParse('${m['readCount'] ?? 0}') ?? 0;
     final rankPos = int.tryParse('${m['currentPos'] ?? 0}') ?? 0;
     final words = int.tryParse('${m['wordNumber'] ?? 0}') ?? 0;
     final updated = int.tryParse('${m['lastChapterUpdateTime'] ?? 0}') ?? 0;
+    var pageName = '';
+    var author = '';
+    var kind = '';
     try {
       final r = await Net.get(
         'https://fanqienovel.com/page/$id',
@@ -726,20 +1053,37 @@ class FanqieRepository {
         timeout: const Duration(seconds: 15),
       );
       final page = _jsonObjectAt(r.body, '"page":{');
-      if (page == null) return null;
-      final name = '${page['bookName'] ?? ''}'.trim();
-      if (name.isEmpty || _privateGlyph.hasMatch(name)) return null;
-      final author = '${page['author'] ?? ''}'.trim();
-      var kind = '';
-      final cats = page['categoryV2'];
-      if (cats is String) {
-        try {
-          final arr = jsonDecode(cats);
-          if (arr is List && arr.isNotEmpty && arr.first is Map) {
-            kind = '${(arr.first as Map)['Name'] ?? ''}';
-          }
-        } catch (_) {}
+      if (page != null) {
+        pageName = '${page['bookName'] ?? ''}';
+        author = '${page['author'] ?? ''}'.trim();
+        final cats = page['categoryV2'];
+        if (cats is String) {
+          try {
+            final arr = jsonDecode(cats);
+            if (arr is List && arr.isNotEmpty && arr.first is Map) {
+              kind = '${(arr.first as Map)['Name'] ?? ''}';
+            }
+          } catch (_) {}
+        }
       }
+    } catch (_) {}
+    var name = rankDisplayName(bookId: id, pageName: pageName, rawName: rawName);
+    // SSR 页失败、或书名/作者仍是 PUA 时，再用官方书籍详情接口补一次明文。
+    final needInfo =
+        _privateGlyph.hasMatch(pageName) ||
+        pageName.trim().isEmpty ||
+        _privateGlyph.hasMatch(author);
+    if (needInfo) {
+      final infoName = await _rankInfoName(id);
+      name = rankDisplayName(
+        bookId: id,
+        pageName: pageName,
+        infoName: infoName,
+        rawName: rawName,
+      );
+    }
+    if (_privateGlyph.hasMatch(author)) author = '';
+    try {
       final heat = readCount > 0
           ? '${(readCount / 10000).toStringAsFixed(1)}万在读'
           : rankPos > 0

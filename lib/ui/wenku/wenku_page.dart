@@ -20,6 +20,7 @@ import '../../wenku/wenku_exception.dart';
 import '../../wenku/wenku_models.dart';
 import '../../wenku/wenku_repository.dart';
 import '../../wenku/wenku_rules.dart';
+import '../accounts_page.dart';
 import '../search_disclaimer.dart';
 import '../search_feedback.dart';
 import '../search_history.dart';
@@ -28,7 +29,6 @@ import '../ios27/page_chrome.dart';
 import '../ios27/tablet.dart';
 import '../widgets.dart';
 import 'wenku_detail_page.dart';
-import 'wenku_login_page.dart';
 
 class WenkuPage extends StatefulWidget {
   const WenkuPage({super.key, this.repo, this.loginOverride});
@@ -36,7 +36,7 @@ class WenkuPage extends StatefulWidget {
   /// 测试可注入受控仓库；正常页面使用全局 [wenku]。
   final WenkuRepository? repo;
 
-  /// 测试可替代真实登录页；正常页面始终推入 [WenkuLoginPage]。
+  /// 测试可替代统一登录入口；正常页面始终推入统一「账号管理」页的文库项。
   final Future<void> Function(BuildContext context)? loginOverride;
 
   @override
@@ -270,7 +270,14 @@ class _WenkuPageState extends State<WenkuPage> {
       } else {
         await Navigator.of(
           context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const WenkuLoginPage()));
+        ).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AccountsPage(
+              focus: 'wenku',
+              popOnLogin: true,
+            ),
+          ),
+        );
       }
       final ok = await _refreshLogin();
       if (!mounted || !ok || !_errorNeedsLogin || retryQuery.isEmpty) return;

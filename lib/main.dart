@@ -69,6 +69,12 @@ late final WenkuRepository wenku;
 /// 漫画图源（独立于小说书源体系）
 late final MangaRepository manga;
 
+/// 番茄搜索/详情/目录仓库；番茄书城数据层复用其多类型搜索网关。
+late final FanqieRepository fanqieRepo;
+
+/// 七猫搜索/详情/目录仓库；七猫书城数据层复用其多页搜索入口。
+late final QimaoRepository qimaoRepo;
+
 /// 推荐（3 天一轮，番茄新书榜 + 腾讯 / 快看 / 包子）
 late final RecommendRepository recommend;
 
@@ -185,7 +191,7 @@ Future<void> main() async {
   // 这四者的 init 只读各自的 JSON 文件（fanqie_profile.json / manga.json /
   // recommend.json，都不碰 sources），彼此无依赖，也没顺序要求：
   // 它们往 `sources` 里注册源的动作（registerBuiltin）全部放在 wait 之后。
-  final fanqie = FanqieRepository(FanqieClient());
+  fanqieRepo = FanqieRepository(FanqieClient());
   manga = MangaRepository();
   recommend = RecommendRepository(
     mangaRepo: manga,
@@ -257,7 +263,7 @@ Future<void> main() async {
     _initStep('aiZlib', () => ZlibAccount.instance.load(dir)),
     // 下面四项原先写在 wait 之后串行 await，实测合计 26ms 的纯等待。
     // 全部只读各自配置文件，与 sources 无关，并进来即可，行为不变。
-    _initStep('fanqie', () => fanqie.init(dir)),
+    _initStep('fanqie', () => fanqieRepo.init(dir)),
     _initStep('manga', () => manga.init(dir)),
     _initStep('recommend', () => recommend.init(dir)),
     // 只读缓存（12 小时一轮），联网在 runApp 之后的后台批次里做。
@@ -280,20 +286,20 @@ Future<void> main() async {
   // 官方签名接口 + 网页回退；正文需要 registerkey + AES 解密，
   // 因此像漫画一样用钩子接管这四条链路，不塞进通用 HTML 规则引擎。
   // 实例在 wait 之前已 new 好、init 也已在 wait 里并发跑完，这里只做注册。
-  sources.registerBuiltin(fanqie.bookSource());
-  SourceRepo.fanqieSearch = fanqie.search;
-  SourceRepo.fanqieBookInfo = fanqie.bookInfo;
-  SourceRepo.fanqieToc = fanqie.toc;
-  SourceRepo.fanqieContent = fanqie.content;
+  sources.registerBuiltin(fanqieRepo.bookSource());
+  SourceRepo.fanqieSearch = fanqieRepo.search;
+  SourceRepo.fanqieBookInfo = fanqieRepo.bookInfo;
+  SourceRepo.fanqieToc = fanqieRepo.toc;
+  SourceRepo.fanqieContent = fanqieRepo.content;
 
   // ---- 七猫免费小说 ----
   // 同一个 App 公开接口：搜索/详情/目录带签名，正文 base64 + AES 解密。
-  final qimao = QimaoRepository(QimaoClient());
-  sources.registerBuiltin(qimao.bookSource());
-  SourceRepo.qimaoSearch = qimao.search;
-  SourceRepo.qimaoBookInfo = qimao.bookInfo;
-  SourceRepo.qimaoToc = qimao.toc;
-  SourceRepo.qimaoContent = qimao.content;
+  qimaoRepo = QimaoRepository(QimaoClient());
+  sources.registerBuiltin(qimaoRepo.bookSource());
+  SourceRepo.qimaoSearch = qimaoRepo.search;
+  SourceRepo.qimaoBookInfo = qimaoRepo.bookInfo;
+  SourceRepo.qimaoToc = qimaoRepo.toc;
+  SourceRepo.qimaoContent = qimaoRepo.content;
 
   // ---- 人人书库 ----
   // 私有 REST 接口（X-Did / X-Dev-Token / HMAC 签名）。搜索/目录/正文

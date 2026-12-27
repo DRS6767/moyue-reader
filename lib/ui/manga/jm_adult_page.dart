@@ -19,8 +19,8 @@ import '../ios27/icons.dart';
 import '../ios27/page_chrome.dart';
 import '../ios27/tablet.dart';
 import '../widgets.dart';
-import 'jm_account_page.dart';
 import 'jmdw_adult_page.dart';
+import '../accounts_page.dart';
 import '../adult_novel_page.dart';
 import 'manga_detail_page.dart';
 import 'manga_search_page.dart';
@@ -336,7 +336,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
 
   Future<void> _openAccount() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const JmAccountPage()),
+      MaterialPageRoute<void>(
+        builder: (_) => const AccountsPage(focus: 'jm'),
+      ),
     );
     if (mounted) setState(() {});
   }

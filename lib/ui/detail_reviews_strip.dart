@@ -97,10 +97,19 @@ class _NativeReviewStripState extends State<_NativeReviewStrip> {
   UnifiedReviewFeed? _feed;
   bool _loading = true;
 
+  /// 番茄接口客户端复用；本组件随详情页销毁时关闭连接池。
+  final FanqieReviewListApi _fqApi = FanqieReviewListApi();
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _fqApi.close();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -108,14 +117,32 @@ class _NativeReviewStripState extends State<_NativeReviewStrip> {
       UnifiedReviewFeed feed;
       if (widget.platform == ReviewPlatform.fanqie) {
         final id = int.tryParse(widget.bookId) ?? 0;
-        final res = await FanqieReviewListApi().list(
+        // 评论第 1 页与评分概览并发；评分失败不拖垮评论列表。
+        final listFuture = _fqApi.list(
           id,
           1,
           sort: FqReviewSort.hot,
         );
-        feed = unifiedFromFanqie(res, bookTitle: widget.book.name);
+        final scoreFuture = _fqApi
+            .getScoreSummary(id)
+            .catchError((_) => const FqScoreSummary());
+        final res = await listFuture;
+        final summary = await scoreFuture;
+        feed = unifiedFromFanqie(
+          res,
+          bookTitle: widget.book.name,
+          score: summary.hasScore ? summary.averageScore : null,
+          scoreCount: summary.scoreCount > 0 ? summary.scoreCount : null,
+        );
       } else {
-        final res = await QimaoReviewApi.instance.fetch(widget.bookId, page: 1);
+        // 七猫首选全量书评池（v2 first：评分/好评率/热门 5 条/最新 30 条），
+        // 失败再退回讨论池（v1 book-discussion）。
+        QmReviewPage res;
+        try {
+          res = await QimaoReviewApi.instance.first(widget.bookId);
+        } catch (_) {
+          res = await QimaoReviewApi.instance.fetch(widget.bookId, page: 1);
+        }
         feed = unifiedFromQimao(res, bookTitle: widget.book.name);
       }
       if (!feed.hasScore) {
@@ -168,6 +195,11 @@ class _NativeReviewStripState extends State<_NativeReviewStrip> {
     final feed = _feed;
     if (feed == null || feed.reviews.isEmpty) return const SizedBox.shrink();
     final previews = feed.reviews.take(2).toList();
+    // 有评分人数时显示“N 人评分”；评分人数缺失时不要把评论总数说成
+    // 评价人数，退而显示评论条数。
+    final scoreMeta = feed.scoreCount > 0
+        ? '${feed.scoreCount} 人评分'
+        : (feed.totalCount > 0 ? '${feed.totalCount} 条评论' : '');
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Column(
@@ -231,13 +263,14 @@ class _NativeReviewStripState extends State<_NativeReviewStrip> {
                           child: _Stars(score: feed.score),
                         ),
                         const Spacer(),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            '${feed.totalCount} 人评价',
-                            style: T.caption,
+                        if (scoreMeta.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              scoreMeta,
+                              style: T.caption,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   if (feed.hasScore) const SizedBox(height: 10),

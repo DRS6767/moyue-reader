@@ -392,9 +392,11 @@ class QmReviewPage {
 ///   final dis = await api.fetch('219542');       // 讨论池长评（精华 / 作者说）
 ///   final ev = await api.evaluates('219542');    // 评分分布
 class QimaoReviewApi {
-  QimaoReviewApi._();
+  QimaoReviewApi([http.Client? client]) : _http = client ?? http.Client();
 
-  static final QimaoReviewApi instance = QimaoReviewApi._();
+  static final QimaoReviewApi instance = QimaoReviewApi();
+
+  final http.Client _http;
 
   /// 最近一次请求的 URL / 状态码，探针排查用。
   String lastUrl = '';
@@ -569,6 +571,9 @@ class QimaoReviewApi {
     final key = 'v2|' + bookId + '|' + tagId + '|' + sort;
     final limit = upto > maxChainPages ? maxChainPages : upto;
     var page = await first(bookId, tagId: tagId);
+    // first() 的缓存 key 固定按 sort=1 记；这里补记当前 sort 的第 1 页游标，
+    // 否则 sort=2 时 list(page:2) 找不到第 1 页游标会返回空页。
+    _remember(key, 1, page.nextId);
     var no = 1;
     while (no < limit && page.nextId.isNotEmpty) {
       page = await more(bookId, cursor: page.nextId, tagId: tagId, sort: sort);
@@ -606,7 +611,7 @@ class QimaoReviewApi {
       queryParameters: signParams(params),
     );
     lastUrl = uri.toString();
-    final res = await http
+    final res = await _http
         .get(uri, headers: buildHeaders())
         .timeout(const Duration(seconds: 16));
     lastStatus = res.statusCode;

@@ -28,6 +28,7 @@ import '../main.dart';
 import '../tts/rom_guard.dart';
 import 'glass/glass_components.dart';
 import 'glass/glass_surface.dart';
+import 'accounts_page.dart';
 import 'about_page.dart';
 import 'ios27/tablet.dart';
 import 'clean_rules_page.dart';
@@ -36,10 +37,6 @@ import 'tts_studio_page.dart';
 import 'bookmarks_page.dart';
 import 'reading_report_page.dart';
 import 'collections_page.dart';
-import '../data/renren_api.dart';
-import '../data/jm_api.dart';
-import 'renren_account_page.dart';
-import 'manga/jm_account_page.dart';
 import '../data/book_collections.dart';
 import 'download_page.dart';
 import 'download_tasks_page.dart';
@@ -60,7 +57,6 @@ import 'ios27/components.dart';
 import 'ios27/page_chrome.dart';
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
-import 'wenku/wenku_login_page.dart';
 import 'wenku/wenku_page.dart';
 import 'widgets.dart';
 
@@ -86,6 +82,7 @@ class SettingsPage extends StatefulWidget {
   /// 顺序要是被人搬错了，光靠肉眼翻设置页很难发现，一条断言比一段注释牢。
   static const List<String> kTitlesInOrder = <String>[
     '书源',
+    '账号管理',
     '轻小说文库',
     '漫画',
     '文献',
@@ -115,9 +112,6 @@ class _SettingsPageState extends State<SettingsPage> {
   );
   bool _routeBound = false;
 
-  /// 文库登录状态：null 表示还在查
-  bool? _wenkuLoggedIn;
-
   /// 机型标签（「小米 · HyperOS 2.0」这种）
   String _romLabel = '检测中…';
 
@@ -131,7 +125,6 @@ class _SettingsPageState extends State<SettingsPage> {
     // 全局通知与可见性都交给 _stats，它只在台前时重建和统计。
     _stats.attach();
     _stats.addListener(_onStatsChanged);
-    _refreshWenku();
     _detectRom();
     // 定时关闭的唯一事实来源是 TtsService（听书面板也改它）
     _sleepShown = tts.sleepMinutes;
@@ -221,12 +214,6 @@ class _SettingsPageState extends State<SettingsPage> {
     // 朗读音频在下载管理页是单独一行（「· 音频 X」），这里同样不计入
     // 「下载」总量，两页的数字才对得上。
     return (files: n, bytes: bytes);
-  }
-
-  Future<void> _refreshWenku() async {
-    final ok = await wenku.session.checkLoggedIn();
-    if (!mounted) return;
-    setState(() => _wenkuLoggedIn = ok);
   }
 
   Future<void> _detectRom() async {
@@ -408,6 +395,18 @@ class _SettingsPageState extends State<SettingsPage> {
                 }),
       ),
     ]),
+    SettingsSection('账号管理', IosIcons.person_outline_rounded, [
+      _row(
+        icon: IosIcons.person_outline_rounded,
+        title: '账号管理',
+        value: '番茄 · 禁漫 · 文库 · 书源',
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const AccountsPage()))
+            .then((_) {
+              if (mounted) setState(() {});
+            }),
+      ),
+    ]),
     SettingsSection('轻小说文库', IosIcons.auto_stories_rounded, [
       _row(
         icon: IosIcons.auto_stories_rounded,
@@ -418,15 +417,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 .then((_) {
                   if (mounted) setState(() {});
                 }),
-      ),
-      _row(
-        icon: IosIcons.person_outline_rounded,
-        title: '文库账号',
-        value: _wenkuLoggedIn == null ? '…' : (_wenkuLoggedIn! ? '已登录' : '未登录'),
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => WenkuLoginPage()))
-                .then((_) => _refreshWenku()),
       ),
     ]),
     SettingsSection('漫画', IosIcons.photo_library_outlined, [
@@ -558,41 +548,6 @@ class _SettingsPageState extends State<SettingsPage> {
               if (mounted) setState(() {});
             }),
       ),
-      _row(
-        icon: IosIcons.person_rounded,
-        title: '人人书库账号',
-        value: RenrenApi.instance.loggedIn
-            ? (RenrenApi.instance.nickname.isEmpty
-                  ? '已登录'
-                  : RenrenApi.instance.nickname)
-            : '未登录',
-        onTap: () => Navigator.of(context)
-            .push(
-              MaterialPageRoute<void>(
-                builder: (_) => const RenrenAccountPage(),
-              ),
-            )
-            .then((_) {
-              if (mounted) setState(() {});
-            }),
-      ),
-      if (sources.adultUnlocked)
-        _row(
-          icon: IosIcons.person_rounded,
-          title: '禁漫账号',
-          value: JmApi.instance.loggedIn
-              ? (JmApi.instance.nickname.isEmpty
-                    ? JmApi.instance.username
-                    : JmApi.instance.nickname)
-              : '未登录',
-          onTap: () => Navigator.of(context)
-              .push(
-                MaterialPageRoute<void>(builder: (_) => const JmAccountPage()),
-              )
-              .then((_) {
-                if (mounted) setState(() {});
-              }),
-        ),
       _row(
         icon: IosIcons.bookmark_border_rounded,
         title: '书签',

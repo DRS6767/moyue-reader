@@ -28,6 +28,24 @@ final RegExp _kQmBookPathRe = RegExp(r'/book/(\d+)');
 final RegExp _kQmChapterPathRe = RegExp(r'/chapter/(\d+)/(\d+)');
 final RegExp _kQmTagSepRe = RegExp(r'[,，]');
 
+/// 七猫业务错误（HTTP 200 也可能在 `errors` 里返回 code/title）。
+class QimaoApiException implements Exception {
+  const QimaoApiException(this.code, this.title);
+
+  final String code;
+  final String title;
+
+  /// 匿名搜索翻页超过约 10 页时服务端返回 `44010102 参数错误`。
+  bool get isParamError => code == '44010102';
+
+  @override
+  String toString() => '七猫接口错误 $code: $title';
+}
+
+/// 把搜索接口带高亮标签的 `title` 清成纯文本（`original_title` 缺失时兜底）。
+String cleanQimaoTitle(String raw) =>
+    raw.replaceAll(_kQmTagRe, '').replaceAll('&nbsp;', ' ').trim();
+
 class QimaoClient {
   QimaoClient({http.Client? httpClient}) : _http = httpClient ?? http.Client();
 
@@ -44,16 +62,24 @@ class QimaoClient {
   String lastUrl = '';
   int lastStatus = 0;
 
-  Future<Map<String, dynamic>> search(String keyword) =>
-      _get('$_apiBc/search/v1/words', <String, String>{
-        'extend': '',
-        'tab': '0',
-        'gender': '0',
-        'refresh_state': '8',
-        'page': '1',
-        'wd': keyword,
-        'is_short_story_user': '0',
-      }, '00000000');
+  /// 按页搜索（[tab] 0 小说 / 1 听书 / 2 话题）。
+  ///
+  /// 服务端分页用 `page`，每页约 10~12 条；第 1 页末尾常混一条无 id 的
+  /// 广告/推荐卡（`books` 里的 null 槽位），由调用方过滤。
+  Future<Map<String, dynamic>> search(
+    String keyword, {
+    int page = 1,
+    String tab = '0',
+    String gender = '0',
+  }) => _get('$_apiBc/search/v1/words', <String, String>{
+    'extend': '',
+    'tab': tab,
+    'gender': gender,
+    'refresh_state': '8',
+    'page': '${page < 1 ? 1 : page}',
+    'wd': keyword,
+    'is_short_story_user': '0',
+  }, '00000000');
 
   Future<Map<String, dynamic>> detail(String bookId) => _get(
     '$_apiBc/api/v4/book/detail',
@@ -74,6 +100,68 @@ class QimaoClient {
     'id': bookId,
     'chapterId': chapterId,
   }, bookId);
+
+  // ---------------- 书城公开只读接口（匿名签名可用，2026-12-27 实测） ----------------
+
+  static const String _imeiIp = '2937357107';
+
+  /// 搜索热词（`data.list[] = {id, title, type, type_location}`）。
+  Future<Map<String, dynamic>> hotWords() => _get(
+    '$_apiBc/api/v1/search/hot-word',
+    <String, String>{'wd': ''},
+    '00000000',
+  );
+
+  /// 榜单（`rank_type` 为空时只取榜单类型列表与首榜书籍）。
+  ///
+  /// [genderTab] 1 男频 / 2 女频 / 3 出版。匿名实测每榜最多 50 本，
+  /// `page=2` 与第 1 页重复，因此客户端只取第 1 页。
+  Future<Map<String, dynamic>> leaderBoard({
+    required String rankType,
+    int genderTab = 1,
+    String categoryId = '0',
+    String categoryType = '0',
+  }) => _get('$_apiBc/api/v1/leader-board', <String, String>{
+    'rank_type': rankType,
+    'category_id': categoryId,
+    'category_type': categoryType,
+    'tab_type': '$genderTab',
+    'imei_ip': _imeiIp,
+    'book_privacy': '1',
+    'read_preference': '0',
+  }, '00000000');
+
+  /// 分类树（`data.category_list[] = {title, list: [{category_id, category_type, title, ...}]}`）。
+  Future<Map<String, dynamic>> categoryIndex({int genderTab = 1}) =>
+      _get('$_apiBc/api/v5/category/index', <String, String>{
+        'gender': '0',
+        'category_id': '0',
+        'tab_type': '$genderTab',
+        'cache_ver': '',
+      }, '00000000');
+
+  /// 分类下的书籍（每页 10 本，翻页有效；`meta.total_pages=1000` 是占位值）。
+  Future<Map<String, dynamic>> categoryBooks({
+    required int genderTab,
+    required String categoryId,
+    String categoryType = '2',
+    int page = 1,
+  }) => _get('$_apiBc/api/v5/category/get-list', <String, String>{
+    'gender': '$genderTab',
+    'need_filters': '0',
+    'page': '${page < 1 ? 1 : page}',
+    'need_category': '0',
+    'words': '-99',
+    'sort': '0',
+    'over': '-99',
+    'imei_ip': _imeiIp,
+    'book_privacy': '1',
+    'read_preference': '0',
+    'book_preference': '1',
+    'from': '4',
+    'category_id': categoryId,
+    'category_type': categoryType,
+  }, '00000000');
 
   /// 七猫正文：base64 → 前 16 字节 IV + AES-128-CBC 密文。
   List<String> decryptContent(String raw) {
@@ -129,9 +217,20 @@ class QimaoClient {
     final decoded = jsonDecode(utf8.decode(res.bodyBytes));
     if (decoded is! Map) throw Exception('七猫返回格式异常');
     final root = decoded.cast<String, dynamic>();
+    final errors = root['errors'];
+    if (errors is Map && errors.isNotEmpty) {
+      final err = errors.cast<String, dynamic>();
+      throw QimaoApiException(
+        '${err['code'] ?? ''}',
+        '${err['title'] ?? err['details'] ?? ''}',
+      );
+    }
     final code = root['code'];
     if (code != null && code != 0 && code != '0') {
-      throw Exception('七猫接口错误 ${root['code']}: ${root['message'] ?? ''}');
+      throw QimaoApiException(
+        '$code',
+        '${root['message'] ?? root['msg'] ?? ''}',
+      );
     }
     final data = root['data'];
     return data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
@@ -200,39 +299,136 @@ class QimaoRepository {
     ruleContent: const <String, String>{'content': 'content'},
   );
 
+  /// 搜索翻页上限：每页约 10 本，4 页 ≈ 40 本，足够覆盖热门关键词的
+  /// 长尾（只取第 1 页 11 本时，App 搜得到但排在第 2 页之后的书会漏掉）。
+  static const int searchPages = 4;
+
   Future<List<Book>> search(String keyword) async {
-    final data = await client.search(keyword);
-    final raw = data['books'];
-    if (raw is! List) return const [];
-    final out = <Book>[];
-    for (final e in raw) {
-      if (e is! Map) continue;
-      final m = e.cast<String, dynamic>();
-      final id = _str(m['id']);
-      final name = _str(m['original_title']);
-      if (id.isEmpty || name.isEmpty) continue;
-      final tags = _tagText(m);
-      out.add(
-        Book(
-          name: name,
-          author: _str(m['original_author']),
-          coverUrl: _str(m['image_link']),
-          intro: _str(m['intro']),
-          kind: _str(m['category2_name']).ifEmpty(tags.split(',').first),
-          lastChapter: _str(m['latest_chapter_title']),
-          updateTime: formatTime(m['update_time']),
-          status: _status(m['is_over']),
-          wordCount: _str(m['words_num']),
-          rating: _str(m['score']),
-          tags: tags,
-          bookUrl: '$sourceUrl/book/$id/',
-          sourceUrl: sourceUrl,
-          sourceName: sourceName,
-        ),
+    final kw = keyword.trim();
+    if (kw.isEmpty) return const [];
+    final idBook = await _lookupBookById(kw);
+    Object? firstError;
+    final pages = await Future.wait<Map<String, dynamic>?>(<Future<Map<String, dynamic>?>>[
+      for (var page = 1; page <= searchPages; page++)
+        client.search(kw, page: page).catchError((Object e) {
+          if (page == 1) firstError = e;
+          return <String, dynamic>{};
+        }).then<Map<String, dynamic>?>((d) => d.isEmpty ? null : d),
+    ]);
+    final raw = <Map<String, dynamic>>[];
+    var okPages = 0;
+    for (var i = 0; i < pages.length; i++) {
+      final data = pages[i];
+      if (data == null) continue;
+      okPages++;
+      final books = data['books'];
+      if (books is! List) continue;
+      for (final e in books) {
+        if (e is! Map) continue;
+        final m = e.cast<String, dynamic>();
+        // 广告 / 推荐 / 听书卡片（听书用 album_id）不进入小说结果。
+        final id = _str(m['id']);
+        if (id.isEmpty) continue;
+        if (_str(m['is_audio']) == '1' || _str(m['data_type']) == 'album') {
+          continue;
+        }
+        raw.add(m);
+      }
+      // 第 1 页失败但后几页成功时继续合并；全部失败才把错误抛回源层。
+    }
+    if (okPages == 0 && firstError != null) {
+      throw firstError!;
+    }
+
+    // 去重：同一本书在相邻页可能重复出现（实测 page1 末尾与 page2 首条重叠）。
+    final seen = <String>{};
+    final dedup = <Map<String, dynamic>>[];
+    for (final m in raw) {
+      if (seen.add(_str(m['id']))) dedup.add(m);
+    }
+
+    // 精确书名 > 前缀 > 包含 > 其他；同档保持服务端相关性顺序（稳定）。
+    final qn = _normTitle(kw);
+    int bucket(Map<String, dynamic> m) {
+      final t = _normTitle(
+        _str(m['original_title']).ifEmpty(cleanQimaoTitle(_str(m['title']))),
       );
+      if (t == qn) return 0;
+      if (t.startsWith(qn)) return 1;
+      if (t.contains(qn)) return 2;
+      return 3;
+    }
+
+    final indexed = dedup.asMap().entries.toList();
+    indexed.sort((a, b) {
+      final c = bucket(a.value).compareTo(bucket(b.value));
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
+
+    final out = <Book>[];
+    final directId = idBook == null ? '' : bookIdOf(idBook);
+    if (idBook != null) out.add(idBook);
+    for (final e in indexed) {
+      if (directId.isNotEmpty && _str(e.value['id']) == directId) continue;
+      final b = _bookFromSearchItem(e.value);
+      if (b != null) out.add(b);
     }
     return out;
   }
+
+  /// 纯数字书号直查详情：不改名/被搜索排序压下去时也能找到。
+  Future<Book?> _lookupBookById(String keyword) async {
+    if (!RegExp(r'^\d{3,12}$').hasMatch(keyword)) return null;
+    try {
+      final data = await client.detail(keyword);
+      final raw = data['book'];
+      if (raw is! Map) return null;
+      final m = raw.cast<String, dynamic>();
+      // 详情字段名与搜索不同（title/author，无 original_*），统一成搜索结构。
+      final normalized = <String, dynamic>{
+        ...m,
+        'original_title': _str(m['title']),
+        'original_author': _str(m['author']),
+        'id': _str(m['id']).ifEmpty(keyword),
+      };
+      return _bookFromSearchItem(normalized);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Book? _bookFromSearchItem(Map<String, dynamic> m) {
+    final id = _str(m['id']);
+    final name = _str(m['original_title'])
+        .ifEmpty(cleanQimaoTitle(_str(m['title'])));
+    if (id.isEmpty || name.isEmpty) return null;
+    final tags = _tagText(m);
+    return Book(
+      name: name,
+      author: _str(m['original_author']).ifEmpty(_str(m['author'])),
+      coverUrl: _str(m['image_link']),
+      intro: _str(m['intro']),
+      kind: _str(
+        m['category2_name'],
+      ).ifEmpty(_str(m['category2'])).ifEmpty(tags.split(',').first),
+      lastChapter: _str(m['latest_chapter_title']),
+      updateTime: formatTime(m['update_time']),
+      status: _status(m['is_over']),
+      wordCount: _str(m['words_num']),
+      rating: _str(m['score']),
+      tags: tags,
+      bookUrl: '$sourceUrl/book/$id/',
+      sourceUrl: sourceUrl,
+      sourceName: sourceName,
+    );
+  }
+
+  static String _normTitle(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\s\u3000]+'), '')
+      .replaceAll('《', '')
+      .replaceAll('》', '')
+      .trim();
 
   Future<Book> bookInfo(Book book) async {
     final id = bookIdOf(book);

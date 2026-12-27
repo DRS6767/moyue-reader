@@ -23,10 +23,8 @@ import '../main.dart';
 import 'glass/glass_components.dart';
 import 'motion/stagger.dart';
 import 'widgets.dart';
-import 'cwm_login_page.dart';
 import 'download_tasks_page.dart';
-import 'sf_login_page.dart';
-import 'source_login_page.dart';
+import 'accounts_page.dart';
 
 /// 下载范围
 class DownloadRange {
@@ -493,13 +491,19 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   Future<void> _login() async {
     final src = sources.sourceByUrl(widget.item.book.sourceUrl);
     if (src == null) return;
-    final Widget page = src.goSite == 'sfacg'
-        ? const SfLoginPage()
-        : src.goSite == 'ciweimao'
-        ? const CwmLoginPage()
-        : SourceLoginPage(src: src);
-    final ok = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => page));
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => AccountsPage(
+          focus: src.goSite == 'sfacg'
+              ? 'sf'
+              : src.goSite == 'ciweimao'
+              ? 'cwm'
+              : 'source',
+          source: src,
+          popOnLogin: true,
+        ),
+      ),
+    );
     if (!mounted) return;
     if (ok != true) return;
     final shouldShare = _sharing;

@@ -9,9 +9,10 @@ import '../core/native.dart';
 import '../core/theme.dart';
 import '../data/app_history.dart';
 import '../data/app_state.dart';
-import '../data/fanqie_review.dart' show parseReviewLink;
 import '../data/models.dart';
+import '../data/qimao_client.dart';
 import '../data/response_reuse.dart';
+import '../data/review_models.dart';
 import '../data/source_diag.dart';
 import '../data/source_repo.dart';
 import '../main.dart';
@@ -32,7 +33,7 @@ import 'ios27/tablet.dart';
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
 import 'reader_page.dart';
-import 'review_page.dart';
+import 'platform_review_page.dart';
 import 'shelf_reading.dart';
 import 'widgets.dart';
 
@@ -565,7 +566,8 @@ class _DetailPageState extends State<DetailPage> {
   /// 【v1.27 修】这里原来返回的是 `fanqienovel.com/page/<id>` 整串 URL，交给
   /// `_openReviews` 塞进内置 WebView —— 那是**书籍详情页**，评论区在首屏之外
   /// 还要登录，所以才会有「点书评只是跳网页、看不到评论」。现在只出 id，
-  /// 由 [ReviewPage] 用它调公开的书评接口做原生渲染。
+  /// 由 [PlatformReviewPage] 走 SSDK 评分概览加分页书评（失败回退旧
+  /// fqnovel 接口）做原生渲染。
   int? get _fanqieBookId {
     if (_book.source != 'fanqie') return null;
     final url = _book.bookUrl.trim();
@@ -579,38 +581,50 @@ class _DetailPageState extends State<DetailPage> {
     return (v == null || v <= 0) ? null : v;
   }
 
-  /// 打开原生书评页。
-  ///
-  /// 番茄没有「按书列书评」的接口（前端 23 个 chunk 全量枚举过，只有单条
-  /// 详情这一支），所以书评 id 只能从书评链接里来。这里先探一次剪贴板：
-  /// 用户的常见路径就是「在番茄 App 里点某条书评 → 分享 → 复制链接」，
-  /// 复制完切回本应用点「书评」，命中就直接出内容，不用再走一遍粘贴引导。
-  Future<void> _openReviews() async {
-    final id = _fanqieBookId;
-    if (id == null) return;
-    final cid = await _clipboardReviewId(id);
-    if (!mounted) return;
+  /// 七猫书 id（`qimao.com/book/<id>/`）；非七猫来源返回 null。
+  String? get _qimaoBookId {
+    final url = _book.bookUrl.trim();
+    if (!url.contains('qimao.com/book/')) return null;
+    final id = QimaoRepository.bookIdOf(_book);
+    return RegExp(r'^\d+$').hasMatch(id) ? id : null;
+  }
+
+  /// 打开七猫原生书评页（v2 全量书评首屏 + 游标翻页，失败回退讨论池）。
+  Future<void> _openQimaoReviews() async {
+    final id = _qimaoBookId;
+    if (id == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ReviewPage(bookId: id, commentId: cid, bookName: _book.name),
+        builder: (_) => PlatformReviewPage(
+          bookTitle: _book.name,
+          platform: ReviewPlatform.qimao,
+          bookId: id,
+          fallbackScore: double.tryParse(_book.rating.trim()) ?? 0,
+        ),
       ),
     );
   }
 
-  /// 剪贴板里若正好是**这本书**的书评链接，取出书评 id；否则 null。
+  /// 打开番茄原生书评页：评分概览 + 分页书评（首屏并发拉取）。
   ///
-  /// 限定 bookId 相等是必要的：剪贴板里可能是别的书的书评链接（用户刚分享过
-  /// 另一本），拿错 id 去请求只会拉到一串跟当前书无关的内容。
-  Future<int?> _clipboardReviewId(int bookId) async {
-    try {
-      final data = await Clipboard.getData(Clipboard.kTextPlain);
-      final hit = parseReviewLink(data?.text ?? '');
-      if (hit != null && hit.bookId == bookId) return hit.commentId;
-    } catch (_) {
-      // 读剪贴板在部分系统上会抛（无权限 / 空剪贴板），当作没有，不影响主流程。
-    }
-    return null;
+  /// 主入口不再依赖剪贴板里的单条书评分享链接——旧逻辑只能打开用户刚好
+  /// 复制过的那一条，而且每次进入都要读剪贴板（部分系统会给权限提示）。
+  /// 现在直接按书 id 拉评分与评论列表；若用户手里有某条书评的分享链接，
+  /// 仍可在单条书评页（ReviewPage）的粘贴框里手动打开，该页保持不变。
+  Future<void> _openReviews() async {
+    final id = _fanqieBookId;
+    if (id == null) return;
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlatformReviewPage(
+          bookTitle: _book.name,
+          platform: ReviewPlatform.fanqie,
+          bookId: '$id',
+          fallbackScore: double.tryParse(_book.rating.trim()) ?? 0,
+        ),
+      ),
+    );
   }
 
   /// 把来源详情页交给系统浏览器（无浏览器时地址留剪贴板）。
@@ -904,13 +918,17 @@ class _DetailPageState extends State<DetailPage> {
                         ),
                       ],
                       // 【书评入口】仅番茄书（`source == 'fanqie'` 且 bookUrl 能
-                      // 抠出纯数字 id）显示；点开是**原生**书评页（[ReviewPage]），
-                      // 不再把 `fanqienovel.com/page/<id>` 塞进 WebView —— 那是
-                      // 书籍详情页，根本没有书评。书旗与本地书不出现。
-                      if (_fanqieBookId != null) ...[
+                      // 抠出纯数字 id）显示；点开是**分页原生书评页**
+                      // （PlatformReviewPage：评分概览 + 评论列表，失败回退
+                      // 旧接口），不再把 `fanqienovel.com/page/<id>` 塞进
+                      // WebView —— 那是书籍详情页，根本没有书评。
+                      // 书旗与本地书不出现。
+                      if (_fanqieBookId != null || _qimaoBookId != null) ...[
                         const SizedBox(height: 10),
                         Pressable(
-                          onTap: _openReviews,
+                          onTap: _fanqieBookId != null
+                              ? _openReviews
+                              : _openQimaoReviews,
                           scale: 0.97,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
