@@ -1291,8 +1291,29 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
         ),
       );
     }
+    final authorMatches = _results
+        .where((b) => b.authorMatched)
+        .map((b) => b.author)
+        .where((a) => a.isNotEmpty)
+        .toSet();
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (authorMatches.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '已匹配作者「${authorMatches.take(2).join('、')}」，优先展示其作品',
+                style: T.caption.copyWith(fontSize: 12, height: 1.4),
+              ),
+            ),
+          ),
         ..._results.map(
           (book) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -1302,7 +1323,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                   ? _openFanqieBook(book)
                   : _openMetadata(book, _searchType),
               trailing: _searchType == 3
-                  ? null
+                  ? (book.authorMatched
+                        ? const _TypeBadge(label: '作者作品')
+                        : null)
                   : _TypeBadge(label: _searchTypeLabel(_searchType)),
             ),
           ),

@@ -12,19 +12,24 @@ import 'package:moyue_reader/ui/settings_page.dart';
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {
-  group('设置页 · 账号管理', () {
-    test('「账号管理」分组紧跟在「书源」之后，且只有一项', () {
+  group('设置页 · 第三方文库', () {
+    test('「第三方文库」分组紧跟在「书源」之后，收拢账号管理与文库书城', () {
       final t = SettingsPage.kTitlesInOrder;
-      expect(t.contains('账号管理'), isTrue);
-      expect(t.where((e) => e == '账号管理').length, 1);
-      expect(t.indexOf('账号管理'), 1);
+      expect(t.contains('第三方文库'), isTrue);
+      expect(t.where((e) => e == '第三方文库').length, 1);
+      expect(t.indexOf('第三方文库'), 1);
+      expect(t.contains('账号管理'), isFalse);
+      expect(t.contains('轻小说文库'), isFalse);
       expect(t.contains('账号与登录'), isFalse);
     });
 
-    test('设置页的账号分组打开统一的 AccountsPage', () {
+    test('分组含两行：账号管理 -> AccountsPage，文库书城 -> WenkuPage', () {
       final src = _read('lib/ui/settings_page.dart');
-      expect(src.contains("SettingsSection('账号管理'"), isTrue);
+      expect(src.contains("SettingsSection('第三方文库'"), isTrue);
+      expect(src.contains("title: '账号管理'"), isTrue);
+      expect(src.contains("title: '文库书城'"), isTrue);
       expect(src.contains('const AccountsPage()'), isTrue);
+      expect(src.contains('WenkuPage()'), isTrue);
       // 旧的散落账号行已经移走，由统一页集中管理。
       expect(src.contains('WenkuLoginPage'), isFalse);
       expect(src.contains('RenrenAccountPage'), isFalse);
@@ -32,6 +37,7 @@ void main() {
       expect(src.contains("title: '文库账号'"), isFalse);
       expect(src.contains("title: '人人书库账号'"), isFalse);
       expect(src.contains("title: '禁漫账号'"), isFalse);
+      expect(src.contains("SettingsSection('轻小说文库'"), isFalse);
     });
   });
 
@@ -96,7 +102,6 @@ void main() {
       for (final f in <String, String>{
         'lib/ui/manga/jm_account_page.dart': "focus: 'jm'",
         'lib/ui/renren_account_page.dart': "focus: 'renren'",
-        'lib/ui/wenku/wenku_page.dart': "focus: 'wenku'",
         'lib/ui/download_sheet.dart': "focus: src.goSite == 'sfacg'",
         'lib/ui/manga/manga_detail_page.dart': "AccountsPage(focus: 'jm')",
         'lib/ui/manga/jm_adult_page.dart': "AccountsPage(focus: 'jm')",
@@ -119,6 +124,8 @@ void main() {
       // 文库页保留测试钩子，但正常路径不再直接推 WenkuLoginPage。
       final wenku = _read('lib/ui/wenku/wenku_page.dart');
       expect(wenku.contains('widget.loginOverride'), isTrue);
+      expect(wenku.contains('AccountsPage('), isTrue);
+      expect(wenku.contains('focus: platform.loginFocus'), isTrue);
       expect(wenku.contains('const WenkuLoginPage()'), isFalse);
       // 下载面板保留按书源分流，但不再直接推三个登录页。
       final dl = _read('lib/ui/download_sheet.dart');

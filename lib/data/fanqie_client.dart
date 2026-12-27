@@ -23,6 +23,21 @@ import 'fanqie_sign.dart';
 import 'models.dart';
 import 'net.dart';
 
+/// 番茄搜索命中的官方作者账号（综合 tab 的作者卡片 / 用户 tab）。
+class FanqieAuthorMatch {
+  const FanqieAuthorMatch({required this.userId, required this.name});
+
+  final String userId;
+  final String name;
+}
+
+class _AuthorSearchHit {
+  const _AuthorSearchHit({required this.author, required this.works});
+
+  final FanqieAuthorMatch? author;
+  final List<Map<String, dynamic>> works;
+}
+
 class FanqieEmptyResponse implements Exception {
   const FanqieEmptyResponse();
 
@@ -65,6 +80,13 @@ class FanqieClient {
 
   /// 最近一次 reader/full 的 data 节点，供命令行探针/排查使用。
   Map<String, dynamic>? lastReaderFullResponse;
+
+  /// 最近一次 searchTabRaw 的原始响应（含各 tab 的 data cell），供排查作者/书籍
+  /// 结果结构与分页游标使用；不参与 UI 展示。
+  Map<String, dynamic>? lastSearchTabResponse;
+
+  /// 最近一次综合 tab（tab_type=1）的原始响应，供排查作者卡片结构使用。
+  Map<String, dynamic>? lastComprehensiveSearchResponse;
 
   /// 最近一次 search() 的失败原因，供命令行探针/排查使用；成功时不保证为空。
   final List<String> lastErrors = <String>[];
@@ -404,11 +426,12 @@ class FanqieClient {
     if (q.isEmpty) return const [];
     lastErrors.clear();
 
-    // 三条链路并发：
-    // 1) 官方签名 App 搜索（分类/推荐混排，字段最全）；
-    // 2) 官方轻量搜索 novel.snssdk.com 连续翻 3 页（解决签名接口只给 20 条、
-    //    风控时只回空 body 导致「有些书搜不到」）；
-    // 3) 旧网页搜索域名兜底（前两条都空时才用）。
+    // 四条链路并发：
+    // 1) 官方签名 App 搜索（小说 tab，沿 passback 翻页，字段最全）；
+    // 2) 官方轻量搜索 novel.snssdk.com 连续翻 5 页；
+    // 3) 官方综合 tab 的作者卡片（show_type=132 / search_user_data），
+    //    命中作者后调用 /reading/user/author_book/get/v 拉作者作品；
+    // 4) 前三条都空时回退旧网页搜索域名。
     final signedFuture = _signedSearch(q).timeout(
       const Duration(seconds: 20),
       onTimeout: () {
@@ -423,11 +446,27 @@ class FanqieClient {
         return const <Map<String, dynamic>>[];
       },
     );
-    final results = await Future.wait<List<Map<String, dynamic>>>([
+    final authorFuture = _searchAuthors(q).timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        lastErrors.add('作者搜索超时');
+        return const _AuthorSearchHit(author: null, works: []);
+      },
+    );
+    final results = await Future.wait<Object>([
       signedFuture,
       officialFuture,
+      authorFuture,
     ]);
-    var books = <Map<String, dynamic>>[...results[0], ...results[1]];
+    final signedBooks = results[0] as List<Map<String, dynamic>>;
+    final officialBooks = results[1] as List<Map<String, dynamic>>;
+    final authorHit = results[2] as _AuthorSearchHit;
+
+    var books = <Map<String, dynamic>>[
+      ...authorHit.works,
+      ...signedBooks,
+      ...officialBooks,
+    ];
 
     if (books.isEmpty) {
       try {
@@ -461,27 +500,20 @@ class FanqieClient {
       } catch (_) {}
     }
 
-    // 让完全匹配/前缀匹配的书排最前：官方搜索会把同名推荐、同作者旧书混进来。
+    // 改写/别名识别：番茄部分书改名后，搜索接口 book_name 是新名，旧名只留在
+    // alias_name / original_book_name / cell_content_raw_alias 里；展示时把
+    // 与搜索词精确匹配的旧名附在新名后面，避免用户以为搜不到自己那本书。
+    // 同时按「书名/别名精确 > 作者精确 > 前缀 > 包含 > 其它」稳定排序。
+    final annotated = <Map<String, dynamic>>[];
     final seen = <String>{};
-    final dedup = <Map<String, dynamic>>[];
-    for (final b in books) {
-      final id = _firstString(b, <String>['book_id', 'bookId', 'bookID']);
+    for (final raw in books) {
+      final id = _firstString(raw, <String>['book_id', 'bookId', 'bookID']);
       if (id.isEmpty || !seen.add(id)) continue;
-      dedup.add(b);
+      annotated.add(annotateSearchBook(raw, q));
     }
-    final qn = _normalizeSearchTitle(q);
-    int bucket(Map<String, dynamic> b) {
-      final t = _normalizeSearchTitle(
-        _firstString(b, <String>['title', 'book_name', 'bookName']),
-      );
-      if (t == qn) return 0;
-      if (t.startsWith(qn)) return 1;
-      if (t.contains(qn)) return 2;
-      return 3;
-    }
-    final indexed = dedup.asMap().entries.toList();
+    final indexed = annotated.asMap().entries.toList();
     indexed.sort((a, b) {
-      final c = bucket(a.value).compareTo(bucket(b.value));
+      final c = searchRankOf(a.value, q).compareTo(searchRankOf(b.value, q));
       return c != 0 ? c : a.key.compareTo(b.key);
     });
     final sorted = [for (final e in indexed) e.value];
@@ -492,7 +524,7 @@ class FanqieClient {
         'bookID',
       ]);
       return <Map<String, dynamic>>[
-        direct,
+        annotateSearchBook(direct, q),
         ...sorted.where(
           (b) =>
               _firstString(b, <String>['book_id', 'bookId', 'bookID']) !=
@@ -503,10 +535,225 @@ class FanqieClient {
     return sorted;
   }
 
-  static String _normalizeSearchTitle(String s) => s
+  /// 归一化搜索词/书名/作者名：去空白、书名号、常见标点并转小写。
+  static String normalizeSearchTitle(String s) => s
       .trim()
       .toLowerCase()
-      .replaceAll(RegExp(r'[\s\u3000·•:：\-—–_()（）\[\]【】《》「」『』!！?？,，.。~～"“”‘’]'), '');
+      .replaceAll(
+        RegExp(
+          r'[\s\u3000·•:：\-—–_()（）\[\]【】《》「」『』!！?？,，.。~～"“”‘’、/\\|]',
+        ),
+        '',
+      );
+
+  /// 一本书在搜索接口里可能出现的全部名字（主书名 + 曾用名/别名）。
+  static List<String> searchNamesOf(Map<String, dynamic> b) {
+    final out = <String>[];
+    for (final key in const <String>[
+      'title',
+      'book_name',
+      'bookName',
+      'original_book_name',
+      'originalBookName',
+      'alias_name',
+      'aliasName',
+      'cell_content_raw_alias',
+    ]) {
+      final s = _firstString(b, <String>[key]);
+      if (s.isNotEmpty && !out.contains(s)) out.add(s);
+    }
+    return out;
+  }
+
+  /// 搜索排序权重：0 书名/别名精确，1 作者精确，2 前缀，3 包含，4 其它。
+  ///
+  /// 作者作品接口带回来的 `search_author_match` 直接按作者精确处理；书名
+  /// 精确匹配优先于作者匹配，所以「搜书名」和「搜作者」都能把目标放最前。
+  static int searchRankOf(Map<String, dynamic> b, String query) {
+    final qn = normalizeSearchTitle(query);
+    if (qn.isEmpty) return 4;
+    // 综合 tab 官方作者卡片命中的作者作品：用户搜的就是作者名，作品排最前。
+    if (b['search_author_match'] == true) return 0;
+    final names = searchNamesOf(b)
+        .map(normalizeSearchTitle)
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (names.any((n) => n == qn)) return 0;
+    final author = normalizeSearchTitle(
+      _firstString(b, <String>['author', 'author_name', 'authorName']),
+    );
+    if (author.isNotEmpty && author == qn) return 1;
+    if (names.any((n) => n.startsWith(qn))) return 2;
+    if (names.any((n) => n.contains(qn))) return 3;
+    if (author.isNotEmpty && author.contains(qn)) return 3;
+    return 4;
+  }
+
+  /// 给搜索结果补上展示书名与作者匹配标记，不改动原始接口字段。
+  static Map<String, dynamic> annotateSearchBook(
+    Map<String, dynamic> raw,
+    String query, {
+    bool authorMatched = false,
+    String authorName = '',
+  }) {
+    final b = Map<String, dynamic>.from(raw);
+    final qn = normalizeSearchTitle(query);
+    final primary = _firstString(b, <String>['book_name', 'bookName', 'title']);
+    if (qn.isNotEmpty) {
+      for (final key in const <String>[
+        'original_book_name',
+        'originalBookName',
+        'alias_name',
+        'aliasName',
+        'cell_content_raw_alias',
+      ]) {
+        final alias = _firstString(b, <String>[key]);
+        if (alias.isEmpty) continue;
+        if (normalizeSearchTitle(alias) == qn &&
+            normalizeSearchTitle(primary) != qn) {
+          b['search_display_name'] = primary.isEmpty
+              ? alias
+              : '$primary（原名：$alias）';
+          b['search_alias_matched'] = true;
+          break;
+        }
+      }
+    }
+    if (authorMatched) {
+      b['search_author_match'] = true;
+      if (authorName.isNotEmpty) b['search_author_name'] = authorName;
+    }
+    return b;
+  }
+
+  /// 在官方综合/用户 tab 的响应里找出与搜索词匹配的作者卡片。
+  ///
+  /// 只认 `is_author == true` 的账号；优先名字完全相等，其次（搜索词 >= 3 字时）
+  /// 允许作者名以搜索词开头。找不到返回 null。
+  static FanqieAuthorMatch? findMatchingAuthor(
+    Object? raw,
+    String query,
+  ) {
+    final qn = normalizeSearchTitle(query);
+    if (qn.isEmpty) return null;
+    FanqieAuthorMatch? best;
+    var bestScore = 99;
+    void addUser(Object? node) {
+      if (node is List) {
+        for (final e in node) {
+          addUser(e);
+        }
+        return;
+      }
+      if (node is! Map) return;
+      final m = node.cast<String, dynamic>();
+      final isAuthor =
+          m['is_author'] == true ||
+          m['is_author'] == 1 ||
+          m['is_author'] == '1' ||
+          m['isAuthor'] == true;
+      if (!isAuthor) return;
+      final name = _firstString(m, <String>[
+        'user_name',
+        'userName',
+        'author_name',
+        'name',
+      ]);
+      final id = _firstString(m, <String>[
+        'user_id',
+        'userId',
+        'user_id_str',
+        'userIdStr',
+      ]);
+      if (name.isEmpty || id.isEmpty) return;
+      final nn = normalizeSearchTitle(name);
+      int score;
+      if (nn == qn) {
+        score = 0;
+      } else if (qn.length >= 3 && nn.startsWith(qn)) {
+        score = 1;
+      } else {
+        return;
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = FanqieAuthorMatch(userId: id, name: name);
+      }
+    }
+
+    void walk(Object? v) {
+      if (v is List) {
+        for (final e in v) {
+          walk(e);
+        }
+        return;
+      }
+      if (v is! Map) return;
+      final m = v.cast<String, dynamic>();
+      addUser(m['search_user_data']);
+      addUser(m['user_data']);
+      addUser(m['author_data']);
+      if (m['data'] is List) walk(m['data']);
+      if (m['search_tabs'] is List) walk(m['search_tabs']);
+    }
+
+    walk(raw);
+    return best;
+  }
+
+  /// 综合 tab 命中作者后拉取作者作品（最多 3 页）。
+  Future<_AuthorSearchHit> _searchAuthors(String q) async {
+    try {
+      final data = await _searchTabData(q, tabType: 1, offset: 0, count: 20);
+      lastComprehensiveSearchResponse = data;
+      final match = findMatchingAuthor(data, q);
+      if (match == null) return const _AuthorSearchHit(author: null, works: []);
+      final works = await _fetchAuthorWorks(match, q);
+      return _AuthorSearchHit(author: match, works: works);
+    } catch (e) {
+      lastErrors.add('作者搜索失败: $e');
+      return const _AuthorSearchHit(author: null, works: []);
+    }
+  }
+
+  /// 拉取作者全部作品（最多 3 页），带作者匹配标记。
+  Future<List<Map<String, dynamic>>> _fetchAuthorWorks(
+    FanqieAuthorMatch match,
+    String q,
+  ) async {
+    final works = <Map<String, dynamic>>[];
+    var offset = 0;
+    for (var page = 0; page < 3; page++) {
+      try {
+        final resp = await authorBooks(
+          match.userId,
+          offset: offset,
+          count: 20,
+        );
+        final list = resp['data'];
+        final got = _collectBooks(list);
+        if (got.isEmpty) break;
+        for (final b in got) {
+          works.add(
+            annotateSearchBook(
+              b,
+              q,
+              authorMatched: true,
+              authorName: match.name,
+            ),
+          );
+        }
+        final more = resp['has_more'];
+        final hasMore = more == true || more == 1 || more == '1';
+        if (!hasMore) break;
+        offset += got.length;
+      } catch (e) {
+        if (page == 0) lastErrors.add('作者作品获取失败: $e');
+        break;
+      }
+    }
+    return works;
+  }
 
   /// 官方 App 签名搜索（小说 tab）：沿 passback 连续翻页。
   ///
@@ -520,18 +767,12 @@ class FanqieClient {
     var cursor = '';
     for (var page = 0; page < maxPages; page++) {
       try {
-        final data = await _signedGet(
-          '/reading/bookapi/search/tab/v',
-          <List<String>>[
-            <String>['query', q],
-            <String>['offset', '${page * pageSize}'],
-            <String>['count', '$pageSize'],
-            <String>['tab_type', '3'],
-            <String>['search_source', '1'],
-            <String>['tab_name', 'feed'],
-            <String>['user_is_login', '0'],
-            if (cursor.isNotEmpty) <String>['passback', cursor],
-          ],
+        final data = await _searchTabData(
+          q,
+          tabType: 3,
+          offset: page * pageSize,
+          count: pageSize,
+          cursor: cursor.isEmpty ? null : cursor,
         );
         final items = _collectBooks(data['search_tabs']);
         if (items.isEmpty) break;
@@ -545,6 +786,28 @@ class FanqieClient {
       }
     }
     return out;
+  }
+
+  /// 请求一次 `/reading/bookapi/search/tab/v` 原始数据。
+  Future<Map<String, dynamic>> _searchTabData(
+    String q, {
+    required int tabType,
+    int offset = 0,
+    int count = 20,
+    String? cursor,
+  }) {
+    final pairs = <List<String>>[
+      <String>['query', q],
+      <String>['offset', '$offset'],
+      <String>['count', '$count'],
+      <String>['tab_type', '$tabType'],
+      <String>['search_source', '1'],
+      <String>['tab_name', 'feed'],
+      <String>['user_is_login', '0'],
+      if (cursor != null && cursor.isNotEmpty)
+        <String>['passback', cursor],
+    ];
+    return _signedGet('/reading/bookapi/search/tab/v', pairs);
   }
 
   /// 取某个 tab 的下一页游标；`has_more` 为假或没有游标时返回空串。
@@ -610,19 +873,38 @@ class FanqieClient {
         'hasMore': false,
       };
     }
-    final pairs = <List<String>>[
-      <String>['query', q],
-      <String>['offset', '$offset'],
-      <String>['count', '$count'],
-      <String>['tab_type', '$tabType'],
-      <String>['search_source', '1'],
-      <String>['tab_name', 'feed'],
-      <String>['user_is_login', '0'],
-    ];
-    if (cursor != null && cursor.isNotEmpty) {
-      pairs.add(<String>['passback', cursor]);
+    // 小说 tab 第一页同时查一次综合 tab：命中作者卡片时把作者作品直接并到
+    // 第一页（书城站内搜索也走这里，因此同样支持按作者名搜作品）。
+    Map<String, dynamic> data;
+    Map<String, dynamic>? comprehensive;
+    final firstBookPage =
+        tabType == 3 && offset == 0 && (cursor == null || cursor.isEmpty);
+    if (firstBookPage) {
+      final res = await Future.wait<Map<String, dynamic>>([
+        _searchTabData(
+          q,
+          tabType: tabType,
+          offset: offset,
+          count: count,
+          cursor: cursor,
+        ),
+        _searchTabData(q, tabType: 1, offset: 0, count: 20).catchError(
+          (_) => <String, dynamic>{},
+        ),
+      ]);
+      data = res[0];
+      comprehensive = res[1];
+      lastComprehensiveSearchResponse = comprehensive;
+    } else {
+      data = await _searchTabData(
+        q,
+        tabType: tabType,
+        offset: offset,
+        count: count,
+        cursor: cursor,
+      );
     }
-    final data = await _signedGet('/reading/bookapi/search/tab/v', pairs);
+    lastSearchTabResponse = data;
     final tabs = data['search_tabs'];
     Map<String, dynamic>? tab;
     if (tabs is List) {
@@ -646,7 +928,9 @@ class FanqieClient {
       for (final c in cells) {
         if (c is! Map) continue;
         final cm = c.cast<String, dynamic>();
-        final list = tabType == 11 ? cm['video_data'] : cm['book_data'];
+        final list = tabType == 11
+            ? cm['video_data']
+            : (cm['book_data'] ?? cm['search_book_data']);
         void addOne(Object? e) {
           if (e is! Map) return;
           final m = e.cast<String, dynamic>();
@@ -671,6 +955,36 @@ class FanqieClient {
         }
       }
     }
+    // 作者名搜索：综合 tab 命中作者时，把作者作品插到第一页最前面。
+    final authorMatch = comprehensive == null
+        ? null
+        : findMatchingAuthor(comprehensive, q);
+    if (authorMatch != null && tabType == 3) {
+      try {
+        final works = await _fetchAuthorWorks(authorMatch, q);
+        if (works.isNotEmpty) {
+          final seenIds = <String>{
+            for (final it in items)
+              _firstString(it, <String>['book_id', 'bookId', 'bookID']),
+          };
+          final prepend = <Map<String, dynamic>>[];
+          for (final w in works) {
+            final id = _firstString(w, <String>['book_id', 'bookId', 'bookID']);
+            if (id.isEmpty || !seenIds.add(id)) continue;
+            final copy = Map<String, dynamic>.from(w);
+            copy['_tab_type'] = tabType;
+            prepend.add(copy);
+          }
+          items.insertAll(0, prepend);
+        }
+      } catch (_) {
+        // 作者作品拉取失败时仍返回正常搜索结果，不阻塞普通搜索。
+      }
+    }
+    // 统一做别名展示与作者匹配标记（不改 _tab_type）。
+    for (var i = 0; i < items.length; i++) {
+      items[i] = annotateSearchBook(items[i], q);
+    }
     final rawCursor = tab['passback'] ?? tab['next_offset'] ?? '';
     return <String, dynamic>{
       'items': items,
@@ -682,6 +996,20 @@ class FanqieClient {
       'offset': offset,
     };
   }
+
+  /// 官方作者作品列表（`/reading/user/author_book/get/v`）。
+  ///
+  /// 供「按作者搜索」兜底：先在综合搜索里识别作者 user_id，再取该作者的作品。
+  /// 接口可能要求登录态，调用方需要处理空响应/异常并回退到作者主页。
+  Future<Map<String, dynamic>> authorBooks(
+    String userId, {
+    int offset = 0,
+    int count = 20,
+  }) => _signedGet('/reading/user/author_book/get/v', <List<String>>[
+    <String>['user_id', userId],
+    <String>['offset', '$offset'],
+    <String>['count', '$count'],
+  ]);
 
   Future<Map<String, dynamic>> catalog(String bookId) async {
     try {
@@ -800,7 +1128,13 @@ class FanqieClient {
       final id = _firstString(m, <String>['book_id', 'bookId', 'bookID']);
       final title = _firstString(m, <String>['title', 'book_name', 'bookName']);
       if (id.isNotEmpty && title.isNotEmpty) out.add(m);
-      for (final key in const <String>['book_data', 'bookData', 'ret_data']) {
+      for (final key in const <String>[
+        'book_data',
+        'bookData',
+        'search_book_data',
+        'searchBookData',
+        'ret_data',
+      ]) {
         walk(m[key]);
       }
       for (final key in const <String>['cell_data', 'cellData', 'data']) {
@@ -867,7 +1201,14 @@ class FanqieRepository {
     return [
       for (final b in raw)
         Book(
-          name: _string(b, <String>['title', 'book_name', 'bookName']),
+          name: _string(b, <String>[
+            'search_display_name',
+            'title',
+            'book_name',
+            'bookName',
+            'original_book_name',
+            'alias_name',
+          ]),
           author: _string(b, <String>[
             'author',
             'author_name',
@@ -902,6 +1243,7 @@ class FanqieRepository {
               '$sourceUrl/page/${_string(b, <String>['book_id', 'bookId', 'bookID'])}',
           sourceUrl: sourceUrl,
           sourceName: sourceName,
+          authorMatched: b['search_author_match'] == true,
         ),
     ].where((b) => b.name.isNotEmpty && _bookIdOf(b).isNotEmpty).toList();
   }

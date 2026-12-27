@@ -144,11 +144,20 @@ void main() {
     // 签名搜索确实翻到了第 2 页，且带上了上一页返回的 passback。
     final signed = calls
         .where((u) => u.path.contains('/reading/bookapi/search/tab/v'))
+        .where((u) => u.queryParameters['tab_type'] == '3')
         .toList();
     expect(signed.length, 2);
     expect(signed[0].queryParameters['passback'], isNull);
     expect(signed[1].queryParameters['passback'], '20');
     expect(signed[1].queryParameters['offset'], '20');
+    // 第一页同时查一次综合 tab（作者卡片入口）。
+    expect(
+      calls
+          .where((u) => u.path.contains('/reading/bookapi/search/tab/v'))
+          .where((u) => u.queryParameters['tab_type'] == '1')
+          .length,
+      1,
+    );
 
     // 轻量搜索并发拉了 5 页（offset 0/10/20/30/40）。
     final ssdk = calls.where((u) => u.host == 'novel.snssdk.com').toList();
@@ -259,5 +268,278 @@ void main() {
     expect(books.first.name, '十日终焉');
     expect(books.first.coverUrl, 'https://img/10.jpg');
     expect(books.first.status, '完结');
+  });
+
+  test('曾用名/别名命中的书：精确排第一并展示原名（不硬编码书号）', () async {
+    final c = await _client((req) async {
+      final u = req.url;
+      if (u.host == 'novel.snssdk.com') {
+        return _json(<String, dynamic>{
+          'code': 0,
+          'data': <String, dynamic>{'ret_data': <dynamic>[]},
+        });
+      }
+      if (u.host.endsWith('fqnovel.com')) {
+        return _json(_signedTab(<Map<String, dynamic>>[
+          _book('1001', '别的魔女故事', author: '路人甲'),
+          <String, dynamic>{
+            'book_id': '1002',
+            'book_name': '美少女圣贤跪求魔女先祖回归',
+            'alias_name': '封印邪神，代价是变成魔女眷属',
+            'original_book_name': '封印邪神，代价是变成魔女眷属',
+            'author': '拾叶小洛',
+          },
+          _book('1003', '封印邪神，代价是变成魔女眷属 番外'),
+        ], hasMore: false));
+      }
+      return http.Response('', 404);
+    });
+
+    final raw = await c.search('封印邪神，代价是变成魔女眷属');
+    expect(raw.first['book_id'], '1002');
+    expect(raw.first['search_display_name'], contains('原名：封印邪神，代价是变成魔女眷属'));
+    // 前缀匹配排在其它之前，且别名精确匹配排最前。
+    expect(raw[0]['book_id'], '1002');
+    expect(raw[1]['book_id'], '1003');
+    expect(raw[2]['book_id'], '1001');
+
+    final repo = FanqieRepository(c);
+    final books = await repo.search('封印邪神，代价是变成魔女眷属');
+    expect(books.first.name, contains('（原名：封印邪神，代价是变成魔女眷属）'));
+    expect(books.first.author, '拾叶小洛');
+    expect(books.first.bookUrl, 'https://fanqienovel.com/page/1002');
+
+    // 搜索新名也能命中，不需要依赖旧名。
+    final byNew = await c.search('美少女圣贤跪求魔女先祖回归');
+    expect(byNew.first['book_id'], '1002');
+    expect(byNew.first.containsKey('search_display_name'), isFalse);
+  });
+
+  test('作者搜索：综合 tab 作者卡片 -> 官方作者作品接口，作品带标记并排最前', () async {
+    final calls = <Uri>[];
+    final c = await _client((req) async {
+      final u = req.url;
+      calls.add(u);
+      if (u.host == 'novel.snssdk.com') {
+        return _json(<String, dynamic>{
+          'code': 0,
+          'data': <String, dynamic>{'ret_data': <dynamic>[]},
+        });
+      }
+      if (u.path == '/reading/bookapi/search/tab/v') {
+        final tabType = u.queryParameters['tab_type'];
+        if (tabType == '1') {
+          return _json(<String, dynamic>{
+            'code': 0,
+            'data': <String, dynamic>{
+              'search_tabs': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'tab_type': 1,
+                  'has_more': false,
+                  'data': <Map<String, dynamic>>[
+                    <String, dynamic>{
+                      'show_type': 132,
+                      'search_user_data': <Map<String, dynamic>>[
+                        <String, dynamic>{
+                          'user_name': '拾叶小洛',
+                          'user_id': '210757765570735',
+                          'is_author': true,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          });
+        }
+        return _json(_signedTab(<Map<String, dynamic>>[
+          _book('9001', '同名书', author: '别人'),
+        ], hasMore: false));
+      }
+      if (u.path == '/reading/user/author_book/get/v') {
+        expect(u.queryParameters['user_id'], '210757765570735');
+        expect(u.queryParameters['offset'], '0');
+        return _json(<String, dynamic>{
+          'data': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'book_id': '8001',
+              'book_name': '作者的作品一',
+              'author': '拾叶小洛',
+              'abstract': '简介',
+              'thumb_url': 'https://img/1.jpg',
+              'word_number': '100000',
+              'creation_status': '0',
+            },
+            <String, dynamic>{
+              'book_id': '8002',
+              'book_name': '作者的作品二',
+              'author': '拾叶小洛',
+            },
+          ],
+          'has_more': false,
+          'total': 2,
+        });
+      }
+      return http.Response('', 404);
+    });
+
+    final raw = await c.search('拾叶小洛');
+    final ids = [for (final b in raw) b['book_id']];
+    expect(ids.take(2), <String>['8001', '8002']);
+    expect(ids.contains('9001'), isTrue);
+    expect(raw[0]['search_author_match'], isTrue);
+
+    final repo = FanqieRepository(c);
+    final books = await repo.search('拾叶小洛');
+    expect(books.take(2).every((b) => b.authorMatched), isTrue);
+    expect(books.first.name, '作者的作品一');
+    expect(books.first.author, '拾叶小洛');
+    expect(books.first.bookUrl, 'https://fanqienovel.com/page/8001');
+    expect(books[2].authorMatched, isFalse);
+  });
+
+  test('书城 searchTabRaw 第一页同样合并作者作品，后续页不再重复注入', () async {
+    var authorCalls = 0;
+    final signedTabs = <String>[];
+    final c = await _client((req) async {
+      final u = req.url;
+      if (u.path == '/reading/bookapi/search/tab/v') {
+        final tabType = u.queryParameters['tab_type'] ?? '';
+        signedTabs.add('$tabType:${u.queryParameters['passback'] ?? ''}');
+        if (tabType == '1') {
+          return _json(<String, dynamic>{
+            'code': 0,
+            'data': <String, dynamic>{
+              'search_tabs': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'tab_type': 1,
+                  'data': <Map<String, dynamic>>[
+                    <String, dynamic>{
+                      'search_user_data': <Map<String, dynamic>>[
+                        <String, dynamic>{
+                          'user_name': '三九音域',
+                          'user_id': '104957777655',
+                          'is_author': true,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          });
+        }
+        final first = (u.queryParameters['passback'] ?? '').isEmpty;
+        return _json(_signedTab(<Map<String, dynamic>>[
+          _book(first ? '7001' : '7002', first ? '综合书' : '第二页书'),
+        ], hasMore: !first, passback: first ? '20' : ''));
+      }
+      if (u.path == '/reading/user/author_book/get/v') {
+        authorCalls++;
+        return _json(<String, dynamic>{
+          'data': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'book_id': '6001',
+              'book_name': '我不是戏神',
+              'author': '三九音域',
+            },
+          ],
+          'has_more': false,
+        });
+      }
+      return http.Response('', 404);
+    });
+
+    final page1 = await c.searchTabRaw('三九音域', tabType: 3);
+    final items1 = (page1['items'] as List).cast<Map<String, dynamic>>();
+    expect(items1.map((e) => e['book_id']).toList().take(2), <String>['6001', '7001']);
+    expect(items1.first['search_author_match'], isTrue);
+    expect(authorCalls, 1);
+
+    final page2 = await c.searchTabRaw(
+      '三九音域',
+      tabType: 3,
+      offset: 20,
+      cursor: page1['cursor'] as String,
+    );
+    final items2 = (page2['items'] as List).cast<Map<String, dynamic>>();
+    expect(items2.map((e) => e['book_id']).toList(), <String>['7002']);
+    expect(authorCalls, 1, reason: '后续页不得重复请求作者作品');
+    expect(signedTabs.where((e) => e.startsWith('1:')).length, 1);
+  });
+
+  test('纯函数：别名/作者/前缀/包含排序与作者卡片识别', () {
+    expect(FanqieClient.normalizeSearchTitle('《封印邪神，代价是变成魔女眷属》'), '封印邪神代价是变成魔女眷属');
+    final aliasBook = <String, dynamic>{
+      'book_id': '1',
+      'book_name': '新书名',
+      'original_book_name': '旧书名',
+      'author': '作者甲',
+    };
+    expect(FanqieClient.searchRankOf(aliasBook, '旧书名'), 0);
+    expect(FanqieClient.searchRankOf(aliasBook, '新书名'), 0);
+    expect(FanqieClient.searchRankOf(aliasBook, '作者甲'), 1);
+    expect(
+      FanqieClient.searchRankOf(aliasBook, '新书'),
+      2,
+    );
+    expect(FanqieClient.searchRankOf(aliasBook, '书名'), 3);
+    expect(FanqieClient.searchRankOf(aliasBook, '完全无关'), 4);
+    expect(
+      FanqieClient.searchRankOf(
+        <String, dynamic>{'book_name': '三九音域', 'author': '别人'},
+        '三九音域',
+      ),
+      0,
+    );
+    expect(
+      FanqieClient.searchRankOf(
+        <String, dynamic>{
+          'book_name': '我不是戏神',
+          'author': '三九音域',
+          'search_author_match': true,
+        },
+        '三九音域',
+      ),
+      0,
+      reason: '官方作者卡片命中的作者作品应优先于同名普通书',
+    );
+    final annotated = FanqieClient.annotateSearchBook(aliasBook, '旧书名');
+    expect(annotated['search_display_name'], '新书名（原名：旧书名）');
+    expect(annotated['search_alias_matched'], isTrue);
+    // 非精确别名不强行改展示名。
+    expect(
+      FanqieClient.annotateSearchBook(aliasBook, '旧书')['search_display_name'],
+      isNull,
+    );
+
+    final raw = <String, dynamic>{
+      'search_tabs': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'tab_type': 1,
+          'data': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'search_user_data': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'user_name': '普通读者',
+                  'user_id': '1',
+                  'is_author': false,
+                },
+                <String, dynamic>{
+                  'user_name': '拾叶小洛',
+                  'user_id': '210757765570735',
+                  'is_author': true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    final hit = FanqieClient.findMatchingAuthor(raw, '拾叶小洛');
+    expect(hit?.userId, '210757765570735');
+    expect(hit?.name, '拾叶小洛');
+    expect(FanqieClient.findMatchingAuthor(raw, '普通读者'), isNull);
   });
 }

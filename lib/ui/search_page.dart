@@ -1502,6 +1502,7 @@ class _SearchPageState extends State<SearchPage>
           Text(
             [
               g.author.isEmpty ? '佚名' : g.author,
+              if (g.items.any((e) => e.authorMatched)) '作者匹配',
               // 多个来源时装在同行右端，不占第二行高度
               if (g.items.length > 1) '${g.items.length} 源',
             ].join(' · '),

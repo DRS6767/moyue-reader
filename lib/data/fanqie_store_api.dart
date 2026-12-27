@@ -112,6 +112,7 @@ class FanqieBookItem {
     this.wordCount = '',
     this.rating = '',
     this.heat = '',
+    this.authorMatched = false,
     this.lastChapter = '',
     this.updateTime = '',
     this.itemId = '',
@@ -130,6 +131,7 @@ class FanqieBookItem {
   final String wordCount;
   final String rating;
   final String heat;
+  final bool authorMatched;
   final String lastChapter;
   final String updateTime;
   final String itemId;
@@ -195,11 +197,14 @@ class FanqieBookItem {
     return FanqieBookItem(
       id: id,
       name: firstString(m, <String>[
+        'search_display_name',
         'book_name',
         'bookName',
         'title',
         'series_name',
         'name',
+        'original_book_name',
+        'alias_name',
       ]),
       author: firstString(m, <String>[
         'author',
@@ -242,6 +247,7 @@ class FanqieBookItem {
       ]),
       progress: asDouble(m['read_progress'] ?? m['progress']),
       raw: m,
+      authorMatched: m['search_author_match'] == true,
     );
   }
 
@@ -274,6 +280,7 @@ class FanqieBookItem {
       sourceUrl2: kFanqieWebOrigin,
       mediaType: MediaKind.novel,
       source: 'fanqie',
+      authorMatched: authorMatched,
     );
   }
 }

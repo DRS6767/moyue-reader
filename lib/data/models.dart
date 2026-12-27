@@ -405,6 +405,10 @@ class Book {
   /// 两个源的 book id 不是同一套命名空间，混用会把书旗 id 送到番茄查一本不存在的书。
   final String source;
 
+  /// 搜索结果是否来自「按作者名搜索」命中的作者作品列表（只用于结果卡片标注，
+  /// 不参与持久化与正文阅读）。
+  final bool authorMatched;
+
   const Book({
     required this.name,
     this.author = '',
@@ -424,6 +428,7 @@ class Book {
     this.sourceUrl2 = '',
     this.mediaType = MediaKind.novel,
     this.source = 'fanqie',
+    this.authorMatched = false,
   });
 
   /// 正文在设备上的书：没有远端书源可查。
@@ -483,6 +488,7 @@ class Book {
     String? bookUrl,
     String? sourceUrl,
     String? sourceName,
+    bool? authorMatched,
   }) => Book(
     name: name ?? this.name,
     author: author ?? this.author,
@@ -502,6 +508,7 @@ class Book {
     sourceUrl2: sourceUrl2 ?? this.sourceUrl2,
     mediaType: mediaType ?? this.mediaType,
     source: source ?? this.source,
+    authorMatched: authorMatched ?? this.authorMatched,
   );
 
   Map<String, dynamic> toJson() => {

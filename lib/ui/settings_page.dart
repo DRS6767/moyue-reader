@@ -82,8 +82,7 @@ class SettingsPage extends StatefulWidget {
   /// 顺序要是被人搬错了，光靠肉眼翻设置页很难发现，一条断言比一段注释牢。
   static const List<String> kTitlesInOrder = <String>[
     '书源',
-    '账号管理',
-    '轻小说文库',
+    '第三方文库',
     '漫画',
     '文献',
     '本地',
@@ -395,22 +394,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 }),
       ),
     ]),
-    SettingsSection('账号管理', IosIcons.person_outline_rounded, [
+    SettingsSection('第三方文库', IosIcons.auto_stories_rounded, [
       _row(
         icon: IosIcons.person_outline_rounded,
         title: '账号管理',
-        value: '番茄 · 禁漫 · 文库 · 书源',
+        value: '番茄 · 禁漫 · 文库 · 人人 · SF · 刺猬猫 · Cookie',
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const AccountsPage()))
             .then((_) {
               if (mounted) setState(() {});
             }),
       ),
-    ]),
-    SettingsSection('轻小说文库', IosIcons.auto_stories_rounded, [
       _row(
         icon: IosIcons.auto_stories_rounded,
         title: '文库书城',
+        value: '轻小说 · 人人 · SF · 刺猬猫',
         onTap: () =>
             Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => WenkuPage()))

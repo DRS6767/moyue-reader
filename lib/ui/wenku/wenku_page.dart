@@ -1,7 +1,10 @@
 ///
-/// 数据来自 wenku8，需要登录后才能搜索；网络不通时给的是「线路探测」而不是
-/// 一句「加载失败」——因为这个站点在国内部分网络下确实连不上，
-/// 用户需要能自己确认到底是「站点挂了」还是「我的网络过不去」。
+/// 文库书城：按平台切换的第三方文库搜索入口（轻小说文库 / 人人书库 /
+/// SF 菠萝包 / 刺猬猫），每个平台只搜自己的接口或站点，**不聚合**。
+///
+/// 轻小说文库数据来自 wenku8，需要登录后才能搜索；网络不通时给的是
+/// 「线路探测」而不是一句「加载失败」——因为这个站点在国内部分网络下
+/// 确实连不上，用户需要能自己确认到底是「站点挂了」还是「我的网络过不去」。
 library;
 
 import 'dart:async';
@@ -15,12 +18,18 @@ import 'package:flutter/material.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/book_query.dart';
+import '../../data/ciweimao_api.dart';
+import '../../data/models.dart';
+import '../../data/renren_api.dart';
+import '../../data/sf_app_api.dart';
 import '../../main.dart';
 import '../../wenku/wenku_exception.dart';
 import '../../wenku/wenku_models.dart';
+import '../../wenku/wenku_platforms.dart';
 import '../../wenku/wenku_repository.dart';
 import '../../wenku/wenku_rules.dart';
 import '../accounts_page.dart';
+import '../detail_page.dart';
 import '../search_disclaimer.dart';
 import '../search_feedback.dart';
 import '../search_history.dart';
@@ -36,7 +45,7 @@ class WenkuPage extends StatefulWidget {
   /// 测试可注入受控仓库；正常页面使用全局 [wenku]。
   final WenkuRepository? repo;
 
-  /// 测试可替代统一登录入口；正常页面始终推入统一「账号管理」页的文库项。
+  /// 测试可替代统一登录入口；正常页面始终推入统一「账号管理」页的对应平台项。
   final Future<void> Function(BuildContext context)? loginOverride;
 
   @override
@@ -52,6 +61,7 @@ class _WenkuPageState extends State<WenkuPage> {
   /// 【v1.26.58】检索结果的滚动控制器（挂全站那条细滚动条）。
   final _scroll = ScrollController();
 
+  WenkuPlatform _platform = WenkuPlatform.wenku;
   bool _searching = false;
   int _searchGen = 0;
   String _searchedQuery = '';
@@ -60,7 +70,7 @@ class _WenkuPageState extends State<WenkuPage> {
   int _probeGen = 0;
 
   /// 是否已经搜过一次（v1.26.35）。用来区分「刚进来，该显示历史」
-  /// 和「搜过了但没有结果，该显示空态」—— 两者 `_results` 都是空。
+  /// 和「搜过了但没有结果，该显示空态」—— 两者结果列表都是空。
   bool _hasSearched = false;
 
   BookSearchField _field = BookSearchField.all;
@@ -68,10 +78,29 @@ class _WenkuPageState extends State<WenkuPage> {
   String? _errorDetail;
   bool _errorNeedsLogin = false;
   List<WenkuBookBrief> _results = const [];
+  List<Book> _books = const [];
   bool _loggedIn = false;
   bool _loggingIn = false;
   bool _probing = false;
   String? _probeMsg;
+
+  bool get _isWenku => _platform == WenkuPlatform.wenku;
+
+  String _scopeOf(WenkuPlatform p) => switch (p) {
+    WenkuPlatform.wenku => SearchScope.wenku,
+    WenkuPlatform.renren => SearchScope.renren,
+    WenkuPlatform.sf => SearchScope.sf,
+    WenkuPlatform.cwm => SearchScope.cwm,
+  };
+
+  String get _historyScope => _scopeOf(_platform);
+
+  bool _syncLoggedIn(WenkuPlatform p) => switch (p) {
+    WenkuPlatform.wenku => false,
+    WenkuPlatform.renren => RenrenApi.instance.loggedIn,
+    WenkuPlatform.sf => SfApi.instance.session != null,
+    WenkuPlatform.cwm => CwmApi.instance.session != null,
+  };
 
   @override
   void initState() {
@@ -88,7 +117,7 @@ class _WenkuPageState extends State<WenkuPage> {
     if (query == _searchedQuery) return;
     ++_searchGen;
     final visible =
-        _searching || _hasSearched || _results.isNotEmpty || _error != null;
+        _searching || _hasSearched || _results.isNotEmpty || _books.isNotEmpty || _error != null;
     _searchedQuery = '';
     if (!mounted || !visible) return;
     setState(() {
@@ -98,6 +127,7 @@ class _WenkuPageState extends State<WenkuPage> {
       _errorDetail = null;
       _errorNeedsLogin = false;
       _results = const [];
+      _books = const [];
     });
   }
 
@@ -114,21 +144,64 @@ class _WenkuPageState extends State<WenkuPage> {
     // 只看 Cookie 会把游客判成已登录（站点对游客也下发 jieqiUserInfo），
     // 结果是「显示已登录、搜索却被踢到登录页」。这里问站点要一次真实答案。
     final gen = ++_loginGen;
-    final ok = await _repo.session.verifyLoggedIn();
-    if (!mounted || gen != _loginGen) return false;
+    final platform = _platform;
+    bool ok;
+    if (platform == WenkuPlatform.wenku) {
+      ok = await _repo.session.verifyLoggedIn();
+    } else {
+      ok = _syncLoggedIn(platform);
+    }
+    if (!mounted || gen != _loginGen || platform != _platform) return false;
     setState(() => _loggedIn = ok);
     return ok;
   }
 
-  String get _hint => switch (_field) {
-    BookSearchField.all => '书名 / 作者 / 书籍 ID，空格分隔多词',
-    BookSearchField.title => '输入书名',
-    BookSearchField.author => '输入作者名',
-    BookSearchField.tags => '输入标签',
-    BookSearchField.id => '输入完整书籍 ID',
-  };
+  /// 过滤链：轻小说文库按字段搜，其它平台固定全字段/关键词。
+  String get _hint {
+    if (!_isWenku) return _platform.searchHint;
+    return switch (_field) {
+      BookSearchField.all => '书名 / 作者 / 书籍 ID，空格分隔多词',
+      BookSearchField.title => '输入书名',
+      BookSearchField.author => '输入作者名',
+      BookSearchField.tags => '输入标签',
+      BookSearchField.id => '输入完整书籍 ID',
+    };
+  }
+
+  /// 切换平台：取消旧平台请求、清空搜索框/结果/错误/线路提示，
+  /// 按新平台刷新登录态与历史栏。
+  void _switchPlatform(WenkuPlatform platform) {
+    if (platform == _platform) return;
+    ++_searchGen;
+    ++_loginGen;
+    ++_probeGen;
+    _ctrl.removeListener(_onInputChanged);
+    _ctrl.clear();
+    _ctrl.addListener(_onInputChanged);
+    _lastEditedText = '';
+    _searchedQuery = '';
+    setState(() {
+      _platform = platform;
+      _searching = false;
+      _hasSearched = false;
+      _error = null;
+      _errorDetail = null;
+      _errorNeedsLogin = false;
+      _results = const [];
+      _books = const [];
+      _field = BookSearchField.all;
+      _probing = false;
+      _probeMsg = null;
+      _loggedIn = platform == WenkuPlatform.wenku
+          ? false
+          : _syncLoggedIn(platform);
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    unawaited(_refreshLogin());
+  }
 
   Future<void> _search() async {
+    final platform = _platform;
     final kw = _ctrl.text.trim();
     if (kw.isEmpty) return;
     // 同一个词还在路上：重复点「搜索」或键盘提交不再发第二轮请求。
@@ -137,11 +210,22 @@ class _WenkuPageState extends State<WenkuPage> {
     final gen = ++_searchGen;
     _searchedQuery = kw;
     await ensureSearchDisclaimer(context);
-    if (!mounted || gen != _searchGen) return;
+    if (!mounted || gen != _searchGen || platform != _platform) return;
     _focus.unfocus();
-    // 【v1.26.35】文库也有自己的一栏历史：这里搜的是「文库八万本」，
-    // 与通用书源搜到的东西完全不同，混在一起会误导用户。
-    unawaited(app.addHistory(kw, scope: SearchScope.wenku));
+    if (!_isWenku && !_loggedIn) {
+      setState(() {
+        _searching = false;
+        _hasSearched = true;
+        _error = '登录后才能搜索${platform.label}';
+        _errorDetail = platform.loginRequiredHint;
+        _errorNeedsLogin = true;
+        _results = const [];
+        _books = const [];
+      });
+      return;
+    }
+    // 【v1.26.35】各平台历史分开存放；当前平台只在当前平台自己的历史里。
+    unawaited(app.addHistory(kw, scope: _scopeOf(platform)));
     setState(() {
       _searching = true;
       _hasSearched = true;
@@ -149,28 +233,69 @@ class _WenkuPageState extends State<WenkuPage> {
       _errorDetail = null;
       _errorNeedsLogin = false;
       _results = const [];
+      _books = const [];
     });
+    if (platform == WenkuPlatform.wenku) {
+      try {
+        final list = await _repo.search(kw, field: field);
+        if (!mounted || gen != _searchGen || platform != _platform) return;
+        setState(() {
+          _results = list;
+          _searching = false;
+        });
+      } on WenkuException catch (e) {
+        if (!mounted || gen != _searchGen || platform != _platform) return;
+        setState(() {
+          _searching = false;
+          _error = e.message;
+          _errorDetail = e.detail;
+          _errorNeedsLogin = e.kind == WenkuErrorKind.notLoggedIn;
+          _loggedIn = e.kind != WenkuErrorKind.notLoggedIn && _loggedIn;
+        });
+      } catch (e) {
+        if (!mounted || gen != _searchGen || platform != _platform) return;
+        setState(() {
+          _searching = false;
+          _error = '搜索失败：$e';
+          _errorNeedsLogin = false;
+        });
+      }
+      return;
+    }
     try {
-      final list = await _repo.search(kw, field: field);
-      if (!mounted || gen != _searchGen) return;
+      final List<Book> out;
+      switch (platform) {
+        case WenkuPlatform.renren:
+          out = await searchRenrenPlatform(kw);
+        case WenkuPlatform.sf:
+        case WenkuPlatform.cwm:
+          out = await searchGoSitePlatform(
+            goSite: platform.goSite,
+            label: platform.label,
+            keyword: kw,
+            sourcePool: sources.all,
+          );
+        case WenkuPlatform.wenku:
+          out = const <Book>[];
+      }
+      if (!mounted || gen != _searchGen || platform != _platform) return;
       setState(() {
-        _results = list;
+        _books = out;
         _searching = false;
       });
-    } on WenkuException catch (e) {
-      if (!mounted || gen != _searchGen) return;
+    } on WenkuPlatformSearchException catch (e) {
+      if (!mounted || gen != _searchGen || platform != _platform) return;
       setState(() {
         _searching = false;
         _error = e.message;
-        _errorDetail = e.detail;
-        _errorNeedsLogin = e.kind == WenkuErrorKind.notLoggedIn;
-        _loggedIn = e.kind != WenkuErrorKind.notLoggedIn && _loggedIn;
+        _errorDetail = '只搜索 ${platform.label} 自己的内容，不聚合其它平台。';
+        _errorNeedsLogin = false;
       });
     } catch (e) {
-      if (!mounted || gen != _searchGen) return;
+      if (!mounted || gen != _searchGen || platform != _platform) return;
       setState(() {
         _searching = false;
-        _error = '搜索失败：$e';
+        _error = '${platform.label}搜索失败：$e';
         _errorNeedsLogin = false;
       });
     }
@@ -189,6 +314,7 @@ class _WenkuPageState extends State<WenkuPage> {
       _errorDetail = null;
       _errorNeedsLogin = false;
       _results = const [];
+      _books = const [];
       _probeMsg = null;
     });
     if (query.isNotEmpty) unawaited(_search());
@@ -198,6 +324,11 @@ class _WenkuPageState extends State<WenkuPage> {
   double _searchHeight(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return math.max(44, (14.5 * 1.35 * scale) + 16);
+  }
+
+  double _chipHeight(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return math.max(Ios27Sizes.touchTarget, (12 * 1.25 * scale) + 10);
   }
 
   double _probeExtraHeight(BuildContext context) {
@@ -228,28 +359,30 @@ class _WenkuPageState extends State<WenkuPage> {
       Ios27Sizes.touchTarget,
       (T.title.fontSize ?? 22) * (T.title.height ?? 1.273) * scale,
     );
-    final tabHeight = math.max(
-      Ios27Sizes.touchTarget,
-      (12 * 1.25 * scale) + 10,
-    );
+    final chipHeight = _chipHeight(context);
+    final searchExtras = _isWenku ? (9 + chipHeight) : 0.0;
+    final probeExtra = _isWenku ? _probeExtraHeight(context) : 0.0;
     return 8 +
         titleHeight +
         8 +
+        chipHeight +
+        8 +
         _searchHeight(context) +
-        9 +
-        tabHeight +
+        searchExtras +
         10 +
-        _probeExtraHeight(context);
+        probeExtra;
   }
 
   Future<void> _probe() async {
+    if (!_isWenku) return;
+    final platform = _platform;
     final gen = ++_probeGen;
     setState(() {
       _probing = true;
       _probeMsg = null;
     });
     final ok = await _repo.probeMirror();
-    if (!mounted || gen != _probeGen) return;
+    if (!mounted || gen != _probeGen || platform != _platform) return;
     setState(() {
       _probing = false;
       _probeMsg = ok == null
@@ -261,6 +394,7 @@ class _WenkuPageState extends State<WenkuPage> {
 
   Future<void> _openLogin() async {
     if (_loggingIn) return;
+    final platform = _platform;
     final retryQuery = _errorNeedsLogin ? _ctrl.text.trim() : '';
     _loggingIn = true;
     try {
@@ -268,21 +402,25 @@ class _WenkuPageState extends State<WenkuPage> {
       if (override != null) {
         await override(context);
       } else {
-        await Navigator.of(
-          context,
-        ).push(
+        await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => const AccountsPage(
-              focus: 'wenku',
+            builder: (_) => AccountsPage(
+              focus: platform.loginFocus,
               popOnLogin: true,
             ),
           ),
         );
       }
       final ok = await _refreshLogin();
-      if (!mounted || !ok || !_errorNeedsLogin || retryQuery.isEmpty) return;
-      // 登录成功并返回原页后，旧的“会话失效”错误已经失效；若关键词没变，
-      // 直接续跑刚才的搜索，用户不必再手动点一次。
+      if (!mounted ||
+          !ok ||
+          !_errorNeedsLogin ||
+          retryQuery.isEmpty ||
+          platform != _platform) {
+        return;
+      }
+      // 登录成功并返回原页后，旧的「未登录/会话失效」错误已经失效；
+      // 若关键词没变，直接续跑刚才的搜索，用户不必再手动点一次。
       setState(() {
         _error = null;
         _errorDetail = null;
@@ -305,6 +443,7 @@ class _WenkuPageState extends State<WenkuPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _header(),
+          TabletFrame(maxWidth: Layout.listMaxWidth, child: _platformSwitcher()),
           TabletFrame(maxWidth: Layout.listMaxWidth, child: _searchBar()),
         ],
       ),
@@ -329,7 +468,7 @@ class _WenkuPageState extends State<WenkuPage> {
           const SizedBox(width: 2),
           Expanded(
             child: Text(
-              '轻小说文库',
+              '文库书城',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: T.title,
@@ -368,6 +507,57 @@ class _WenkuPageState extends State<WenkuPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _platformSwitcher() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final p in WenkuPlatform.values) ...[
+              _platformChip(
+                p,
+                p == _platform,
+                () => _switchPlatform(p),
+              ),
+              if (p != WenkuPlatform.values.last) const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _platformChip(WenkuPlatform p, bool on, VoidCallback tap) {
+    return Pressable(
+      key: ValueKey<String>('wenku:platform:${p.key}'),
+      onTap: tap,
+      scale: 0.96,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: _chipHeight(context)),
+        child: Center(
+          widthFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+            decoration: ShapeDecoration(
+              color: on ? AppColors.accent : AppColors.surface,
+              shape: Ios27Radii.shape(Ios27Radii.md),
+            ),
+            child: Text(
+              p.label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                color: on ? AppColors.bg : AppColors.inkSoft,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -434,77 +624,79 @@ class _WenkuPageState extends State<WenkuPage> {
               ],
             ),
           ),
-          const SizedBox(height: 9),
-          Row(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+          if (_isWenku) ...[
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in const [
+                          BookSearchField.all,
+                          BookSearchField.title,
+                          BookSearchField.author,
+                          BookSearchField.id,
+                        ]) ...[
+                          _tab(f.label, _field == f, () => _setField(f)),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Pressable(
+                  onTap: _probing ? null : _probe,
                   child: Row(
                     children: [
-                      for (final f in const [
-                        BookSearchField.all,
-                        BookSearchField.title,
-                        BookSearchField.author,
-                        BookSearchField.id,
-                      ]) ...[
-                        _tab(f.label, _field == f, () => _setField(f)),
-                        const SizedBox(width: 8),
-                      ],
+                      if (_probing)
+                        SizedBox(
+                          width: 11,
+                          height: 11,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.6,
+                            color: AppColors.inkSoft,
+                          ),
+                        )
+                      else
+                        Icon(
+                          IosIcons.wifi_tethering_rounded,
+                          size: 13,
+                          color: AppColors.inkSoft,
+                        ),
+                      const SizedBox(width: 4),
+                      Text('检测线路', style: T.caption),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Pressable(
-                onTap: _probing ? null : _probe,
-                child: Row(
-                  children: [
-                    if (_probing)
-                      SizedBox(
-                        width: 11,
-                        height: 11,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.6,
-                          color: AppColors.inkSoft,
-                        ),
-                      )
-                    else
-                      Icon(
-                        IosIcons.wifi_tethering_rounded,
-                        size: 13,
-                        color: AppColors.inkSoft,
-                      ),
-                    const SizedBox(width: 4),
-                    Text('检测线路', style: T.caption),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (_probeMsg != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 9,
-                ),
-                decoration: ShapeDecoration(
-                  color: AppColors.accentSoft,
-                  shape: Ios27Radii.shape(Ios27Radii.sm),
-                ),
-                child: Text(
-                  _probeMsg!,
-                  style: TextStyle(
-                    fontSize: 12.2,
-                    height: 1.5,
-                    color: AppColors.inkSoft,
+              ],
+            ),
+            if (_probeMsg != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 9,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: AppColors.accentSoft,
+                    shape: Ios27Radii.shape(Ios27Radii.sm),
+                  ),
+                  child: Text(
+                    _probeMsg!,
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      height: 1.5,
+                      color: AppColors.inkSoft,
+                    ),
                   ),
                 ),
               ),
-            ),
+          ],
         ],
       ),
     );
@@ -556,7 +748,10 @@ class _WenkuPageState extends State<WenkuPage> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('正在检索文库…', style: T.caption),
+              Text(
+                _isWenku ? '正在检索文库…' : '正在检索${_platform.label}…',
+                style: T.caption,
+              ),
             ],
           ),
         ),
@@ -567,12 +762,13 @@ class _WenkuPageState extends State<WenkuPage> {
       return _errorView(topInset);
     }
 
-    if (_results.isEmpty) {
-      // 【v1.26.35】还没搜过时，搜索框下面先铺历史记录（和「找书」同一套观感）。
-      // 搜过了但没结果就老老实实给空态 —— 那种时候把历史顶上来会让人以为
-      // 「刚才那次搜索根本没发生」。
+    final count = _isWenku ? _results.length : _books.length;
+    if (count == 0) {
+      // 【v1.26.35】还没搜过时，搜索框下面先铺当前平台的历史记录（和「找书」
+      // 同一套观感）。搜过了但没结果就老老实实给空态 —— 那种时候把历史顶上来
+      // 会让人以为「刚才那次搜索根本没发生」。
       if (!_hasSearched) {
-        final hist = app.historyOf(SearchScope.wenku);
+        final hist = app.historyOf(_historyScope);
         if (hist.isNotEmpty) {
           return ListView(
             controller: _scroll,
@@ -584,7 +780,7 @@ class _WenkuPageState extends State<WenkuPage> {
             ),
             children: [
               SearchHistoryBoard(
-                scope: SearchScope.wenku,
+                scope: _historyScope,
                 onPick: (k) {
                   _ctrl.text = k;
                   _search();
@@ -605,11 +801,15 @@ class _WenkuPageState extends State<WenkuPage> {
             ? IosIcons.search_off_rounded
             : IosIcons.auto_stories_outlined,
         title: !_loggedIn
-            ? '文库要求登录后才能搜索'
-            : (_hasSearched ? '没有找到相关书籍' : '输入书名或作者，从文库八万本里找'),
+            ? _platform.loginRequiredTitle
+            : (_hasSearched ? '没有找到相关书籍' : _platform.idleTitle),
         hint: !_loggedIn
-            ? '先登录文库账号，再开始搜索。'
-            : (_hasSearched ? '换个关键词或搜索字段再试。' : null),
+            ? _platform.loginRequiredHint
+            : (_hasSearched
+                  ? (_isWenku ? '换个关键词或搜索字段再试。' : '换个关键词再试。')
+                  : (_isWenku
+                        ? null
+                        : '只搜索 ${_platform.label} 自己的内容，不聚合其它平台。')),
         retry: _loggedIn && _hasSearched ? _search : null,
         action: !_loggedIn
             ? PrimaryButton(label: '去登录', onTap: _openLogin)
@@ -617,26 +817,53 @@ class _WenkuPageState extends State<WenkuPage> {
       );
     }
 
-    // 文库搜索结果只有书名和封面，站点不返回更新时间/评分：排序控件无论选
-    // 哪档都不会变，所以不给假入口，保留站点默认顺序并把这件事写出来。
+    if (_isWenku) {
+      // 文库搜索结果只有书名和封面，站点不返回更新时间/评分：排序控件无论选
+      // 哪档都不会变，所以不给假入口，保留站点默认顺序并把这件事写出来。
+      return ListView.builder(
+        controller: _scroll,
+        padding: EdgeInsets.only(
+          top: topInset,
+          bottom: PageChrome.bottomInsetOf(context),
+        ),
+        itemCount: _results.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 16, 6),
+              child: Text('找到 ${_results.length} 本 · 按文库默认顺序', style: T.caption),
+            );
+          }
+          final b = _results[i - 1];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: EnterIn(index: (i - 1).clamp(0, 6), child: _resultRow(b)),
+          );
+        },
+      );
+    }
+
     return ListView.builder(
       controller: _scroll,
       padding: EdgeInsets.only(
         top: topInset,
         bottom: PageChrome.bottomInsetOf(context),
       ),
-      itemCount: _results.length + 1,
+      itemCount: _books.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 2, 16, 6),
-            child: Text('找到 ${_results.length} 本 · 按文库默认顺序', style: T.caption),
+            child: Text(
+              '找到 ${_books.length} 本 · 仅来自${_platform.label}',
+              style: T.caption,
+            ),
           );
         }
-        final b = _results[i - 1];
+        final b = _books[i - 1];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: EnterIn(index: (i - 1).clamp(0, 6), child: _resultRow(b)),
+          child: EnterIn(index: (i - 1).clamp(0, 6), child: _bookRow(b)),
         );
       },
     );
@@ -644,6 +871,22 @@ class _WenkuPageState extends State<WenkuPage> {
 
   Widget _errorView(double topInset) {
     final hint = _errorDetail?.trim().isNotEmpty == true ? _errorDetail : null;
+    if (!_isWenku) {
+      return SearchFeedback(
+        top: topInset,
+        bottom: PageChrome.bottomInsetOf(context),
+        controller: _scroll,
+        icon: _errorNeedsLogin
+            ? IosIcons.lock_outline_rounded
+            : IosIcons.cloud_off_rounded,
+        title: _error!,
+        hint: hint,
+        retry: _errorNeedsLogin ? null : _search,
+        action: _errorNeedsLogin
+            ? PrimaryButton(label: '去登录', onTap: _openLogin)
+            : null,
+      );
+    }
     final probe = GhostButton(
       label: _probing ? '正在检测线路…' : '检测线路',
       onTap: _probing ? null : _probe,
@@ -669,6 +912,79 @@ class _WenkuPageState extends State<WenkuPage> {
               ],
             )
           : probe,
+    );
+  }
+
+  Widget _bookRow(Book b) {
+    final meta = <String>[
+      if (b.author.isNotEmpty) b.author,
+      if (b.status.isNotEmpty) b.status,
+      if (b.lastChapter.isNotEmpty) '最新：${b.lastChapter}',
+    ].join(' · ');
+    return Pressable(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => DetailPage(book: b)),
+        );
+      },
+      scale: 0.99,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: ShapeDecoration(
+          color: AppColors.surface,
+          shape: Ios27Radii.shape(Ios27Radii.md),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Cover(
+              url: b.coverUrl,
+              title: b.name,
+              width: 54,
+              height: 74,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 2),
+                  Text(
+                    b.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      meta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.caption,
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '仅来自${_platform.label}',
+                    style: T.caption.copyWith(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              IosIcons.chevron_right_rounded,
+              size: 18,
+              color: AppColors.inkSoft,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

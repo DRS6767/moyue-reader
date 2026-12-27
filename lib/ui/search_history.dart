@@ -23,6 +23,15 @@ class SearchScope {
   /// 「轻小说文库」页。
   static const String wenku = 'wenku';
 
+  /// 「文库书城」里的人人书库平台（v1.35.9）。
+  static const String renren = 'renren';
+
+  /// 「文库书城」里的 SF 菠萝包平台（v1.35.9）。
+  static const String sf = 'sf';
+
+  /// 「文库书城」里的刺猬猫平台（v1.35.9）。
+  static const String cwm = 'cwm';
+
   /// 「文献库」页（v1.26.38）。
   ///
   /// 独立一栏的理由和上面一样，而且更强：文献库搜的是论文 / 公版书 / DOI，
