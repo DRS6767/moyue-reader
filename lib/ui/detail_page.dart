@@ -16,7 +16,6 @@ import '../data/review_models.dart';
 import '../data/source_diag.dart';
 import '../data/source_repo.dart';
 import '../main.dart';
-import '../assistant/tools/cover_tools.dart';
 import '../wenku/wenku_binder.dart';
 import 'author_page.dart';
 import 'detail_reviews_strip.dart';
@@ -37,6 +36,7 @@ import 'reader_page.dart';
 import 'platform_review_page.dart';
 import 'shelf_reading.dart';
 import 'widgets.dart';
+import 'cover_picker_sheet.dart';
 
 import 'package:moyue_reader/core/ios27.dart';
 
@@ -712,10 +712,10 @@ class _DetailPageState extends State<DetailPage> {
                 createRectTween: heroCoverRectTween(
                   widget.coverHeroTag ?? 'book-cover:${widget.book.id}',
                 ),
-                // 封面即入口：点一下就去内置书源找一轮带编号的候选。
-                // `_book` 还没加载完也能点 —— collect 只用书名和来源。
+                // 封面点一下是**放大看图**（不再是强行弹「正在搜索封面」）；
+                // 放大页顶部有「去搜索封面」，可自由改书名关键词再挑候选。
                 child: Pressable(
-                  onTap: _pickCoverCandidates,
+                  onTap: _openCoverViewer,
                   child: Cover(
                     url: _book.coverUrl,
                     title: _book.name,
@@ -742,11 +742,26 @@ class _DetailPageState extends State<DetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 2),
-                      Text(
-                        _book.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: T.title,
+                      GestureDetector(
+                        onLongPress: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: _book.name),
+                          );
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('已复制书名'),
+                                duration: Duration(seconds: 1),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          _book.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: T.title,
+                        ),
                       ),
                       SizedBox(height: 7),
                       if (_loading) ...[
@@ -1637,266 +1652,24 @@ class _DetailPageState extends State<DetailPage> {
         .showSnackBar(SnackBar(content: Text('已下载 $_cacheTotal 话')));
   }
 
-  /// 点封面 → 去全部内置书源找一轮候选，带编号摆出来让用户点。
-  ///
-  /// 【为什么详情页要有自己的入口】用户不是每次都想先开 AI 对话说「帮我换
-  /// 封面」——人已经在书的详情页了，「这张封面不好看」的第一反应就是点它。
-  /// 数据与 AI 的 `propose_book_covers` 完全同源（[CoverTools.collect]），
-  /// 落地也走同一个 [CoverTools.apply]，只是把「说话」换成了「点」。
-  Future<void> _pickCoverCandidates() async {
-    var busy = false;
-    // 上一轮找过的先顶上，省得同一本书反复点还要从「转圈」重新等一遍。
-    var items = CoverTools.lastProposed(_book.id);
-    var loading = items.isEmpty;
-    StateSetter? setSheet;
-    var started = false;
-    // 面板是否已经关掉。`collect` 最长 14 秒，用户很可能中途关面板走人；
-    // 此时 `await sheet` 先返回，但 load()/pick() 还在跑。它们回来时必须
-    // 认这个标记 —— 否则会对已经 dispose 的 StatefulBuilder 调 setState，
-    // 抛「setState() called after dispose」，用户看到的就是点封面报错/卡住。
-    var closed = false;
-
-    // 安全地改面板状态：面板关了 / 页没了就丢弃，绝不对死 State 动手。
-    void safeSet(void Function() fn) {
-      if (closed || !mounted) return;
-      try {
-        setSheet?.call(fn);
-      } catch (_) {
-        // 极端竞态（面板正在 dispose 的那一帧）也吞掉，不让它冒泡。
-      }
+  /// 点封面 → 放大看原图；放大页顶部有「去搜索封面」。
+  Future<void> _openCoverViewer() async {
+    final b = _book;
+    final url = b.coverUrl.trim();
+    if (url.isEmpty) {
+      // 还没有封面：直接打开「自由改关键词搜索」面板，不弹一张空白大图。
+      await showCoverPickerSheet(context, b);
+      return;
     }
-
-    Future<void> load() async {
-      // collect 是重网络操作（原站详情页 + 全源搜索 + 逐张验真），任何一步
-      // 抛出、或面板中途被关掉，都不能让 loading 永远停在 true —— 那会让
-      // 面板卡在「正在去内置书源找封面…」，点封面像没反应。
-      List<CoverCandidate> found;
-      try {
-        found = await CoverTools.collect(_book, limit: 9);
-      } catch (_) {
-        found = const <CoverCandidate>[];
-      }
-      safeSet(() {
-        items = found;
-        loading = false;
-      });
-    }
-
-    Future<void> pick(CoverCandidate c) async {
-      if (busy) return;
-      safeSet(() => busy = true);
-      final r = await CoverTools.apply(_book, c.url, referer: c.referer);
-      if (!mounted) return;
-      if (!r.ok) {
-        safeSet(() => busy = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(r.message)));
-        return;
-      }
-      // apply 写进书里的是本地 file:// 地址，书架上那份 Book 才是最新真值；
-      // 不在书架（搜到还没加入）的书就拿返回的地址自己更新展示。
-      final latest = app.shelfItemForId(_book.id)?.book;
-      final fileUrl = r.data?['cover']?.toString() ?? '';
-      setState(() {
-        _book =
-            latest ??
-            (fileUrl.isEmpty ? _book : _book.copyWith(coverUrl: fileUrl));
-      });
-      // 只在面板还开着时才 pop（关的是这个 sheet）；用户若已在 apply 期间
-      // 自己关掉了面板，closed 为真，此时再 pop 会误退到详情页。
-      if (!closed) Navigator.of(context).pop();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('已换封面：第 ${c.index} 张')));
-    }
-
-    final sheet = showSheet<void>(
+    await showCoverViewerSheet(
       context,
-      StatefulBuilder(
-        builder: (ctx, setSt) {
-          ThemeScope.watch(ctx);
-          setSheet = setSt;
-          if (!started) {
-            started = true;
-            // build 期间不能改状态：首帧把面板（含「正在找」）画出来之后才出发。
-            WidgetsBinding.instance.addPostFrameCallback((_) => load());
-          }
-          return _coverPickView(
-            loading: loading,
-            items: items,
-            busy: busy,
-            onPick: pick,
-          );
-        },
-      ),
-    );
-    await sheet;
-    closed = true;
-    setSheet = null;
-  }
-
-  /// 换封面面板：「正在去内置书源找封面…」→ 带编号的候选（或空态）。
-  Widget _coverPickView({
-    required bool loading,
-    required List<CoverCandidate> items,
-    required bool busy,
-    required ValueChanged<CoverCandidate> onPick,
-  }) {
-    final empty = items.isEmpty;
-    return TabletFrame(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 10),
-              child: Text(
-                loading && empty ? '正在去内置书源找封面…' : '选一张封面',
-                style: T.section,
-              ),
-            ),
-            if (loading && empty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              )
-            else if (empty)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '没找到可用封面：原站详情页和内置书源都没给出能显示的图。',
-                      style: T.caption,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Pressable(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        '关闭',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else ...[
-              // 最多 9 张：不横向滑，直接换行铺开，一屏能看全再挑。
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 430),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 14,
-                    children: [
-                      for (final c in items)
-                        _coverPickCell(c, busy: busy, onTap: onPick),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text('点哪张就用哪张；也可以直接跟 AI 说「用第几张」。', style: T.caption),
-            ],
-          ],
-        ),
-      ),
+      coverUrl: url,
+      title: b.name,
+      referer: b.bookUrl,
+      onSearchCover: () => showCoverPickerSheet(context, b),
     );
   }
 
-  Widget _coverPickCell(
-    CoverCandidate c, {
-    required bool busy,
-    required ValueChanged<CoverCandidate> onTap,
-  }) {
-    return SizedBox(
-      width: 86,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Pressable(
-            onTap: busy ? null : () => onTap(c),
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                  child: Cover(
-                    url: c.url,
-                    title: c.source,
-                    width: 86,
-                    height: 116,
-                    referer: c.referer.isEmpty ? null : c.referer,
-                  ),
-                ),
-                // 序号徽标：位置/样式和 AI 对话里的封面卡一致，数字就是 index，
-                // 用户说「用第 3 个」时眼睛看到的就是这个 3。
-                Positioned(
-                  left: 5,
-                  top: 5,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.bg.withValues(alpha: 0.82),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '${c.index > 0 ? c.index : '?'}',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                ),
-                if (busy)
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.bg.withValues(alpha: 0.45),
-                        borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                      ),
-                      child: const Center(
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 1.6),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            c.source.isEmpty ? '封面 ${c.index}' : c.source,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10, color: AppColors.inkFaint),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showSources() {
     final alternatives = SourceRepo.sortByWeight(

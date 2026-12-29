@@ -1,1854 +1,1854 @@
 [
- {
-  "bookSourceName": "商店小说（优）",
-  "bookSourceUrl": "https://www.16kbook.net",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceComment": "// Error: 发现正文失效",
-  "enabled": false,
-  "bookSourceType": 0,
-  "searchUrl": "https://www.16kbook.net/search.php?q={{key}}&p={{page}}",
-  "ruleSearch": {
-   "author": "dd.1@span@text",
-   "bookList": "class.col-12 col-md-6",
-   "bookUrl": "h3@a@href",
-   "checkKeyWord": "我的",
-   "coverUrl": "dt@a@img@src",
-   "lastChapter": "dd.4@a@text",
-   "name": "h3@a@text##\\]|\\["
-  },
-  "ruleBookInfo": {
-   "author": "@get:{a}",
-   "coverUrl": "@get:{c}",
-   "init": "@put:{n:\"[property$=book_name]@content\",\na:\"[property$=author]@content\",\nk:\"[property~=category|status|update_time]@content\",\nl:\"[property$=lastest_chapter_name]@content\",\ni:\"[property$=description]@content\",\nc:\"[property$=image]@content\"}",
-   "intro": "@get:{i}",
-   "kind": "@get:{k}",
-   "lastChapter": "@get:{l}",
-   "name": "@get:{n}"
-  },
-  "ruleToc": {
-   "chapterList": "@css:.book_list2 ul li",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href"
-  },
-  "ruleContent": {
-   "content": "class.font_max@html"
-  },
-  "cleanTxt": "第\\(\\d+/\\d+\\)页"
- },
- {
-  "bookSourceName": "23.224.242.55 · 自动配源",
-  "bookSourceUrl": "http://23.224.242.55",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://23.224.242.55/ar.php?keyWord={{key}}",
-  "ruleSearch": {
-   "bookList": ".txt-list a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".section-list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《秦氏仙朝》 31章 / 首章622字；目录 http://23.224.242.55/book/57616/；可搜可扒。"
- },
- {
-  "bookSourceName": "23.225.143.232 · 自动配源",
-  "bookSourceUrl": "http://23.225.143.232",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://23.225.143.232/ar.php?keyWord={{key}}",
-  "ruleSearch": {
-   "bookList": ".txt-list a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".section-list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《绝世武神》 31章 / 首章1630字；目录 http://23.225.143.232/ldks/40057/；可搜可扒。"
- },
- {
-  "bookSourceName": "35ge.info · 自动配源",
-  "bookSourceUrl": "http://www.35ge.info",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.35ge.info/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "万相之王",
-   "chapters": 1655,
-   "chars": 7503,
-   "tocUrl": "http://www.35ge.info/xs/249/249683/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "aidusk.info · 自动配源",
-  "bookSourceUrl": "http://www.aidusk.info",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.aidusk.info/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".t1 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".book_con_list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "神秘复苏",
-   "chapters": 1412,
-   "chars": 2120,
-   "tocUrl": "http://www.aidusk.info/t/41479/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "www.aixiashu.la · 实网验收",
-  "bookSourceUrl": "http://www.aixiashu.la",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1208 章（.box_con a），首章 21 字、质量分 80。",
-  "enabled": true,
-  "searchUrl": "http://www.aixiashu.la/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".grid a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".box_con a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  }
- },
- {
-  "bookSourceName": "bequ6.info · 自动配源",
-  "bookSourceUrl": "http://www.bequ6.info",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.bequ6.info/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "tr a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "胎穿七零：我靠读书带全家致富",
-   "chapters": 1293,
-   "chars": 2067,
-   "tocUrl": "http://www.bequ6.info/153_153577/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "笔趣阁小说网",
-  "bookSourceUrl": "https://www.biqu5200.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "https://www.biqu5200.com/search.php?q={{key}}&p={{page}}",
-  "ruleSearch": {
-   "author": "class.book_other@span@text",
-   "bookList": "class.col-12 col-md-6@dl",
-   "bookUrl": "dt.0@a@href",
-   "coverUrl": "dt.0@a@img@src",
-   "intro": "",
-   "kind": "h3@text##\\[(.*)\\].*##$1",
-   "lastChapter": "class.book_other@a@text",
-   "name": "h3@text##\\[.*\\]",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "class.options@li.0@a@text",
-   "coverUrl": "class.img-thumbnail@img@src",
-   "intro": "[property=\"og:description\"]@content",
-   "kind": "",
-   "lastChapter": "class.col-12.-1@a@text",
-   "name": "class.col-9 col-md-10 pl-md-3 info@h1@text",
-   "canReName": "",
-   "tocUrl": "",
-   "wordCount": "",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "class.book_list book_list2@class.col-md-3@a",
-   "chapterName": "text",
-   "chapterUrl": "href",
-   "isVip": "",
-   "isVolume": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "class.font_max@html##第(.*)页",
-   "nextContentUrl": "id.next@a@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": "##.*\\.com[\\S\\s]*##"
-  },
-  "_salvage": {
-   "bucket": "has_logic",
-   "mode": "drop_aux",
-   "degraded": true,
-   "plan": [
-    {
-     "field": "ruleToc.nextTocUrl",
-     "action": "drop",
-     "reason": "脚本含控制流或取值加工：含控制流/取值加工：if(src.match(/R/)){\n\tlis / .match(/R/)){\n\tlist=[]; / =[];\n let a=src.match(/R"
-    }
-   ]
-  }
- },
- {
-  "bookSourceName": "biqubao9.com · 自动配源",
-  "bookSourceUrl": "http://biqubao9.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://biqubao9.com/?s={{key}}",
-  "ruleSearch": {
-   "bookList": "#main a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《武道凌天》 6405章 / 首章2158字；目录 http://biqubao9.com/book/22783/；可搜可扒。"
- },
- {
-  "bookSourceName": "biqudu.com · 自动配源",
-  "bookSourceUrl": "https://biqudu.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://biqudu.com/?s={{key}}",
-  "ruleSearch": {
-   "bookList": ".wrap a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".listmain a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##<script[\\s\\S]*?</script>##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《凡人修仙之仙界篇》 1400章 / 首章3654字；目录 https://biqudu.com/72_72401/；可搜可扒。"
- },
- {
-  "bookSourceName": "biquge345.com · 自动配源",
-  "bookSourceUrl": "https://biquge345.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://biquge345.com/?s={{key}}",
-  "ruleSearch": {
-   "bookList": ".menu a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "ul.info a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#txt@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《庆余年2：范闲回京》 1065章 / 首章2139字；目录 https://biquge345.com/book/31507/；可搜可扒。"
- },
- {
-  "bookSourceName": "biquge7.xyz · 自动配源",
-  "bookSourceUrl": "https://biquge7.xyz",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://biquge7.xyz/search?keyword={{key}}",
-  "ruleSearch": {
-   "bookList": ".title a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": ".text@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《光阴之外》 1357章 / 首章3969字；目录 https://biquge7.xyz/50526；可搜可扒。"
- },
- {
-  "bookSourceName": "biqugere.net · 自动配源",
-  "bookSourceUrl": "http://www.biqugere.net",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.biqugere.net/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "#wrapper a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": ".content@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《斗破苍穹》 1682章 / 首章2748字；目录 http://www.biqugere.net/biquge/25300/；可搜可扒。"
- },
- {
-  "bookSourceName": "biqvge99.cc · 自动配源",
-  "bookSourceUrl": "https://www.biqvge99.cc",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://www.biqvge99.cc/?s={{key}}",
-  "ruleSearch": {
-   "bookList": ".p10 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".listmain a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "阴阳石",
-   "chapters": 1393,
-   "chars": 2064,
-   "tocUrl": "https://www.biqvge99.cc/book/1869804321/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "blxs.la · 自动配源",
-  "bookSourceUrl": "https://www.blxs.la",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://www.blxs.la/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "#nr a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《黄金瞳》 1320章 / 首章4299字；目录 https://www.blxs.la/1/1077/；可搜可扒。"
- },
- {
-  "bookSourceName": "bqg139.com · 自动配源",
-  "bookSourceUrl": "https://bqg139.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://bqg139.com/search?q={{key}}",
-  "ruleSearch": {
-   "bookList": ".result-info a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".chapter-list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": ".chapter-content@html##<h1[\\s\\S]*?</h1>##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《葬神棺》 107章 / 首章2998字；目录 https://bqg139.com/xuanhuan/10865；可搜可扒。"
- },
- {
-  "bookSourceName": "笔趣阁3",
-  "bookSourceUrl": "https://www.conglianhao.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "/search/,{\n\t\"body\": \"searchkey={{key}}&searchtype=all&Submit=\",\n\t\"method\": \"POST\"\n}",
-  "ruleSearch": {
-   "author": "p.0@textNodes",
-   "bookList": "[class=\"searchresult\"]",
-   "bookUrl": "a.1@href",
-   "coverUrl": "img@src",
-   "intro": "p.-2@text",
-   "kind": "a.0@text",
-   "lastChapter": "p.-1@text",
-   "name": "a.1@text",
-   "wordCount": "p.0@span.0@text"
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "[property=\"og:novel:author\"]@content",
-   "coverUrl": "[property=\"og:image\"]@content",
-   "intro": "[property=\"og:description\"]@content",
-   "kind": "[property=\"og:novel:category\"]@content&&[property=\"og:novel:update_time\"]@content",
-   "lastChapter": "[property=\"og:novel:lastest_chapter_name\"]@content",
-   "name": "[property=\"og:title\"]@content",
-   "canReName": "",
-   "tocUrl": "",
-   "wordCount": "",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "[id=\"ul_all_chapters\"]@li",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href",
-   "isVip": "",
-   "isVolume": "",
-   "nextTocUrl": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "[id=\"article\"]@html",
-   "nextContentUrl": "text.下一页@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": ""
-  },
-  "_salvage": {
-   "bucket": "replace_only",
-   "mode": "drop_aux",
-   "degraded": true,
-   "plan": [
-    {
-     "field": "ruleContent.replaceRegex",
-     "action": "drop",
-     "reason": "字段本身只有脚本，没有 CSS 取值段"
-    }
-   ]
-  }
- },
- {
-  "bookSourceName": "dawenxue.xyz · 自动配源",
-  "bookSourceUrl": "https://dawenxue.xyz",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://dawenxue.xyz/search/?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".theme-feidu a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#chaptercontent@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《让你修仙，没让你祸害修仙界啊！》 1086章 / 首章5198字；目录 https://dawenxue.xyz/book/0_136/；可搜可扒。"
- },
- {
-  "bookSourceName": "ebookbao.org · 自动配源",
-  "bookSourceUrl": "http://www.ebookbao.org",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": false,
-  "searchUrl": "http://www.ebookbao.org/?s={{key}}",
-  "ruleSearch": {
-   "bookList": "#main a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "盛世帝女",
-   "chapters": 656,
-   "chars": 3031,
-   "tocUrl": "http://www.ebookbao.org/book/256/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "huoyzw.com · 自动配源",
-  "bookSourceUrl": "http://www.huoyzw.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.huoyzw.com/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "无良神医",
-   "chapters": 971,
-   "chars": 1419,
-   "tocUrl": "http://www.huoyzw.com/xs/181/181808/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "ibiquge.info · 自动配源",
-  "bookSourceUrl": "http://www.ibiquge.info",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.ibiquge.info/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".s2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《夜无疆》 902章 / 首章5901字；目录 http://www.ibiquge.info/51_51561/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "www.idingdiange.com · 实网验收",
-  "bookSourceUrl": "http://www.idingdiange.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#list a），首章 115 字、质量分 65。目录选择器由书页反推（旧值 #list dd a 在页面上并不存在）。搜索结果条目由结果页反推为 .novelslistss a。",
-  "enabled": true,
-  "searchUrl": "http://www.idingdiange.com/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslistss a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  }
- },
- {
-  "bookSourceName": "liudatxt.com · 自动配源",
-  "bookSourceUrl": "http://liudatxt.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://liudatxt.com/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".list_center a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#readerlist a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《仙工开物》 1037章 / 首章2334字；目录 http://liudatxt.com/so/143585/；可搜可扒。"
- },
- {
-  "bookSourceName": "bbiquge8",
-  "bookSourceUrl": "http://m.bbiquge8.net",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://m.bbiquge8.net/search.html?searchkey={{key}}",
-  "ruleSearch": {
-   "author": ".pt-info.0@a@text",
-   "bookList": ".pt-novel",
-   "bookUrl": ".pt-name@a@href",
-   "checkKeyWord": "之上",
-   "kind": ".pt-info.1@a@text",
-   "lastChapter": ".ptm-text-cut@text",
-   "name": ".pt-name@a@text"
-  },
-  "ruleBookInfo": {
-   "author": ".pt-info.0@a@text",
-   "coverUrl": ".baseinfo@img@src",
-   "init": "",
-   "intro": ".intro@text",
-   "kind": ".pt-info.1@a@text",
-   "lastChapter": ".ptm-list-view-cell.0@text",
-   "name": ".pt-name.0@a@text",
-   "tocUrl": ".ptm-card-footer@a@href"
-  },
-  "ruleToc": {
-   "chapterList": ".ptm-list-view-cell",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href",
-   "nextTocUrl": "text.下一页@href"
-  },
-  "ruleContent": {
-   "content": ".chaptercontent@p@html",
-   "nextContentUrl": "text.下一页@href"
-  }
- },
- {
-  "bookSourceName": "抖音小说",
-  "bookSourceUrl": "https://m.douyinxs.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceComment": "搜索间隔30秒",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "/search/,{\n  \"body\": \"searchkey={{key}}\",\n  \"method\": \"POST\"\n}",
-  "ruleSearch": {
-   "author": ".author.0@text",
-   "bookList": ".bookbox",
-   "bookUrl": "a.1@href",
-   "checkKeyWord": "剑来",
-   "coverUrl": "img@src",
-   "intro": "",
-   "kind": ".author.1@text##类型：",
-   "lastChapter": "a.-1@text",
-   "name": "h4@text"
-  },
-  "ruleBookInfo": {
-   "author": "@get:{a}",
-   "coverUrl": "@get:{c}",
-   "init": "@put:{n:\"[property$=book_name]@content\",\n\ta:\"[property$=author]@content\",\nk:\"[property~=category|status|update_time]@content\",\nl:\"[property$=latest_chapter_name]@content\",\ni:\"[property$=description]@content\",\nc:\"[property$=image]@content\"}",
-   "intro": "@get:{i}",
-   "kind": "@get:{k}",
-   "lastChapter": "@get:{l}",
-   "name": "@get:{n}"
-  },
-  "ruleToc": {
-   "chapterList": ".directoryArea.1@p",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href",
-   "nextTocUrl": "option@value||text.下一页@href"
-  },
-  "ruleContent": {
-   "content": "#chaptercontent@html",
-   "nextContentUrl": "text.下一页@href",
-   "replaceRegex": "##『加入书签，方便阅读』"
-  }
- },
- {
-  "bookSourceName": "m.elkoparts.info · 自动配源",
-  "bookSourceUrl": "http://m.elkoparts.info",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://m.elkoparts.info/search.php?keyWord={{key}}",
-  "ruleSearch": {
-   "bookList": ".txt-list a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".section-list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《神话版三国》 31章 / 首章602字；目录 http://m.elkoparts.info/kanshu/46/46701/；可搜可扒。"
- },
- {
-  "bookSourceName": "🚬 御宅屋",
-  "bookSourceUrl": "https://m.ibbxs.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "/s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
-  "ruleSearch": {
-   "author": "p.0@strong@text",
-   "bookList": ".common-bookele",
-   "bookUrl": "a@href",
-   "coverUrl": "",
-   "intro": ".abstract@html",
-   "kind": "p!0@text##栏目：|更新时间：|标签：",
-   "lastChapter": "",
-   "name": ".articlename@text||h3@a@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "h2.-1@text",
-   "coverUrl": "",
-   "intro": "pre@html",
-   "kind": ".article_info_td@div.1@a@text",
-   "lastChapter": ".article_info_td@div.2@a@text",
-   "name": ".h_nav_items@li.1@text",
-   "canReName": "",
-   "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
-   "wordCount": "span#size@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "@css:ul li:nth-child(n+2) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "div#nr1@html"
-  },
-  "tocUrl": "/novel/list/%s/1.html",
-  "tocIdPattern": "/novel/(\\d+)\\.html"
- },
- {
-  "bookSourceName": "👔 新御书屋",
-  "bookSourceUrl": "https://m.u9mm.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
-  "ruleSearch": {
-   "author": "p.0@strong@text",
-   "bookList": ".common-bookele",
-   "bookUrl": "a@href",
-   "coverUrl": "",
-   "intro": ".abstract@html",
-   "kind": "p!0@text##栏目：|更新时间：|标签：",
-   "lastChapter": "",
-   "name": ".articlename@text||h3@a@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "h2.-1@text",
-   "coverUrl": "",
-   "intro": "pre@html",
-   "kind": ".article_info_td@div.1@a@text",
-   "lastChapter": ".article_info_td@div.2@a@text",
-   "name": ".h_nav_items@li.1@text",
-   "canReName": "",
-   "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
-   "wordCount": "span#size@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "@css:ul li:nth-child(n+2) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "div#nr1@html"
-  },
-  "tocUrl": "/novel/list/%s/1.html",
-  "tocIdPattern": "/novel/(\\d+)\\.html"
- },
- {
-  "bookSourceName": "👔 新御宅屋",
-  "bookSourceUrl": "https://m.xyuzhaiwu3.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
-  "ruleSearch": {
-   "author": "p.0@strong@text",
-   "bookList": ".common-bookele",
-   "bookUrl": "a@href",
-   "coverUrl": "",
-   "intro": ".abstract@html",
-   "kind": "p!0@text##栏目：|更新时间：|标签：",
-   "lastChapter": "",
-   "name": ".articlename@text||h3@a@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "h2.-1@text",
-   "coverUrl": "",
-   "intro": "pre@html",
-   "kind": ".article_info_td@div.1@a@text",
-   "lastChapter": ".article_info_td@div.2@a@text",
-   "name": ".h_nav_items@li.1@text",
-   "canReName": "",
-   "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
-   "wordCount": "span#size@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "@css:ul li:nth-child(n+2) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "div#nr1@html"
-  },
-  "tocUrl": "/novel/list/%s/1.html",
-  "tocIdPattern": "/novel/(\\d+)\\.html"
- },
- {
-  "bookSourceName": "🚬 御宅屋",
-  "bookSourceUrl": "https://m.xyuzhaiwu5.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "/s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
-  "ruleSearch": {
-   "author": "p.0@strong@text",
-   "bookList": ".common-bookele",
-   "bookUrl": "a@href",
-   "coverUrl": "",
-   "intro": ".abstract@html",
-   "kind": "p!0@text##栏目：|更新时间：|标签：",
-   "lastChapter": "",
-   "name": ".articlename@text||h3@a@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "h2.-1@text",
-   "coverUrl": "",
-   "intro": "pre@html",
-   "kind": ".article_info_td@div.1@a@text",
-   "lastChapter": ".article_info_td@div.2@a@text",
-   "name": ".h_nav_items@li.1@text",
-   "canReName": "",
-   "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
-   "wordCount": "span#size@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "@css:ul li:nth-child(n+2) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "div#nr1@html"
-  },
-  "tocUrl": "/novel/list/%s/1.html",
-  "tocIdPattern": "/novel/(\\d+)\\.html"
- },
- {
-  "bookSourceName": "💰小说阅读网",
-  "bookSourceUrl": "https://www.readnovel.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "https://www.readnovel.com/so/{{key}}",
-  "ruleSearch": {
-   "author": ".book-mid-info@tag.p.0@class.name default@text",
-   "bookList": ".book-img-text@tag.li",
-   "bookUrl": ".red-btn@href",
-   "coverUrl": ".book-img-box@tag.img@src",
-   "intro": ".intro@text",
-   "kind": ".author@tag.a.1@text",
-   "lastChapter": ".update@tag.a.0@text##最新更新 (.*)##$1",
-   "name": "h4@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "",
-   "coverUrl": "",
-   "intro": "",
-   "kind": "",
-   "lastChapter": "",
-   "name": ".book-title@text",
-   "canReName": "",
-   "wordCount": "",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": ".volume-wrap@class.volume@tag.li\n||class.volume-wrap@class.volume!0@tag.li",
-   "chapterName": "tag.a@text",
-   "chapterUrl": "tag.a@href",
-   "isVip": "",
-   "isVolume": "",
-   "nextTocUrl": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": ".ywskythunderfont@html",
-   "nextContentUrl": "text.下一页@href||text.下一章@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": ""
-  },
-  "_salvage": {
-   "bucket": "url_concat",
-   "mode": "drop_aux",
-   "degraded": true,
-   "plan": [
-    {
-     "field": "ruleBookInfo.tocUrl",
-     "action": "drop",
-     "reason": "字段本身只有脚本，没有 CSS 取值段"
-    }
-   ]
-  }
- },
- {
-  "bookSourceName": "shuq.net · 自动配源",
-  "bookSourceUrl": "https://www.shuq.net",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://www.shuq.net/?s={{keyGBK}}",
-  "ruleSearch": {
-   "bookList": ".main a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".L a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "鸿蒙霸体诀",
-   "chapters": 3943,
-   "chars": 3377,
-   "tocUrl": "https://www.shuq.net/xs72286/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "shuqusk.net · 自动配源",
-  "bookSourceUrl": "http://www.shuqusk.net",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.shuqusk.net/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".grid a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《绝世唐门》 1732章 / 首章4428字；目录 http://www.shuqusk.net/0/0/356/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "shuquzw.la · 自动配源",
-  "bookSourceUrl": "http://shuquzw.la",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://shuquzw.la/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".grid a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##<script[\\s\\S]*?</script>##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《完美世界》 2000章 / 首章921字；目录 http://shuquzw.la/0/9/9881/；可搜可扒。",
-  "cleanTag": "script"
- },
- {
-  "bookSourceName": "🌟天书小说网",
-  "bookSourceUrl": "http://www.tshu8.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceComment": "BY:溪\n口碑小说网 http//www.kbq.cc \n很棒小说网 http//wwwhbx.cc \n17K小说网 http//www.17kxs.com\n笔趣阁 http//www.biquza.com\n520小说网 http//www.520xsw.com \n黑岩屋 http//www.heiyanwu.com \n笔趣奇 http//www.biquqi.com \n言情小说网 http//www.yqxs.org　　\n小说180 http//www.xiaoshuo180.com \n快书网 http//www.bookso.org \n7天中文网 http//www.7tzw.com \n神马小说网 http//www.smxsw.com\n趣书网 http://www.qushu6.com\n火星小说网 http://www.huoxingwenxue.com",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.tshu8.com/search.php?q={{key}}",
-  "ruleSearch": {
-   "author": "dd.1@span.0@text",
-   "bookList": ".col-md-6@dl",
-   "bookUrl": "a.0@href",
-   "coverUrl": "img@src",
-   "intro": "",
-   "kind": "dd.2:3@text##.*：|.*：",
-   "lastChapter": "dd.4@a@text",
-   "name": "h3@a@text##全文免费阅读正版",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "author": "author",
-   "coverUrl": "cover",
-   "intro": "intro",
-   "kind": "kind",
-   "lastChapter": "latest",
-   "name": "name##全文免费阅读正版",
-   "canReName": "",
-   "tocUrl": "",
-   "wordCount": "",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": ".book_list2@li@a",
-   "chapterName": "text",
-   "chapterUrl": "href",
-   "isVip": "",
-   "isVolume": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "article@html",
-   "nextContentUrl": "text.下一@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": "##本章未完.*|第.*[(1/2)]页|book| chapter| list|el5b|(?:[^\\u4E00-\\u9FA5\\s！？。”」]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶]){4,}(?<![\\.．点丶。])[\\.．点丶。]{1,2}(?![\\.．点丶。])(?:[^A-Z\\u4E00-\\u9FA5\\s！？“「]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶])(?:[^\\u4E00-\\u9FA5\\s！？“「]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶])+|(?:[^\\u4E00-\\u9FA5\\n！？。”」]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶]){4,}[\\.．点丶。](?:[^\\n\\u4E00-\\u9FA5A-z]*[cC][^\\n\\u4E00-\\u9FA5A-z]*[oO][^\\n\\u4E00-\\u9FA5A-z]*[mM]|[^\\n\\u4E00-\\u9FA5A-z]*[cC][^\\n\\u4E00-\\u9FA5A-z]*[nN]|[^\\n\\u4E00-\\u9FA5A-z]*[nN][^\\n\\u4E00-\\u9FA5A-z]*[eE][^\\n\\u4E00-\\u9FA5A-z]*[tT])(?![A-z])"
-  }
- },
- {
-  "bookSourceName": "www.txtshuku.info · 实网验收",
-  "bookSourceUrl": "http://www.txtshuku.info",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#readerlist a），首章 76 字、质量分 80。目录选择器由书页反推（旧值 #list dd a 在页面上并不存在）。搜索结果条目由结果页反推为 .list_center a。",
-  "enabled": true,
-  "searchUrl": "http://www.txtshuku.info/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".list_center a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#readerlist a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  }
- },
- {
-  "bookSourceName": "tycqzw.com · 自动配源",
-  "bookSourceUrl": "http://www.tycqzw.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.tycqzw.com/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".grid a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《斗罗大陆III龙王传说》 1992章 / 首章13090字；目录 http://www.tycqzw.com/0_31/；可搜可扒。"
- },
- {
-  "bookSourceName": "tycqzw.info · 自动配源",
-  "bookSourceUrl": "http://www.tycqzw.info",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.tycqzw.info/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".grid a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "万古神帝飞天鱼",
-   "chapters": 4212,
-   "chars": 6826,
-   "tocUrl": "http://www.tycqzw.info/28_28362/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "vipsk.org · 自动配源",
-  "bookSourceUrl": "http://www.vipsk.org",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": false,
-  "searchUrl": "http://www.vipsk.org/?s={{key}}",
-  "ruleSearch": {
-   "bookList": "#main a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "最佳女婿",
-   "chapters": 3223,
-   "chars": 1512,
-   "tocUrl": "http://www.vipsk.org/45_45470/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "玩文学网",
-  "bookSourceUrl": "https://www.wanwx.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "/search,{\n  \"body\": \"keyword={{key}}&page={{page}}\",\n  \"method\": \"POST\",\n  \"webView\": true\n}",
-  "ruleSearch": {
-   "author": ".booktag@text",
-   "bookList": ".col-md-10",
-   "bookUrl": "a@href",
-   "intro": "#bookIntro@text",
-   "kind": "",
-   "lastChapter": ".text-danger@text",
-   "name": ".bookTitle@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "author": "a",
-   "coverUrl": "c",
-   "intro": "i",
-   "kind": "k",
-   "lastChapter": "l",
-   "name": "n",
-   "canReName": "",
-   "tocUrl": "t",
-   "wordCount": "w",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "#list-chapterAll a",
-   "chapterName": "text",
-   "chapterUrl": "href",
-   "isVip": "",
-   "isVolume": "",
-   "nextTocUrl": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "#htmlContent p@textNodes",
-   "nextContentUrl": "",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": ""
-  },
-  "_salvage": {
-   "bucket": "jsonpath",
-   "mode": "drop_aux",
-   "degraded": true,
-   "plan": [
-    {
-     "field": "ruleSearch.coverUrl",
-     "action": "drop",
-     "reason": "含 $. （JSONPath / 页面级拼接），本引擎规则里没有等价写法"
+  {
+    "bookSourceName": "商店小说（优）",
+    "bookSourceUrl": "https://www.16kbook.net",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceComment": "// Error: 发现正文失效",
+    "enabled": false,
+    "bookSourceType": 0,
+    "searchUrl": "https://www.16kbook.net/search.php?q={{key}}&p={{page}}",
+    "ruleSearch": {
+      "author": "dd.1@span@text",
+      "bookList": "class.col-12 col-md-6",
+      "bookUrl": "h3@a@href",
+      "checkKeyWord": "我的",
+      "coverUrl": "dt@a@img@src",
+      "lastChapter": "dd.4@a@text",
+      "name": "h3@a@text##\\]|\\["
     },
-    {
-     "field": "ruleBookInfo.init",
-     "action": "drop",
-     "reason": "脚本含控制流或取值加工：含控制流/取值加工：= (_) => java.getString( / => java.getString(_);\n({"
+    "ruleBookInfo": {
+      "author": "@get:{a}",
+      "coverUrl": "@get:{c}",
+      "init": "@put:{n:\"[property$=book_name]@content\",\na:\"[property$=author]@content\",\nk:\"[property~=category|status|update_time]@content\",\nl:\"[property$=lastest_chapter_name]@content\",\ni:\"[property$=description]@content\",\nc:\"[property$=image]@content\"}",
+      "intro": "@get:{i}",
+      "kind": "@get:{k}",
+      "lastChapter": "@get:{l}",
+      "name": "@get:{n}"
+    },
+    "ruleToc": {
+      "chapterList": "@css:.book_list2 ul li",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href"
+    },
+    "ruleContent": {
+      "content": "class.font_max@html"
+    },
+    "cleanTxt": "第\\(\\d+/\\d+\\)页"
+  },
+  {
+    "bookSourceName": "23.224.242.55 · 自动配源",
+    "bookSourceUrl": "http://23.224.242.55",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://23.224.242.55/ar.php?keyWord={{key}}",
+    "ruleSearch": {
+      "bookList": ".txt-list a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".section-list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《秦氏仙朝》 31章 / 首章622字；目录 http://23.224.242.55/book/57616/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "23.225.143.232 · 自动配源",
+    "bookSourceUrl": "http://23.225.143.232",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://23.225.143.232/ar.php?keyWord={{key}}",
+    "ruleSearch": {
+      "bookList": ".txt-list a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".section-list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《绝世武神》 31章 / 首章1630字；目录 http://23.225.143.232/ldks/40057/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "35ge.info · 自动配源",
+    "bookSourceUrl": "http://www.35ge.info",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.35ge.info/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "万相之王",
+      "chapters": 1655,
+      "chars": 7503,
+      "tocUrl": "http://www.35ge.info/xs/249/249683/",
+      "searchable": true
     }
-   ]
-  }
- },
- {
-  "bookSourceName": "顶点中文",
-  "bookSourceUrl": "http://wap.ddsk.la",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://wap.ddsk.la/s.php?keyword={{key}}&t=1",
-  "ruleSearch": {
-   "author": "tag.a@tag.p.1@text##.*作者：",
-   "bookList": "class.hot_sale",
-   "bookUrl": "tag.a@href",
-   "lastChapter": "tag.a@tag.p.2@text##.*更新：",
-   "name": "tag.a@tag.p.0@text"
   },
-  "ruleBookInfo": {
-   "author": "class.synopsisArea_detail@tag.p.0@text##作者：",
-   "coverUrl": "class.synopsisArea_detail@img@src",
-   "intro": "class.synopsisArea@text##.*更新请点击",
-   "kind": "class.synopsisArea_detail@tag.p.1@text&&\nclass.synopsisArea_detail@tag.p.2@text&&\nclass.synopsisArea_detail@tag.p.3@text##类别：|状态：|更新：",
-   "lastChapter": "class.directoryArea.0@tag.p.0@a@text",
-   "name": "class.title@text",
-   "tocUrl": "text.开始阅读@href"
-  },
-  "ruleToc": {
-   "chapterList": "@css:#chapterlist p:nth-of-type(n+3) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "id.chaptercontent@html"
-  },
-  "cleanTxt": "天才一秒记住本站.*无广告!|（本章未完.*继续阅读）|『加入书签，方便阅读』"
- },
- {
-  "bookSourceName": "www.weilaitianwang.cc · 实网验收",
-  "bookSourceUrl": "http://www.weilaitianwang.cc",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#list a），首章 3293 字、质量分 95。",
-  "enabled": true,
-  "searchUrl": "http://www.weilaitianwang.cc/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".s2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "💦未来天王",
-  "bookSourceUrl": "http://www.weilaitianwang.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.weilaitianwang.com/search.html?name={{key}}",
-  "ruleSearch": {
-   "author": "class.s4@a@text",
-   "bookList": "class.novelslist2@ul@li",
-   "bookUrl": "class.s2@a@href",
-   "kind": "class.s6@text",
-   "lastChapter": "class.s3@a@text",
-   "name": "class.s2@a@text"
-  },
-  "ruleBookInfo": {
-   "author": "id.info@tag.p.0@a@text",
-   "coverUrl": "id.fmimg@img@src",
-   "intro": "id.intro@text",
-   "kind": "id.info@tag.p.2@text##最后更新：",
-   "lastChapter": "id.info@tag.p.3@a@text",
-   "name": "id.info@h1@text"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
-  },
-  "_salvage": {
-   "bucket": "has_logic",
-   "mode": "drop_aux",
-   "degraded": true,
-   "plan": [
-    {
-     "field": "ruleSearch.coverUrl",
-     "action": "drop",
-     "reason": "脚本含控制流或取值加工：含控制流/取值加工：var id = result.match(/R / = result.match(/R/)[1]; / .match(/R/)[1];\nvar iid"
+  {
+    "bookSourceName": "aidusk.info · 自动配源",
+    "bookSourceUrl": "http://www.aidusk.info",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.aidusk.info/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".t1 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".book_con_list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "神秘复苏",
+      "chapters": 1412,
+      "chars": 2120,
+      "tocUrl": "http://www.aidusk.info/t/41479/",
+      "searchable": true
     }
-   ]
+  },
+  {
+    "bookSourceName": "www.aixiashu.la · 实网验收",
+    "bookSourceUrl": "http://www.aixiashu.la",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1208 章（.box_con a），首章 21 字、质量分 80。",
+    "enabled": true,
+    "searchUrl": "http://www.aixiashu.la/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".grid a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".box_con a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    }
+  },
+  {
+    "bookSourceName": "bequ6.info · 自动配源",
+    "bookSourceUrl": "http://www.bequ6.info",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.bequ6.info/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "tr a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "胎穿七零：我靠读书带全家致富",
+      "chapters": 1293,
+      "chars": 2067,
+      "tocUrl": "http://www.bequ6.info/153_153577/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "笔趣阁小说网",
+    "bookSourceUrl": "https://www.biqu5200.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "https://www.biqu5200.com/search.php?q={{key}}&p={{page}}",
+    "ruleSearch": {
+      "author": "class.book_other@span@text",
+      "bookList": "class.col-12 col-md-6@dl",
+      "bookUrl": "dt.0@a@href",
+      "coverUrl": "dt.0@a@img@src",
+      "intro": "",
+      "kind": "h3@text##\\[(.*)\\].*##$1",
+      "lastChapter": "class.book_other@a@text",
+      "name": "h3@text##\\[.*\\]",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "class.options@li.0@a@text",
+      "coverUrl": "class.img-thumbnail@img@src",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "",
+      "lastChapter": "class.col-12.-1@a@text",
+      "name": "class.col-9 col-md-10 pl-md-3 info@h1@text",
+      "canReName": "",
+      "tocUrl": "",
+      "wordCount": "",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "class.book_list book_list2@class.col-md-3@a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "isVip": "",
+      "isVolume": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "class.font_max@html##第(.*)页",
+      "nextContentUrl": "id.next@a@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": "##.*\\.com[\\S\\s]*##"
+    },
+    "_salvage": {
+      "bucket": "has_logic",
+      "mode": "drop_aux",
+      "degraded": true,
+      "plan": [
+        {
+          "field": "ruleToc.nextTocUrl",
+          "action": "drop",
+          "reason": "脚本含控制流或取值加工：含控制流/取值加工：if(src.match(/R/)){\n\tlis / .match(/R/)){\n\tlist=[]; / =[];\n let a=src.match(/R"
+        }
+      ]
+    }
+  },
+  {
+    "bookSourceName": "biqubao9.com · 自动配源",
+    "bookSourceUrl": "http://biqubao9.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://biqubao9.com/?s={{key}}",
+    "ruleSearch": {
+      "bookList": "#main a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《武道凌天》 6405章 / 首章2158字；目录 http://biqubao9.com/book/22783/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "biqudu.com · 自动配源",
+    "bookSourceUrl": "https://biqudu.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://biqudu.com/?s={{key}}",
+    "ruleSearch": {
+      "bookList": ".wrap a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".listmain a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##<script[\\s\\S]*?</script>##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《凡人修仙之仙界篇》 1400章 / 首章3654字；目录 https://biqudu.com/72_72401/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "biquge345.com · 自动配源",
+    "bookSourceUrl": "https://biquge345.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://biquge345.com/?s={{key}}",
+    "ruleSearch": {
+      "bookList": ".menu a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "ul.info a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#txt@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《庆余年2：范闲回京》 1065章 / 首章2139字；目录 https://biquge345.com/book/31507/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "biquge7.xyz · 自动配源",
+    "bookSourceUrl": "https://biquge7.xyz",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://biquge7.xyz/search?keyword={{key}}",
+    "ruleSearch": {
+      "bookList": ".title a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".text@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《光阴之外》 1357章 / 首章3969字；目录 https://biquge7.xyz/50526；可搜可扒。"
+  },
+  {
+    "bookSourceName": "biqugere.net · 自动配源",
+    "bookSourceUrl": "http://www.biqugere.net",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.biqugere.net/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "#wrapper a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".content@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《斗破苍穹》 1682章 / 首章2748字；目录 http://www.biqugere.net/biquge/25300/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "biqvge99.cc · 自动配源",
+    "bookSourceUrl": "https://www.biqvge99.cc",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://www.biqvge99.cc/?s={{key}}",
+    "ruleSearch": {
+      "bookList": ".p10 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".listmain a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "阴阳石",
+      "chapters": 1393,
+      "chars": 2064,
+      "tocUrl": "https://www.biqvge99.cc/book/1869804321/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "blxs.la · 自动配源",
+    "bookSourceUrl": "https://www.blxs.la",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://www.blxs.la/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "#nr a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《黄金瞳》 1320章 / 首章4299字；目录 https://www.blxs.la/1/1077/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "bqg139.com · 自动配源",
+    "bookSourceUrl": "https://bqg139.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://bqg139.com/search?q={{key}}",
+    "ruleSearch": {
+      "bookList": ".result-info a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".chapter-list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".chapter-content@html##<h1[\\s\\S]*?</h1>##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《葬神棺》 107章 / 首章2998字；目录 https://bqg139.com/xuanhuan/10865；可搜可扒。"
+  },
+  {
+    "bookSourceName": "笔趣阁3",
+    "bookSourceUrl": "https://www.conglianhao.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "/search/,{\n\t\"body\": \"searchkey={{key}}&searchtype=all&Submit=\",\n\t\"method\": \"POST\"\n}",
+    "ruleSearch": {
+      "author": "p.0@textNodes",
+      "bookList": "[class=\"searchresult\"]",
+      "bookUrl": "a.1@href",
+      "coverUrl": "img@src",
+      "intro": "p.-2@text",
+      "kind": "a.0@text",
+      "lastChapter": "p.-1@text",
+      "name": "a.1@text",
+      "wordCount": "p.0@span.0@text"
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "[property=\"og:novel:author\"]@content",
+      "coverUrl": "[property=\"og:image\"]@content",
+      "intro": "[property=\"og:description\"]@content",
+      "kind": "[property=\"og:novel:category\"]@content&&[property=\"og:novel:update_time\"]@content",
+      "lastChapter": "[property=\"og:novel:lastest_chapter_name\"]@content",
+      "name": "[property=\"og:title\"]@content",
+      "canReName": "",
+      "tocUrl": "",
+      "wordCount": "",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "[id=\"ul_all_chapters\"]@li",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "[id=\"article\"]@html",
+      "nextContentUrl": "text.下一页@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": ""
+    },
+    "_salvage": {
+      "bucket": "replace_only",
+      "mode": "drop_aux",
+      "degraded": true,
+      "plan": [
+        {
+          "field": "ruleContent.replaceRegex",
+          "action": "drop",
+          "reason": "字段本身只有脚本，没有 CSS 取值段"
+        }
+      ]
+    }
+  },
+  {
+    "bookSourceName": "dawenxue.xyz · 自动配源",
+    "bookSourceUrl": "https://dawenxue.xyz",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://dawenxue.xyz/search/?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".theme-feidu a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#chaptercontent@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《让你修仙，没让你祸害修仙界啊！》 1086章 / 首章5198字；目录 https://dawenxue.xyz/book/0_136/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "ebookbao.org · 自动配源",
+    "bookSourceUrl": "http://www.ebookbao.org",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": false,
+    "searchUrl": "http://www.ebookbao.org/?s={{key}}",
+    "ruleSearch": {
+      "bookList": "#main a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "盛世帝女",
+      "chapters": 656,
+      "chars": 3031,
+      "tocUrl": "http://www.ebookbao.org/book/256/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "huoyzw.com · 自动配源",
+    "bookSourceUrl": "http://www.huoyzw.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.huoyzw.com/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "无良神医",
+      "chapters": 971,
+      "chars": 1419,
+      "tocUrl": "http://www.huoyzw.com/xs/181/181808/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "ibiquge.info · 自动配源",
+    "bookSourceUrl": "http://www.ibiquge.info",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.ibiquge.info/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".s2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《夜无疆》 902章 / 首章5901字；目录 http://www.ibiquge.info/51_51561/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "www.idingdiange.com · 实网验收",
+    "bookSourceUrl": "http://www.idingdiange.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#list a），首章 115 字、质量分 65。目录选择器由书页反推（旧值 #list dd a 在页面上并不存在）。搜索结果条目由结果页反推为 .novelslistss a。",
+    "enabled": true,
+    "searchUrl": "http://www.idingdiange.com/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslistss a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    }
+  },
+  {
+    "bookSourceName": "liudatxt.com · 自动配源",
+    "bookSourceUrl": "http://liudatxt.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://liudatxt.com/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".list_center a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#readerlist a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《仙工开物》 1037章 / 首章2334字；目录 http://liudatxt.com/so/143585/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "bbiquge8",
+    "bookSourceUrl": "http://m.bbiquge8.net",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://m.bbiquge8.net/search.html?searchkey={{key}}",
+    "ruleSearch": {
+      "author": ".pt-info.0@a@text",
+      "bookList": ".pt-novel",
+      "bookUrl": ".pt-name@a@href",
+      "checkKeyWord": "之上",
+      "kind": ".pt-info.1@a@text",
+      "lastChapter": ".ptm-text-cut@text",
+      "name": ".pt-name@a@text"
+    },
+    "ruleBookInfo": {
+      "author": ".pt-info.0@a@text",
+      "coverUrl": ".baseinfo@img@src",
+      "init": "",
+      "intro": ".intro@text",
+      "kind": ".pt-info.1@a@text",
+      "lastChapter": ".ptm-list-view-cell.0@text",
+      "name": ".pt-name.0@a@text",
+      "tocUrl": ".ptm-card-footer@a@href"
+    },
+    "ruleToc": {
+      "chapterList": ".ptm-list-view-cell",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "nextTocUrl": "text.下一页@href"
+    },
+    "ruleContent": {
+      "content": ".chaptercontent@p@html",
+      "nextContentUrl": "text.下一页@href"
+    }
+  },
+  {
+    "bookSourceName": "抖音小说",
+    "bookSourceUrl": "https://m.douyinxs.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceComment": "搜索间隔30秒",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "/search/,{\n  \"body\": \"searchkey={{key}}\",\n  \"method\": \"POST\"\n}",
+    "ruleSearch": {
+      "author": ".author.0@text",
+      "bookList": ".bookbox",
+      "bookUrl": "a.1@href",
+      "checkKeyWord": "剑来",
+      "coverUrl": "img@src",
+      "intro": "",
+      "kind": ".author.1@text##类型：",
+      "lastChapter": "a.-1@text",
+      "name": "h4@text"
+    },
+    "ruleBookInfo": {
+      "author": "@get:{a}",
+      "coverUrl": "@get:{c}",
+      "init": "@put:{n:\"[property$=book_name]@content\",\n\ta:\"[property$=author]@content\",\nk:\"[property~=category|status|update_time]@content\",\nl:\"[property$=latest_chapter_name]@content\",\ni:\"[property$=description]@content\",\nc:\"[property$=image]@content\"}",
+      "intro": "@get:{i}",
+      "kind": "@get:{k}",
+      "lastChapter": "@get:{l}",
+      "name": "@get:{n}"
+    },
+    "ruleToc": {
+      "chapterList": ".directoryArea.1@p",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "nextTocUrl": "option@value||text.下一页@href"
+    },
+    "ruleContent": {
+      "content": "#chaptercontent@html",
+      "nextContentUrl": "text.下一页@href",
+      "replaceRegex": "##『加入书签，方便阅读』"
+    }
+  },
+  {
+    "bookSourceName": "m.elkoparts.info · 自动配源",
+    "bookSourceUrl": "http://m.elkoparts.info",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://m.elkoparts.info/search.php?keyWord={{key}}",
+    "ruleSearch": {
+      "bookList": ".txt-list a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".section-list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《神话版三国》 31章 / 首章602字；目录 http://m.elkoparts.info/kanshu/46/46701/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "🚬 御宅屋",
+    "bookSourceUrl": "https://m.ibbxs.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "/s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
+    "ruleSearch": {
+      "author": "p.0@strong@text",
+      "bookList": ".common-bookele",
+      "bookUrl": "a@href",
+      "coverUrl": "",
+      "intro": ".abstract@html",
+      "kind": "p!0@text##栏目：|更新时间：|标签：",
+      "lastChapter": "",
+      "name": ".articlename@text||h3@a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "h2.-1@text",
+      "coverUrl": "",
+      "intro": "pre@html",
+      "kind": ".article_info_td@div.1@a@text",
+      "lastChapter": ".article_info_td@div.2@a@text",
+      "name": ".h_nav_items@li.1@text",
+      "canReName": "",
+      "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
+      "wordCount": "span#size@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "@css:ul li:nth-child(n+2) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "div#nr1@html"
+    },
+    "tocUrl": "/novel/list/%s/1.html",
+    "tocIdPattern": "/novel/(\\d+)\\.html"
+  },
+  {
+    "bookSourceName": "👔 新御书屋",
+    "bookSourceUrl": "https://m.u9mm.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
+    "ruleSearch": {
+      "author": "p.0@strong@text",
+      "bookList": ".common-bookele",
+      "bookUrl": "a@href",
+      "coverUrl": "",
+      "intro": ".abstract@html",
+      "kind": "p!0@text##栏目：|更新时间：|标签：",
+      "lastChapter": "",
+      "name": ".articlename@text||h3@a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "h2.-1@text",
+      "coverUrl": "",
+      "intro": "pre@html",
+      "kind": ".article_info_td@div.1@a@text",
+      "lastChapter": ".article_info_td@div.2@a@text",
+      "name": ".h_nav_items@li.1@text",
+      "canReName": "",
+      "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
+      "wordCount": "span#size@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "@css:ul li:nth-child(n+2) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "div#nr1@html"
+    },
+    "tocUrl": "/novel/list/%s/1.html",
+    "tocIdPattern": "/novel/(\\d+)\\.html"
+  },
+  {
+    "bookSourceName": "👔 新御宅屋",
+    "bookSourceUrl": "https://m.xyuzhaiwu3.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
+    "ruleSearch": {
+      "author": "p.0@strong@text",
+      "bookList": ".common-bookele",
+      "bookUrl": "a@href",
+      "coverUrl": "",
+      "intro": ".abstract@html",
+      "kind": "p!0@text##栏目：|更新时间：|标签：",
+      "lastChapter": "",
+      "name": ".articlename@text||h3@a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "h2.-1@text",
+      "coverUrl": "",
+      "intro": "pre@html",
+      "kind": ".article_info_td@div.1@a@text",
+      "lastChapter": ".article_info_td@div.2@a@text",
+      "name": ".h_nav_items@li.1@text",
+      "canReName": "",
+      "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
+      "wordCount": "span#size@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "@css:ul li:nth-child(n+2) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "div#nr1@html"
+    },
+    "tocUrl": "/novel/list/%s/1.html",
+    "tocIdPattern": "/novel/(\\d+)\\.html"
+  },
+  {
+    "bookSourceName": "🚬 御宅屋",
+    "bookSourceUrl": "https://m.xyuzhaiwu5.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "/s.php,{\n  \"method\": \"POST\",\n  \"body\": \"type=articlename&s={{key}}\"\n}",
+    "ruleSearch": {
+      "author": "p.0@strong@text",
+      "bookList": ".common-bookele",
+      "bookUrl": "a@href",
+      "coverUrl": "",
+      "intro": ".abstract@html",
+      "kind": "p!0@text##栏目：|更新时间：|标签：",
+      "lastChapter": "",
+      "name": ".articlename@text||h3@a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "h2.-1@text",
+      "coverUrl": "",
+      "intro": "pre@html",
+      "kind": ".article_info_td@div.1@a@text",
+      "lastChapter": ".article_info_td@div.2@a@text",
+      "name": ".h_nav_items@li.1@text",
+      "canReName": "",
+      "tocUrl": "#ls0@a@href||[style=\"color:red;\"]@href",
+      "wordCount": "span#size@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "@css:ul li:nth-child(n+2) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "div#nr1@html"
+    },
+    "tocUrl": "/novel/list/%s/1.html",
+    "tocIdPattern": "/novel/(\\d+)\\.html"
+  },
+  {
+    "bookSourceName": "💰小说阅读网",
+    "bookSourceUrl": "https://www.readnovel.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "https://www.readnovel.com/so/{{key}}",
+    "ruleSearch": {
+      "author": ".book-mid-info@tag.p.0@class.name default@text",
+      "bookList": ".book-img-text@tag.li",
+      "bookUrl": ".red-btn@href",
+      "coverUrl": ".book-img-box@tag.img@src",
+      "intro": ".intro@text",
+      "kind": ".author@tag.a.1@text",
+      "lastChapter": ".update@tag.a.0@text##最新更新 (.*)##$1",
+      "name": "h4@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "",
+      "coverUrl": "",
+      "intro": "",
+      "kind": "",
+      "lastChapter": "",
+      "name": ".book-title@text",
+      "canReName": "",
+      "wordCount": "",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": ".volume-wrap@class.volume@tag.li\n||class.volume-wrap@class.volume!0@tag.li",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": ".ywskythunderfont@html",
+      "nextContentUrl": "text.下一页@href||text.下一章@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    },
+    "_salvage": {
+      "bucket": "url_concat",
+      "mode": "drop_aux",
+      "degraded": true,
+      "plan": [
+        {
+          "field": "ruleBookInfo.tocUrl",
+          "action": "drop",
+          "reason": "字段本身只有脚本，没有 CSS 取值段"
+        }
+      ]
+    }
+  },
+  {
+    "bookSourceName": "shuq.net · 自动配源",
+    "bookSourceUrl": "https://www.shuq.net",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://www.shuq.net/?s={{keyGBK}}",
+    "ruleSearch": {
+      "bookList": ".main a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".L a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "鸿蒙霸体诀",
+      "chapters": 3943,
+      "chars": 3377,
+      "tocUrl": "https://www.shuq.net/xs72286/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "shuqusk.net · 自动配源",
+    "bookSourceUrl": "http://www.shuqusk.net",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.shuqusk.net/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".grid a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《绝世唐门》 1732章 / 首章4428字；目录 http://www.shuqusk.net/0/0/356/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "shuquzw.la · 自动配源",
+    "bookSourceUrl": "http://shuquzw.la",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://shuquzw.la/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".grid a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##<script[\\s\\S]*?</script>##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《完美世界》 2000章 / 首章921字；目录 http://shuquzw.la/0/9/9881/；可搜可扒。",
+    "cleanTag": "script"
+  },
+  {
+    "bookSourceName": "🌟天书小说网",
+    "bookSourceUrl": "http://www.tshu8.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceComment": "BY:溪\n口碑小说网 http//www.kbq.cc \n很棒小说网 http//wwwhbx.cc \n17K小说网 http//www.17kxs.com\n笔趣阁 http//www.biquza.com\n520小说网 http//www.520xsw.com \n黑岩屋 http//www.heiyanwu.com \n笔趣奇 http//www.biquqi.com \n言情小说网 http//www.yqxs.org　　\n小说180 http//www.xiaoshuo180.com \n快书网 http//www.bookso.org \n7天中文网 http//www.7tzw.com \n神马小说网 http//www.smxsw.com\n趣书网 http://www.qushu6.com\n火星小说网 http://www.huoxingwenxue.com",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.tshu8.com/search.php?q={{key}}",
+    "ruleSearch": {
+      "author": "dd.1@span.0@text",
+      "bookList": ".col-md-6@dl",
+      "bookUrl": "a.0@href",
+      "coverUrl": "img@src",
+      "intro": "",
+      "kind": "dd.2:3@text##.*：|.*：",
+      "lastChapter": "dd.4@a@text",
+      "name": "h3@a@text##全文免费阅读正版",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "author": "author",
+      "coverUrl": "cover",
+      "intro": "intro",
+      "kind": "kind",
+      "lastChapter": "latest",
+      "name": "name##全文免费阅读正版",
+      "canReName": "",
+      "tocUrl": "",
+      "wordCount": "",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": ".book_list2@li@a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "isVip": "",
+      "isVolume": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "article@html",
+      "nextContentUrl": "text.下一@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": "##本章未完.*|第.*[(1/2)]页|book| chapter| list|el5b|(?:[^\\u4E00-\\u9FA5\\s！？。”」]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶]){4,}(?<![\\.．点丶。])[\\.．点丶。]{1,2}(?![\\.．点丶。])(?:[^A-Z\\u4E00-\\u9FA5\\s！？“「]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶])(?:[^\\u4E00-\\u9FA5\\s！？“「]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶])+|(?:[^\\u4E00-\\u9FA5\\n！？。”」]|[一二三四五六七八九零壹贰叁肆伍陆柒捌玖点丶]){4,}[\\.．点丶。](?:[^\\n\\u4E00-\\u9FA5A-z]*[cC][^\\n\\u4E00-\\u9FA5A-z]*[oO][^\\n\\u4E00-\\u9FA5A-z]*[mM]|[^\\n\\u4E00-\\u9FA5A-z]*[cC][^\\n\\u4E00-\\u9FA5A-z]*[nN]|[^\\n\\u4E00-\\u9FA5A-z]*[nN][^\\n\\u4E00-\\u9FA5A-z]*[eE][^\\n\\u4E00-\\u9FA5A-z]*[tT])(?![A-z])"
+    }
+  },
+  {
+    "bookSourceName": "www.txtshuku.info · 实网验收",
+    "bookSourceUrl": "http://www.txtshuku.info",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#readerlist a），首章 76 字、质量分 80。目录选择器由书页反推（旧值 #list dd a 在页面上并不存在）。搜索结果条目由结果页反推为 .list_center a。",
+    "enabled": true,
+    "searchUrl": "http://www.txtshuku.info/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".list_center a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#readerlist a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    }
+  },
+  {
+    "bookSourceName": "tycqzw.com · 自动配源",
+    "bookSourceUrl": "http://www.tycqzw.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.tycqzw.com/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".grid a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《斗罗大陆III龙王传说》 1992章 / 首章13090字；目录 http://www.tycqzw.com/0_31/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "tycqzw.info · 自动配源",
+    "bookSourceUrl": "http://www.tycqzw.info",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": false,
+    "searchUrl": "http://www.tycqzw.info/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".grid a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "万古神帝飞天鱼",
+      "chapters": 4212,
+      "chars": 6826,
+      "tocUrl": "http://www.tycqzw.info/28_28362/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "vipsk.org · 自动配源",
+    "bookSourceUrl": "http://www.vipsk.org",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": false,
+    "searchUrl": "http://www.vipsk.org/?s={{key}}",
+    "ruleSearch": {
+      "bookList": "#main a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "最佳女婿",
+      "chapters": 3223,
+      "chars": 1512,
+      "tocUrl": "http://www.vipsk.org/45_45470/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "玩文学网",
+    "bookSourceUrl": "https://www.wanwx.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "/search,{\n  \"body\": \"keyword={{key}}&page={{page}}\",\n  \"method\": \"POST\",\n  \"webView\": true\n}",
+    "ruleSearch": {
+      "author": ".booktag@text",
+      "bookList": ".col-md-10",
+      "bookUrl": "a@href",
+      "intro": "#bookIntro@text",
+      "kind": "",
+      "lastChapter": ".text-danger@text",
+      "name": ".bookTitle@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "author": "a",
+      "coverUrl": "c",
+      "intro": "i",
+      "kind": "k",
+      "lastChapter": "l",
+      "name": "n",
+      "canReName": "",
+      "tocUrl": "t",
+      "wordCount": "w",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "#list-chapterAll a",
+      "chapterName": "text",
+      "chapterUrl": "href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "#htmlContent p@textNodes",
+      "nextContentUrl": "",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    },
+    "_salvage": {
+      "bucket": "jsonpath",
+      "mode": "drop_aux",
+      "degraded": true,
+      "plan": [
+        {
+          "field": "ruleSearch.coverUrl",
+          "action": "drop",
+          "reason": "含 $. （JSONPath / 页面级拼接），本引擎规则里没有等价写法"
+        },
+        {
+          "field": "ruleBookInfo.init",
+          "action": "drop",
+          "reason": "脚本含控制流或取值加工：含控制流/取值加工：= (_) => java.getString( / => java.getString(_);\n({"
+        }
+      ]
+    }
+  },
+  {
+    "bookSourceName": "顶点中文",
+    "bookSourceUrl": "http://wap.ddsk.la",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://wap.ddsk.la/s.php?keyword={{key}}&t=1",
+    "ruleSearch": {
+      "author": "tag.a@tag.p.1@text##.*作者：",
+      "bookList": "class.hot_sale",
+      "bookUrl": "tag.a@href",
+      "lastChapter": "tag.a@tag.p.2@text##.*更新：",
+      "name": "tag.a@tag.p.0@text"
+    },
+    "ruleBookInfo": {
+      "author": "class.synopsisArea_detail@tag.p.0@text##作者：",
+      "coverUrl": "class.synopsisArea_detail@img@src",
+      "intro": "class.synopsisArea@text##.*更新请点击",
+      "kind": "class.synopsisArea_detail@tag.p.1@text&&\nclass.synopsisArea_detail@tag.p.2@text&&\nclass.synopsisArea_detail@tag.p.3@text##类别：|状态：|更新：",
+      "lastChapter": "class.directoryArea.0@tag.p.0@a@text",
+      "name": "class.title@text",
+      "tocUrl": "text.开始阅读@href"
+    },
+    "ruleToc": {
+      "chapterList": "@css:#chapterlist p:nth-of-type(n+3) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "id.chaptercontent@html"
+    },
+    "cleanTxt": "天才一秒记住本站.*无广告!|（本章未完.*继续阅读）|『加入书签，方便阅读』"
+  },
+  {
+    "bookSourceName": "www.weilaitianwang.cc · 实网验收",
+    "bookSourceUrl": "http://www.weilaitianwang.cc",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "bookSourceComment": "v1.26.96 实网验收：搜「宿命之环」命中《宿命之环》，目录 1195 章（#list a），首章 3293 字、质量分 95。",
+    "enabled": true,
+    "searchUrl": "http://www.weilaitianwang.cc/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".s2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "💦未来天王",
+    "bookSourceUrl": "http://www.weilaitianwang.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.weilaitianwang.com/search.html?name={{key}}",
+    "ruleSearch": {
+      "author": "class.s4@a@text",
+      "bookList": "class.novelslist2@ul@li",
+      "bookUrl": "class.s2@a@href",
+      "kind": "class.s6@text",
+      "lastChapter": "class.s3@a@text",
+      "name": "class.s2@a@text"
+    },
+    "ruleBookInfo": {
+      "author": "id.info@tag.p.0@a@text",
+      "coverUrl": "id.fmimg@img@src",
+      "intro": "id.intro@text",
+      "kind": "id.info@tag.p.2@text##最后更新：",
+      "lastChapter": "id.info@tag.p.3@a@text",
+      "name": "id.info@h1@text"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
+    },
+    "_salvage": {
+      "bucket": "has_logic",
+      "mode": "drop_aux",
+      "degraded": true,
+      "plan": [
+        {
+          "field": "ruleSearch.coverUrl",
+          "action": "drop",
+          "reason": "脚本含控制流或取值加工：含控制流/取值加工：var id = result.match(/R / = result.match(/R/)[1]; / .match(/R/)[1];\nvar iid"
+        }
+      ]
+    }
+  },
+  {
+    "bookSourceName": "eilaitianwang.net · 自动配源",
+    "bookSourceUrl": "http://weilaitianwang.net",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://weilaitianwang.net/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".s2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《我有一尊炼妖壶》 1852章 / 首章7319字；目录 http://weilaitianwang.net/104_104937/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "eilaitianwang.org · 自动配源",
+    "bookSourceUrl": "http://www.weilaitianwang.org",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.weilaitianwang.org/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".s2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《我有一尊炼妖壶》 1852章 / 首章7319字；目录 http://www.weilaitianwang.org/104_104937/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "ujiwx.info · 自动配源",
+    "bookSourceUrl": "http://www.wujiwx.info",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.wujiwx.info/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://www.wujiwx.info/56_56490/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "wujixsw.cc · 自动配源",
+    "bookSourceUrl": "http://wujixsw.cc",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://wujixsw.cc/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://wujixsw.cc/56_56490/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "ujixsw.info · 自动配源",
+    "bookSourceUrl": "https://wujixsw.info",
+    "bookSourceGroup": "实网验收通过·已清水印",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://wujixsw.info/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖自动配源：样例《扬天》 1873章 / 首章3136字；目录 https://wujixsw.info/56_56490/；可搜可扒。",
+    "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
+  },
+  {
+    "bookSourceName": "wujixsw.la · 自动配源",
+    "bookSourceUrl": "http://wujixsw.la",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://wujixsw.la/search.html?name={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist2 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://wujixsw.la/56_56490/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "wxkushu.info · 自动配源",
+    "bookSourceUrl": "http://wxkushu.info",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://wxkushu.info/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": ".novelslist3 a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《一剑绝世》 2547章 / 首章5392字；目录 http://wxkushu.info/files/article/xiaoshuo/300/300320/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "bswtan.com · 自动配源",
+    "bookSourceUrl": "http://www.xbiqukun.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.xbiqukun.com/modules/article/search.php?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "tr a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list dd a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "至尊神皇",
+      "chapters": 4237,
+      "chars": 3569,
+      "tocUrl": "http://www.xbiqukun.com/29/29817/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "xiaoshuo59.com · 自动配源",
+    "bookSourceUrl": "https://xiaoshuo59.com",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://xiaoshuo59.com/search/?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "#main dl dt a[href*=\"/book/\"]",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#chaptercontent@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《刀哥爆红娱乐圈，粉丝求我别杀了》 849章 / 首章1024字；目录 https://xiaoshuo59.com/book/0_233/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "👍玄幻阁",
+    "bookSourceUrl": "http://www.xuanhuange.net",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.xuanhuange.net/modules/article/search.php?s=7673184438602983814&s={{key}}&searchtype=articlename",
+    "ruleSearch": {
+      "author": "class.book_other@tag.span.0@text",
+      "bookList": "id.sitebox@tag.dl",
+      "bookUrl": "tag.a.1@href",
+      "coverUrl": "tag.img@src",
+      "lastChapter": "class.book_other@tag.a.0@text",
+      "name": "tag.a.1@text"
+    },
+    "ruleBookInfo": {
+      "coverUrl": "id.fmimg@tag.img@src",
+      "intro": "id.bookintro@tag.p@text",
+      "tocUrl": "id.newlist@tag.a@href"
+    },
+    "ruleToc": {
+      "chapterList": "@css:#chapterlist li:nth-child(n+3) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "id.content@html"
+    },
+    "cleanTag": "a",
+    "cleanTxt": "随机推荐："
+  },
+  {
+    "bookSourceName": "🔖玄幻阁",
+    "bookSourceUrl": "http://www.xuankuge.com",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.xuankuge.com/modules/article/search.php?s=7673184438602983814&s={{key}}&searchtype=articlename",
+    "ruleSearch": {
+      "author": "tag.dd.1@tag.span.0@text",
+      "bookList": "id.sitebox@dl",
+      "bookUrl": "h3@a@href",
+      "coverUrl": "img@src",
+      "intro": "tag.dd.3@text",
+      "kind": "class.uptime@text",
+      "lastChapter": "tag.dd.2@tag.a@text",
+      "name": "h3@a@text",
+      "wordCount": "tag.dd.1@tag.span.2@text"
+    },
+    "ruleBookInfo": {
+      "author": "id.count@tag.span.0@text",
+      "coverUrl": "id.bookimg@img@src",
+      "intro": "id.bookintro@text",
+      "kind": "id.count@tag.span.3@text&&\nid.count@tag.span.2@text&&\nid.count@tag.span.1@text",
+      "lastChapter": "class.new@tag.a.0@text",
+      "name": "class.booktitle@h1@text"
+    },
+    "ruleToc": {
+      "chapterList": "@css:#chapterlist li:nth-child(n+3) a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "id.content@html"
+    },
+    "cleanTag": "a",
+    "cleanTxt": "随机推荐："
+  },
+  {
+    "bookSourceName": "yeshuyuan.net · 自动配源",
+    "bookSourceUrl": "https://yeshuyuan.net",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://yeshuyuan.net/search/?searchkey={{key}}",
+    "ruleSearch": {
+      "bookList": "#main dl dt a[href*=\"/book/\"]",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": "#list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#chaptercontent@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《大小姐她又美又飒》 1717章 / 首章564字；目录 https://yeshuyuan.net/book/0_662/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "奇怪小说",
+    "bookSourceUrl": "http://www.yetianlian.info",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceComment": "//2025，2月14号，静白，制作教程接来自：源论坛:ysqbbs.com \n质量较差-模板雷同",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.yetianlian.info/s.php?ie=utf-8&q={{key}}",
+    "ruleSearch": {
+      "author": "class.author@text",
+      "bookList": "class.bookbox",
+      "bookUrl": "a@href",
+      "coverUrl": "img@src",
+      "intro": "",
+      "kind": "class.cat@text",
+      "lastChapter": "class.update@text",
+      "name": "class.bookname@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "span.1@text",
+      "coverUrl": "img@src",
+      "intro": "class.intro@text",
+      "kind": "span.2@text",
+      "lastChapter": "span.last.1@text",
+      "name": "h2@text",
+      "canReName": "",
+      "tocUrl": "",
+      "wordCount": "span.4@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "dd",
+      "chapterName": "a@text",
+      "chapterUrl": "a@href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "div#content.showtxt@text",
+      "nextContentUrl": "text.下一章@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    }
+  },
+  {
+    "bookSourceName": "何以笙箫默小说电脑",
+    "bookSourceUrl": "http://www.yetianlian.net",
+    "bookSourceGroup": "实网验收通过",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "http://www.yetianlian.net/s.php?ie=utf-8&q={{key}}",
+    "ruleSearch": {
+      "author": "class.bookinfo@class.author@text",
+      "bookList": "class.bookbox",
+      "bookUrl": "class.bookname@tag.a@href",
+      "coverUrl": "tag.img@src",
+      "intro": "",
+      "kind": "class.bookinfo@class.cat@text",
+      "lastChapter": "class.bookinfo@class.update@tag.a@text",
+      "name": "class.bookname@tag.a@text",
+      "wordCount": ""
+    },
+    "ruleBookInfo": {
+      "init": "",
+      "author": "class.small@tag.span.0@text",
+      "coverUrl": "",
+      "intro": "class.intro@text",
+      "kind": "class.small@tag.span.1@text",
+      "lastChapter": "class.last@tag.a@text",
+      "name": " class.info@tag.h2@text",
+      "canReName": "",
+      "tocUrl": "",
+      "wordCount": "class.small@tag.span.3@text",
+      "ttsDice": ""
+    },
+    "ruleToc": {
+      "chapterList": "class.listmain@tag.dd",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href",
+      "isVip": "",
+      "isVolume": "",
+      "nextTocUrl": "",
+      "updateTime": ""
+    },
+    "ruleContent": {
+      "content": "class.showtxt@html",
+      "nextContentUrl": "text.下一章@href",
+      "imageStyle": "",
+      "webJs": "",
+      "sourceRegex": "",
+      "replaceRegex": ""
+    }
+  },
+  {
+    "bookSourceName": "znxdxs.com · 自动配源",
+    "bookSourceUrl": "https://www.znxdxs.com",
+    "bookSourceGroup": "实网验收通过",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "https://www.znxdxs.com/?s={{keyGBK}}",
+    "ruleSearch": {
+      "bookList": ".main a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".L a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html"
+    },
+    "_probe": {
+      "sample": "大秦镇天司",
+      "chapters": 1408,
+      "chars": 2007,
+      "tocUrl": "https://www.znxdxs.com/xiaoshuo/35/35258/",
+      "searchable": true
+    }
+  },
+  {
+    "bookSourceName": "zzs5.net · 自动配源",
+    "bookSourceUrl": "http://zzs5.net",
+    "bookSourceGroup": "实网验收通过·选择器修复",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://www.zzs5.net/index.php?q={{key}}",
+    "ruleSearch": {
+      "bookList": ".pages_table a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": ".content .content@html"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《官路之谁与争锋》 2926章 / 首章2318字；目录 http://zzs5.net/book/156533/；可搜可扒。"
+  },
+  {
+    "bookSourceName": "💰爱奇艺文学",
+    "bookSourceUrl": "https://wenxue.iqiyi.com",
+    "bookSourceGroup": "实网验收通过·二次复验",
+    "bookSourceComment": "https://celeter.github.io/SourceGo",
+    "enabled": true,
+    "bookSourceType": 0,
+    "searchUrl": "https://wenxue.iqiyi.com/book/search-{{key}}-{{page-1}}.html",
+    "ruleSearch": {
+      "author": "class.stacksBook-info.0@tag.p.0@tag.em.0@text",
+      "bookList": "class.stacksBook",
+      "bookUrl": "class.stacksBook-info.0@tag.h3.0@tag.a.0@href",
+      "coverUrl": "class.stacksBookCover@tag.a.0@tag.img.0@src",
+      "kind": "class.stacksBook-info.0@tag.p.0@tag.a.0@text",
+      "lastChapter": "class.stacksBook-info.0@tag.p.2@tag.a.0@text##最新章节",
+      "name": "class.stacksBook-info.0@tag.h3.0@tag.a.0@text"
+    },
+    "ruleBookInfo": {
+      "author": "class.writerName.0@text",
+      "coverUrl": ".bookBigCover@img.0@src",
+      "intro": "class.book-details-wrapper pr@tag.p.1@text",
+      "kind": ".breadCrumbNav@a.1@text",
+      "lastChapter": ".chapter-list-newest@h4@a@text",
+      "name": "class.book-details-wrapper pr@tag.span.0@tag.h1@text",
+      "tocUrl": "class.chapter-all@tag.a.0@href||class.a1@tag.a@href",
+      "wordCount": ".book-details-about@em.1@text"
+    },
+    "ruleToc": {
+      "chapterList": "class.catalog-chapter",
+      "chapterName": "tag.a@text",
+      "chapterUrl": "tag.a@href",
+      "isVip": ".catalog-chapter@.icon-diamond@html"
+    },
+    "ruleContent": {
+      "content": "class.reader-article@tag.p@text"
+    }
+  },
+  {
+    "bookSourceName": "2kxs.me · 自动配源",
+    "bookSourceUrl": "http://2kxs.me",
+    "bookSourceGroup": "实网验收通过·二次复验",
+    "bookSourceType": 0,
+    "enabled": true,
+    "searchUrl": "http://2kxs.me/ar.php?keyWord={{key}}",
+    "ruleSearch": {
+      "bookList": ".txt-list a",
+      "name": "text",
+      "bookUrl": "href"
+    },
+    "ruleToc": {
+      "chapterList": ".section-list a",
+      "chapterName": "text",
+      "chapterUrl": "href"
+    },
+    "ruleContent": {
+      "content": "#content@html##<script[\\s\\S]*?</script>##"
+    },
+    "bookSourceComment": "深挖3自动配源：样例《女神的上门狂婿》 31章 / 首章1577字；目录 http://2kxs.me/bqg/302/；可搜可扒。"
   }
- },
- {
-  "bookSourceName": "eilaitianwang.net · 自动配源",
-  "bookSourceUrl": "http://weilaitianwang.net",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://weilaitianwang.net/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".s2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《我有一尊炼妖壶》 1852章 / 首章7319字；目录 http://weilaitianwang.net/104_104937/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "eilaitianwang.org · 自动配源",
-  "bookSourceUrl": "http://www.weilaitianwang.org",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.weilaitianwang.org/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".s2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《我有一尊炼妖壶》 1852章 / 首章7319字；目录 http://www.weilaitianwang.org/104_104937/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "ujiwx.info · 自动配源",
-  "bookSourceUrl": "http://www.wujiwx.info",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.wujiwx.info/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://www.wujiwx.info/56_56490/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "wujixsw.cc · 自动配源",
-  "bookSourceUrl": "http://wujixsw.cc",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://wujixsw.cc/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://wujixsw.cc/56_56490/；可搜可扒。"
- },
- {
-  "bookSourceName": "ujixsw.info · 自动配源",
-  "bookSourceUrl": "https://wujixsw.info",
-  "bookSourceGroup": "实网验收通过·已清水印",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://wujixsw.info/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖自动配源：样例《扬天》 1873章 / 首章3136字；目录 https://wujixsw.info/56_56490/；可搜可扒。",
-  "cleanTxt": "天才一秒记住本站地址.*?[\\r\\n]|一秒记住.*?[\\r\\n]|read_content_up\\(\\);|read2\\(\\);|app2\\(\\);|最新网址[:：].*?[\\r\\n]"
- },
- {
-  "bookSourceName": "wujixsw.la · 自动配源",
-  "bookSourceUrl": "http://wujixsw.la",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://wujixsw.la/search.html?name={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist2 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##天才一秒记住本站地址[\\s\\S]*?无广告[！!\\.。]?##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《扬天》 1873章 / 首章3136字；目录 http://wujixsw.la/56_56490/；可搜可扒。"
- },
- {
-  "bookSourceName": "wxkushu.info · 自动配源",
-  "bookSourceUrl": "http://wxkushu.info",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://wxkushu.info/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": ".novelslist3 a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《一剑绝世》 2547章 / 首章5392字；目录 http://wxkushu.info/files/article/xiaoshuo/300/300320/；可搜可扒。"
- },
- {
-  "bookSourceName": "bswtan.com · 自动配源",
-  "bookSourceUrl": "http://www.xbiqukun.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.xbiqukun.com/modules/article/search.php?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "tr a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list dd a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "至尊神皇",
-   "chapters": 4237,
-   "chars": 3569,
-   "tocUrl": "http://www.xbiqukun.com/29/29817/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "xiaoshuo59.com · 自动配源",
-  "bookSourceUrl": "https://xiaoshuo59.com",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://xiaoshuo59.com/search/?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "#main dl dt a[href*=\"/book/\"]",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#chaptercontent@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《刀哥爆红娱乐圈，粉丝求我别杀了》 849章 / 首章1024字；目录 https://xiaoshuo59.com/book/0_233/；可搜可扒。"
- },
- {
-  "bookSourceName": "👍玄幻阁",
-  "bookSourceUrl": "http://www.xuanhuange.net",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.xuanhuange.net/modules/article/search.php?s=7673184438602983814&s={{key}}&searchtype=articlename",
-  "ruleSearch": {
-   "author": "class.book_other@tag.span.0@text",
-   "bookList": "id.sitebox@tag.dl",
-   "bookUrl": "tag.a.1@href",
-   "coverUrl": "tag.img@src",
-   "lastChapter": "class.book_other@tag.a.0@text",
-   "name": "tag.a.1@text"
-  },
-  "ruleBookInfo": {
-   "coverUrl": "id.fmimg@tag.img@src",
-   "intro": "id.bookintro@tag.p@text",
-   "tocUrl": "id.newlist@tag.a@href"
-  },
-  "ruleToc": {
-   "chapterList": "@css:#chapterlist li:nth-child(n+3) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "id.content@html"
-  },
-  "cleanTag": "a",
-  "cleanTxt": "随机推荐："
- },
- {
-  "bookSourceName": "🔖玄幻阁",
-  "bookSourceUrl": "http://www.xuankuge.com",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.xuankuge.com/modules/article/search.php?s=7673184438602983814&s={{key}}&searchtype=articlename",
-  "ruleSearch": {
-   "author": "tag.dd.1@tag.span.0@text",
-   "bookList": "id.sitebox@dl",
-   "bookUrl": "h3@a@href",
-   "coverUrl": "img@src",
-   "intro": "tag.dd.3@text",
-   "kind": "class.uptime@text",
-   "lastChapter": "tag.dd.2@tag.a@text",
-   "name": "h3@a@text",
-   "wordCount": "tag.dd.1@tag.span.2@text"
-  },
-  "ruleBookInfo": {
-   "author": "id.count@tag.span.0@text",
-   "coverUrl": "id.bookimg@img@src",
-   "intro": "id.bookintro@text",
-   "kind": "id.count@tag.span.3@text&&\nid.count@tag.span.2@text&&\nid.count@tag.span.1@text",
-   "lastChapter": "class.new@tag.a.0@text",
-   "name": "class.booktitle@h1@text"
-  },
-  "ruleToc": {
-   "chapterList": "@css:#chapterlist li:nth-child(n+3) a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "id.content@html"
-  },
-  "cleanTag": "a",
-  "cleanTxt": "随机推荐："
- },
- {
-  "bookSourceName": "yeshuyuan.net · 自动配源",
-  "bookSourceUrl": "https://yeshuyuan.net",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://yeshuyuan.net/search/?searchkey={{key}}",
-  "ruleSearch": {
-   "bookList": "#main dl dt a[href*=\"/book/\"]",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": "#list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#chaptercontent@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《大小姐她又美又飒》 1717章 / 首章564字；目录 https://yeshuyuan.net/book/0_662/；可搜可扒。"
- },
- {
-  "bookSourceName": "奇怪小说",
-  "bookSourceUrl": "http://www.yetianlian.info",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceComment": "//2025，2月14号，静白，制作教程接来自：源论坛:ysqbbs.com \n质量较差-模板雷同",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.yetianlian.info/s.php?ie=utf-8&q={{key}}",
-  "ruleSearch": {
-   "author": "class.author@text",
-   "bookList": "class.bookbox",
-   "bookUrl": "a@href",
-   "coverUrl": "img@src",
-   "intro": "",
-   "kind": "class.cat@text",
-   "lastChapter": "class.update@text",
-   "name": "class.bookname@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "span.1@text",
-   "coverUrl": "img@src",
-   "intro": "class.intro@text",
-   "kind": "span.2@text",
-   "lastChapter": "span.last.1@text",
-   "name": "h2@text",
-   "canReName": "",
-   "tocUrl": "",
-   "wordCount": "span.4@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "dd",
-   "chapterName": "a@text",
-   "chapterUrl": "a@href",
-   "isVip": "",
-   "isVolume": "",
-   "nextTocUrl": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "div#content.showtxt@text",
-   "nextContentUrl": "text.下一章@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": ""
-  }
- },
- {
-  "bookSourceName": "何以笙箫默小说电脑",
-  "bookSourceUrl": "http://www.yetianlian.net",
-  "bookSourceGroup": "实网验收通过",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "http://www.yetianlian.net/s.php?ie=utf-8&q={{key}}",
-  "ruleSearch": {
-   "author": "class.bookinfo@class.author@text",
-   "bookList": "class.bookbox",
-   "bookUrl": "class.bookname@tag.a@href",
-   "coverUrl": "tag.img@src",
-   "intro": "",
-   "kind": "class.bookinfo@class.cat@text",
-   "lastChapter": "class.bookinfo@class.update@tag.a@text",
-   "name": "class.bookname@tag.a@text",
-   "wordCount": ""
-  },
-  "ruleBookInfo": {
-   "init": "",
-   "author": "class.small@tag.span.0@text",
-   "coverUrl": "",
-   "intro": "class.intro@text",
-   "kind": "class.small@tag.span.1@text",
-   "lastChapter": "class.last@tag.a@text",
-   "name": " class.info@tag.h2@text",
-   "canReName": "",
-   "tocUrl": "",
-   "wordCount": "class.small@tag.span.3@text",
-   "ttsDice": ""
-  },
-  "ruleToc": {
-   "chapterList": "class.listmain@tag.dd",
-   "chapterName": "tag.a@text",
-   "chapterUrl": "tag.a@href",
-   "isVip": "",
-   "isVolume": "",
-   "nextTocUrl": "",
-   "updateTime": ""
-  },
-  "ruleContent": {
-   "content": "class.showtxt@html",
-   "nextContentUrl": "text.下一章@href",
-   "imageStyle": "",
-   "webJs": "",
-   "sourceRegex": "",
-   "replaceRegex": ""
-  }
- },
- {
-  "bookSourceName": "znxdxs.com · 自动配源",
-  "bookSourceUrl": "https://www.znxdxs.com",
-  "bookSourceGroup": "实网验收通过",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "https://www.znxdxs.com/?s={{keyGBK}}",
-  "ruleSearch": {
-   "bookList": ".main a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".L a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html"
-  },
-  "_probe": {
-   "sample": "大秦镇天司",
-   "chapters": 1408,
-   "chars": 2007,
-   "tocUrl": "https://www.znxdxs.com/xiaoshuo/35/35258/",
-   "searchable": true
-  }
- },
- {
-  "bookSourceName": "zzs5.net · 自动配源",
-  "bookSourceUrl": "http://zzs5.net",
-  "bookSourceGroup": "实网验收通过·选择器修复",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://www.zzs5.net/index.php?q={{key}}",
-  "ruleSearch": {
-   "bookList": ".pages_table a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": ".content .content@html"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《官路之谁与争锋》 2926章 / 首章2318字；目录 http://zzs5.net/book/156533/；可搜可扒。"
- },
- {
-  "bookSourceName": "💰爱奇艺文学",
-  "bookSourceUrl": "https://wenxue.iqiyi.com",
-  "bookSourceGroup": "实网验收通过·二次复验",
-  "bookSourceComment": "https://celeter.github.io/SourceGo",
-  "enabled": true,
-  "bookSourceType": 0,
-  "searchUrl": "https://wenxue.iqiyi.com/book/search-{{key}}-{{page-1}}.html",
-  "ruleSearch": {
-   "author": "class.stacksBook-info.0@tag.p.0@tag.em.0@text",
-   "bookList": "class.stacksBook",
-   "bookUrl": "class.stacksBook-info.0@tag.h3.0@tag.a.0@href",
-   "coverUrl": "class.stacksBookCover@tag.a.0@tag.img.0@src",
-   "kind": "class.stacksBook-info.0@tag.p.0@tag.a.0@text",
-   "lastChapter": "class.stacksBook-info.0@tag.p.2@tag.a.0@text##最新章节",
-   "name": "class.stacksBook-info.0@tag.h3.0@tag.a.0@text"
-  },
-  "ruleBookInfo": {
-   "author": "class.writerName.0@text",
-   "coverUrl": ".bookBigCover@img.0@src",
-   "intro": "class.book-details-wrapper pr@tag.p.1@text",
-   "kind": ".breadCrumbNav@a.1@text",
-   "lastChapter": ".chapter-list-newest@h4@a@text",
-   "name": "class.book-details-wrapper pr@tag.span.0@tag.h1@text",
-   "tocUrl": "class.chapter-all@tag.a.0@href||class.a1@tag.a@href",
-   "wordCount": ".book-details-about@em.1@text"
-  },
-  "ruleToc": {
-   "chapterList": "class.catalog-chapter",
-   "chapterName": "tag.a@text",
-   "chapterUrl": "tag.a@href",
-   "isVip": ".catalog-chapter@.icon-diamond@html"
-  },
-  "ruleContent": {
-   "content": "class.reader-article@tag.p@text"
-  }
- },
- {
-  "bookSourceName": "2kxs.me · 自动配源",
-  "bookSourceUrl": "http://2kxs.me",
-  "bookSourceGroup": "实网验收通过·二次复验",
-  "bookSourceType": 0,
-  "enabled": true,
-  "searchUrl": "http://2kxs.me/ar.php?keyWord={{key}}",
-  "ruleSearch": {
-   "bookList": ".txt-list a",
-   "name": "text",
-   "bookUrl": "href"
-  },
-  "ruleToc": {
-   "chapterList": ".section-list a",
-   "chapterName": "text",
-   "chapterUrl": "href"
-  },
-  "ruleContent": {
-   "content": "#content@html##<script[\\s\\S]*?</script>##"
-  },
-  "bookSourceComment": "深挖3自动配源：样例《女神的上门狂婿》 31章 / 首章1577字；目录 http://2kxs.me/bqg/302/；可搜可扒。"
- }
 ]

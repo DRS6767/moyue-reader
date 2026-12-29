@@ -74,24 +74,35 @@ class _SearchPageState extends State<SearchPage>
   Timer? _slowTimer;
   Timer? _elapsedTimer;
 
-  /// 单轮搜索的「总预算」兜底计时器。
+  /// 「搜得久」的提示阈值计时器：到 18s 只把 [_pastBudget] 置真换一句提示
+  /// 文案，绝不取消搜索流。
   ///
-  /// 并发再高也可能有几个源卡在各自的 16s 单请求超时上，把整轮拖到十几秒。
-  /// 到点后先收口为「已完成」并给出「N 个源较慢」的提示，让用户先看到已有
-  /// 结果、想继续等可再搜——而不是盯着转圈没有任何反馈。兜底不影响已显示的
-  /// 结果（结果在 [_results] 里，收口只改 `_searching`）。
+  /// 【全源搜索修复】旧版把 18s 当硬预算：到点直接取消整轮流，排队中的源
+  /// 再也不会被派发。默认启用 280+ 个小说源、并发 12、单源超时 15s，18s 内
+  /// 根本跑不完 —— 用户只能看到「已查几十个 + 两百多个未返回」。现在 18s
+  /// 只是提示阈值，整轮会继续跑到每个源都给出结果（成功 / 空 / 失败 / 单源
+  /// 超时）；只有到了 [_searchHardBudget] 仍未结束才强制收口。
   Timer? _budgetTimer;
 
-  /// 单轮搜索总预算：到点必定出结果（先到先显示 + 总超时兜底）。
+  /// 绝对兜底计时器：正常路径走不到，纯防御（见 [_searchHardBudget]）。
+  Timer? _hardTimer;
+
+  /// 过多久还没搜完就切到「仍在继续搜索剩余来源」的提示（不取消整轮）。
   static const Duration _searchBudget = Duration(seconds: 18);
+
+  /// 单轮搜索的绝对兜底：每源最迟 15s 收尾，281 个源 12 并发最坏约 6 分钟。
+  static const Duration _searchHardBudget = Duration(minutes: 10);
 
   bool _searching = false;
   bool _slow = false;
+
+  /// 已经过了 18s 提示阈值还在搜（只影响慢提示文案）。
+  bool _pastBudget = false;
   int _done = 0;
   int _total = 0;
   int _failed = 0;
 
-  /// 总预算耗尽时还没返回的源。
+  /// 用户手动停止、或到了绝对兜底时还没返回的源。
   int _totalTimedOut = 0;
   String _keyword = '';
   DateTime? _startedAt;
@@ -218,6 +229,7 @@ class _SearchPageState extends State<SearchPage>
     _slowTimer?.cancel();
     _elapsedTimer?.cancel();
     _budgetTimer?.cancel();
+    _hardTimer?.cancel();
     _controller.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -313,9 +325,39 @@ class _SearchPageState extends State<SearchPage>
     _elapsedTimer = null;
     _budgetTimer?.cancel();
     _budgetTimer = null;
+    _hardTimer?.cancel();
+    _hardTimer = null;
     _runId++;
     _searching = false;
     _slow = false;
+    _pastBudget = false;
+  }
+
+  /// 用户手动停止本轮搜索：保留已上屏的结果和计数，不再继续查询剩余书源。
+  ///
+  /// 与 [_cancelRun] 的区别：后者是改词 / 换源 / 离开页面时的「清场」，会把
+  /// 状态复位；这里只是把「还在搜」收尾成「已完成」，并让仍在等待首次提示、
+  /// 自动换词重搜的旧回调失效（_runId++）。
+  void _stopSearch() {
+    if (!_searching) return;
+    _sub?.cancel();
+    _sub = null;
+    _slowTimer?.cancel();
+    _slowTimer = null;
+    _elapsedTimer?.cancel();
+    _elapsedTimer = null;
+    _budgetTimer?.cancel();
+    _budgetTimer = null;
+    _hardTimer?.cancel();
+    _hardTimer = null;
+    _runId++;
+    setState(() {
+      _totalTimedOut = _total - _done - _failed;
+      if (_totalTimedOut < 0) _totalTimedOut = 0;
+      _searching = false;
+      _slow = false;
+      _pastBudget = false;
+    });
   }
 
   void _startElapsedTicker() {
@@ -508,6 +550,7 @@ class _SearchPageState extends State<SearchPage>
       _results = SearchResultIndex(key);
       _searching = true;
       _slow = false;
+      _pastBudget = false;
       _done = 0;
       _failed = 0;
       _totalTimedOut = 0;
@@ -525,9 +568,17 @@ class _SearchPageState extends State<SearchPage>
     });
     _startElapsedTicker();
 
-    // 总预算兜底：到点仍未跑完就收口为「已完成」，把「还有几个源没回来」
-    // 交给状态行提示，让用户先看到已出的结果（先到先显示）。
+    // 18 秒只是提示阈值：到点不取消整轮，只把慢提示换成「仍在继续搜索剩余
+    // 来源，结果会陆续出现」。
     _budgetTimer = Timer(_searchBudget, () {
+      if (mounted && _searching) setState(() => _pastBudget = true);
+    });
+
+    // 绝对兜底：正常路径走不到这里。每个源都会在单源超时（15s）或更早以
+    // 成功 / 失败收尾，流在全部 targets 结算后自行 onDone；只有适配层真的
+    // 卡死（连 timeout 都兜不住）时，才到点强制收口，把没回来的源记进
+    // _totalTimedOut 交给状态行。
+    _hardTimer = Timer(_searchHardBudget, () {
       if (!mounted || !_searching) return;
       _sub?.cancel();
       _sub = null;
@@ -538,11 +589,13 @@ class _SearchPageState extends State<SearchPage>
         if (_totalTimedOut < 0) _totalTimedOut = 0;
         _searching = false;
         _slow = false;
+        _pastBudget = false;
       });
     });
 
     // 并发提到 12：几十个内置源 / 上千个可导入源时，串行 6 条会让用户等十几秒。
-    // 单源仍有 16s 单请求超时，整轮再由上面的 `_searchBudget` 兜底。
+    // 单源仍有 15s 单请求超时；整轮不再按 18s 截断，跑到所有 targets 都结算
+    // 为止，18s 后只是换提示语，用户可随时点「停止搜索」提前收工。
     _sub = sources
         .search(
           key,
@@ -580,9 +633,12 @@ class _SearchPageState extends State<SearchPage>
             _elapsedTimer = null;
             _budgetTimer?.cancel();
             _budgetTimer = null;
+            _hardTimer?.cancel();
+            _hardTimer = null;
             setState(() {
               _searching = false;
               _slow = false;
+              _pastBudget = false;
             });
             // 【v1.30.6】整串一条都没搜到 → 换个写法自动再搜一次。
             //
@@ -1344,7 +1400,7 @@ class _SearchPageState extends State<SearchPage>
               ? [
                   if (_failed > 0) '$_failed 个来源请求失败',
                   if (_totalTimedOut > 0)
-                    '$_totalTimedOut 个来源在 ${_searchBudget.inSeconds} 秒内未返回',
+                    '$_totalTimedOut 个来源尚未返回',
                   '请检查网络或稍后重试。',
                 ].join('，')
               : _relaxedFrom.isNotEmpty
@@ -1602,13 +1658,31 @@ class _SearchPageState extends State<SearchPage>
                     Text(' 个来源', style: T.caption),
                     if (secs >= 1)
                       Text(' · ${secs.toStringAsFixed(1)}s', style: T.caption),
+                    // 停止按钮放在 Wrap 里：大字号时跟着进度文字一起折行，不挤爆 Row。
+                    TextButton(
+                      onPressed: _stopSearch,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.accent,
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(
+                        '停止搜索',
+                        style: T.caption.copyWith(
+                          color: AppColors.accent,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
         ),
-        // 「搜索比较慢，请耐心等待」
+        // 2.5s 后先提示耐心等待；过了 18s 阈值改成「仍在继续补全剩余来源」。
         AnimatedSize(
           duration: Motion.base,
           curve: Motion.easeOut,
@@ -1631,7 +1705,9 @@ class _SearchPageState extends State<SearchPage>
                       SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          '搜索比较慢，请耐心等待',
+                          _pastBudget
+                              ? '仍在继续搜索剩余来源，结果会陆续出现'
+                              : '搜索比较慢，请耐心等待',
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.4,

@@ -266,6 +266,25 @@ void main() {
       );
       expect(describeTocPlan(plan, fetched: 2), contains('2 页'));
     });
+
+    test('页尾自报「第 1 / 15 页 · 共 1445 章」+ 纯路径页码：补全到第 15 页', () {
+      // xinxs.la 目录页：可见数字链接只有 2..10，11..15 页只能靠页尾自报
+      // 总页数 + 路径页码模板（/book/1457508/2/ → /book/1457508/15/）补出来。
+      final html = _page(
+        '<nav class="pagelink">'
+        '${[for (var i = 2; i <= 10; i++) '<a href="/book/1457508/$i/">$i</a>'].join()}'
+        '<span class="pagination-summary">第 1 / 15 页 · 共 1445 章</span>'
+        '<a rel="next" href="/book/1457508/2/">下一页</a>'
+        '<a href="/book/1457508/15/">末页</a>'
+        '</nav>',
+      );
+      final plan = findTocPages(html, baseUrl: 'https://xinxs.la/book/1457508/');
+      expect(plan.mode, 'page-links');
+      expect(plan.pages.length, 14);
+      expect(plan.pages.first, 'https://xinxs.la/book/1457508/2/');
+      expect(plan.pages.last, 'https://xinxs.la/book/1457508/15/');
+      expect(plan.totalPages, 15);
+    });
   });
 
   group('目录分页：区间式（1-100章 / 101-200章）', () {

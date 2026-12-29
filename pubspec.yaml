@@ -1,7 +1,7 @@
 name: moyue_reader
 description: "耄耋阅读 — 小说、漫画与听书一体的阅读器"
 publish_to: 'none'
-version: 1.35.12+488
+version: 1.35.19+495
 
 environment:
   sdk: ^3.13.4
@@ -151,5 +151,4 @@ flutter:
           weight: 600
         - asset: assets/fonts/HarmonyOS_Sans_SC_Bold.ttf
           weight: 700
-
 

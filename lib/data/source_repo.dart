@@ -2154,10 +2154,64 @@ class SourceRepo {
     // ----- 4. 首项垃圾跳过（分类页/导航/「开始阅读」按钮…）-----
     final cleaned = dropJunkFirstItem(chapters, baseUrl: fetchTarget);
 
-    if (src.ruleToc['isDesc'] == 'true' || src.ruleToc['isDesc'] == '1') {
-      return cleaned.reversed.toList();
+    final ordered = (src.ruleToc['isDesc'] == 'true' || src.ruleToc['isDesc'] == '1')
+        ? cleaned.reversed.toList()
+        : cleaned.toList();
+    _mergeExtraChapters(ordered, src, fetchTarget);
+    return ordered;
+  }
+
+  /// 把书源规则里声明的「目录漏列的章节」合入最终目录。
+  ///
+  /// 有些站点的目录只抓取了标题为阿拉伯数字的章节，中文数字标题（如
+  /// 「第两百章」）会被采集器漏掉，但正文页仍可直接阅读。规则在
+  /// ruleToc['extraChapters'] 放一个 JSON 数组：
+  ///   [{"name": "第两百章 …", "url": "/read/1/2.html",
+  ///     "afterUrl": "/read/1/1.html"}]
+  /// afterUrl / beforeUrl 可选，指向目录里已有的章节；都没命中则追加到末尾。
+  /// 仅补目录展示，不伪造正文、不绕过源站访问限制；解析失败时正常目录照旧返回。
+  static void _mergeExtraChapters(
+    List<Chapter> ordered,
+    BookSource src,
+    String baseUrl,
+  ) {
+    final raw = (src.ruleToc['extraChapters'] ?? '').trim();
+    if (raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final present = ordered.map((c) => c.url).toSet();
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        final name = (entry['name'] ?? '').toString().trim();
+        final href = (entry['url'] ?? '').toString().trim();
+        if (name.isEmpty || href.isEmpty) continue;
+        final url = RuleEngine.resolveUrl(baseUrl, href);
+        if (url.isEmpty || !present.add(url)) continue;
+        final beforeHref = (entry['beforeUrl'] ?? '').toString().trim();
+        final afterHref = (entry['afterUrl'] ?? '').toString().trim();
+        final before = beforeHref.isEmpty
+            ? -1
+            : ordered.indexWhere(
+                (c) => c.url == RuleEngine.resolveUrl(baseUrl, beforeHref),
+              );
+        final after = afterHref.isEmpty
+            ? -1
+            : ordered.indexWhere(
+                (c) => c.url == RuleEngine.resolveUrl(baseUrl, afterHref),
+              );
+        final chapter = Chapter(name: name, url: url);
+        if (before >= 0) {
+          ordered.insert(before, chapter);
+        } else if (after >= 0) {
+          ordered.insert(after + 1, chapter);
+        } else {
+          ordered.add(chapter);
+        }
+      }
+    } catch (_) {
+      // 附加目录只是增益：配置损坏时保留源站返回的正常目录。
     }
-    return cleaned;
   }
 
   /// 在详情页上求 `ruleBookInfo.tocUrl` 的值并绝对化。空值返回 ''。

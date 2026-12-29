@@ -1,0 +1,520 @@
+/// 自由搜索关键词换封面：放大看图 + 底部「保存图片 / 换封面」。
+///
+/// 用户反馈：以前点封面直接弹「正在去内置书源搜索封面」，既不能先看图，
+/// 也只能用书架里那个固定书名去搜（改名 / 别名 / 台版原名都搜不到）。
+/// 现在拆成两件事：
+///   · 点封面 → 放大看当前这张图（可缩放，旁边有「保存图片 / 换封面」）；
+///   · 换封面 → 输入框先用书名预填，可自由改关键词，按「搜索封面」才去跑全源；
+///     详情页里换过 / 没换过 / 自带 / 没封面的书全都走同一个入口。
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../assistant/tools/cover_tools.dart';
+import '../core/ios27.dart';
+import '../core/native.dart';
+import '../core/theme.dart';
+import '../data/cover_store.dart';
+import '../data/models.dart';
+import 'ios27/icons.dart';
+import 'ios27/tablet.dart';
+import 'widgets.dart';
+
+/// 放大看封面；旁边给「保存图片」「换封面」两个按钮。
+Future<void> showCoverViewerSheet(
+  BuildContext context, {
+  required String coverUrl,
+  required String title,
+  String referer = '',
+  required Future<void> Function() onSearchCover,
+}) async {
+  if (!context.mounted) return;
+  await Navigator.of(context).push<void>(
+    PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: Colors.black.withValues(alpha: 0.94),
+      transitionDuration: const Duration(milliseconds: 180),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (_, _, _) => _CoverViewerPage(
+        coverUrl: coverUrl,
+        title: title,
+        referer: referer,
+        onSearchCover: onSearchCover,
+      ),
+      transitionsBuilder: (_, anim, _, child) =>
+          FadeTransition(opacity: anim, child: child),
+    ),
+  );
+}
+
+class _CoverViewerPage extends StatefulWidget {
+  const _CoverViewerPage({
+    required this.coverUrl,
+    required this.title,
+    required this.referer,
+    required this.onSearchCover,
+  });
+
+  final String coverUrl;
+  final String title;
+  final String referer;
+  final Future<void> Function() onSearchCover;
+
+  @override
+  State<_CoverViewerPage> createState() => _CoverViewerPageState();
+}
+
+class _CoverViewerPageState extends State<_CoverViewerPage> {
+  Uint8List? _bytes;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final u = widget.coverUrl.trim();
+    Uint8List? b;
+    if (u.startsWith('file://')) {
+      b = await CoverStore.instance.load(u);
+    } else {
+      b = CoverStore.instance.peek(u) ?? CoverStore.instance.peekThumb(u);
+      b ??= await CoverStore.instance.load(u, referer: widget.referer);
+    }
+    if (!mounted) return;
+    setState(() {
+      _bytes = b;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeScope.watch(context);
+    return Scaffold(
+      backgroundColor: Colors.black.withValues(alpha: 0.96),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: Colors.white,
+        title: Text(
+          widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(IosIcons.close_rounded),
+            tooltip: '关闭',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: _loading
+                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  : _bytes == null
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(IosIcons.broken_image_outlined,
+                                size: 48, color: Colors.white70),
+                            const SizedBox(height: 12),
+                            const Text('这张封面暂时加载不出来',
+                                style: TextStyle(color: Colors.white70)),
+                          ],
+                        )
+                      : InteractiveViewer(
+                          minScale: 0.5,
+                          maxScale: 4,
+                          child: Image.memory(
+                            _bytes!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              IosIcons.broken_image_outlined,
+                              size: 48,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _bytes == null ? null : _saveImage,
+                      icon: const Icon(IosIcons.download_outlined, size: 18),
+                      label: const Text('保存图片'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white54),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                        await widget.onSearchCover();
+                      },
+                      icon: const Icon(IosIcons.search_rounded, size: 18),
+                      label: const Text('换封面'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 把当前这张封面存成图片：优先落相册/系统下载目录，退而用系统分享。
+  Future<void> _saveImage() async {
+    final bytes = _bytes;
+    if (bytes == null) return;
+    final ext = _guessExt(bytes);
+    final safe = widget.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final base = safe.isEmpty ? 'cover' : safe;
+    final name = '${base}_封面.$ext';
+    try {
+      final dir = Directory('/storage/emulated/0/Pictures/耄耋阅读');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      {
+        var file = File('${dir.path}/$name');
+        var n = 2;
+        while (await file.exists()) {
+          file = File('${dir.path}/${base}_封面_$n.$ext');
+          n++;
+        }
+        await file.writeAsBytes(bytes, flush: true);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('已保存图片：${file.path}')),
+          );
+        }
+        return;
+      }
+    } catch (_) {}
+    try {
+      final dir = await Native.filesDir();
+      final file = File('$dir/local/covers/export_$name');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes, flush: true);
+      final ok = await Native.shareFile(
+        file.path,
+        mime: 'image/$ext',
+        subject: name,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(ok ? '已调起分享，可保存到相册' : '已导出：${file.path}'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('保存失败：$e')));
+      }
+    }
+  }
+
+  String _guessExt(Uint8List b) {
+    if (b.length >= 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) return 'jpg';
+    if (b.length >= 8 &&
+        b[0] == 0x89 && b[1] == 0x47 && b[2] == 0x50 && b[3] == 0x4e) {
+      return 'png';
+    }
+    if (b.length >= 12 &&
+        String.fromCharCodes(b.sublist(0, 12)).contains('WEBP')) {
+      return 'webp';
+    }
+    return 'jpg';
+  }
+}
+
+/// 自由改关键词搜索封面 → 带编号候选 → 点选落盘。
+/// 不区分「换过 / 没换过 / 自带 / 没封面」，书架任意一本都能调。
+Future<void> showCoverPickerSheet(
+  BuildContext context,
+  Book book, {
+  String initialKeyword = '',
+}) async {
+  final ctrl = TextEditingController(text: initialKeyword.isEmpty
+      ? book.name
+      : initialKeyword);
+  var keyword = ctrl.text.trim();
+  var items = CoverTools.lastProposed(book.id);
+  var loading = false;
+  var busy = false;
+  var searched = items.isNotEmpty;
+  StateSetter? setSheet;
+  var closed = false;
+
+  void safeSet(void Function() fn) {
+    if (closed) return;
+    try {
+      setSheet?.call(fn);
+    } catch (_) {}
+  }
+
+  Future<void> search() async {
+    final kw = ctrl.text.trim();
+    if (kw.isEmpty || loading) return;
+    keyword = kw;
+    safeSet(() {
+      loading = true;
+      busy = false;
+      items = const [];
+    });
+    List<CoverCandidate> found;
+    try {
+      found = await CoverTools.collect(book, limit: 9, keyword: kw);
+    } catch (_) {
+      found = const <CoverCandidate>[];
+    }
+    safeSet(() {
+      items = found;
+      loading = false;
+      searched = true;
+    });
+  }
+
+  Future<void> pick(CoverCandidate c) async {
+    if (busy) return;
+    safeSet(() => busy = true);
+    bool ok;
+    try {
+      final r = await CoverTools.apply(book, c.url, referer: c.referer);
+      ok = r.ok;
+      if (!ok) {
+        safeSet(() => busy = false);
+        if (!closed && context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(r.message)));
+        }
+        return;
+      }
+    } catch (_) {
+      ok = false;
+      safeSet(() => busy = false);
+      return;
+    }
+    if (!closed && context.mounted) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已换封面：${c.source}')));
+    }
+  }
+
+  await showSheet<void>(
+    context,
+    StatefulBuilder(
+      builder: (ctx, setSt) {
+        ThemeScope.watch(ctx);
+        setSheet = setSt;
+        return TabletFrame(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text('搜索封面',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ctrl,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => search(),
+                        decoration: InputDecoration(
+                          hintText: '可修改书名 / 别名 / 原名再搜',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        style: TextStyle(fontSize: 14, color: AppColors.ink),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Pressable(
+                      onTap: loading ? null : search,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                        ),
+                        child: Text(
+                          loading ? '搜索中' : '搜索封面',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                else if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 22),
+                    child: Text(
+                      searched
+                          ? '「$keyword」没搜到可用封面，改个关键词再试。'
+                          : '上方可以改书名再点「搜索封面」。',
+                      style: T.caption,
+                    ),
+                  )
+                else ...[
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 430),
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 14,
+                        children: [
+                          for (final c in items)
+                            _coverPickCell(c, busy: busy, onTap: pick),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text('点哪张就用哪张；换过的书也可以再换。', style: T.caption),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+  closed = true;
+  setSheet = null;
+  ctrl.dispose();
+}
+
+Widget _coverPickCell(
+  CoverCandidate c, {
+  required bool busy,
+  required ValueChanged<CoverCandidate> onTap,
+}) {
+  return SizedBox(
+    width: 86,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Pressable(
+          onTap: busy ? null : () => onTap(c),
+          child: Stack(
+            children: [
+              ClipRRect(
+                borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                child: Cover(
+                  url: c.url,
+                  title: c.source,
+                  width: 86,
+                  height: 116,
+                  referer: c.referer.isEmpty ? null : c.referer,
+                ),
+              ),
+              Positioned(
+                left: 5,
+                top: 5,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.bg.withValues(alpha: 0.82),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${c.index > 0 ? c.index : '?'}',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+              if (busy)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.bg.withValues(alpha: 0.45),
+                      borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                    ),
+                    child: const Center(
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 1.6),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          c.source.isEmpty ? '封面 ${c.index}' : c.source,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 10, color: AppColors.inkFaint),
+        ),
+      ],
+    ),
+  );
+}

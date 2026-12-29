@@ -3,7 +3,7 @@
   "bookSourceName": "📖 SF轻小说",
   "bookSourceUrl": "http://book.sfacg.com",
   "bookSourceGroup": "5.6 · 书源包",
-  "enabled": true,
+  "enabled": false,
   "bookSourceType": 0,
   "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
   "ruleSearch": {
@@ -31,7 +31,7 @@
  {
   "bookSourceName": "SF轻小说",
   "bookSourceUrl": "https://book.sfacg.com",
-  "bookSourceGroup": "☣️精选senhora,📖轻小说 · 书源包",
+  "bookSourceGroup": "实测新增 · 菠萝包官方搜索",
   "enabled": true,
   "bookSourceType": 0,
   "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
@@ -67,13 +67,15 @@
    "content": "#ChapterBody@html",
    "imageStyle": "FULL"
   },
-  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "goSite": "sfacg",
+  "bookSourceComment": "2026-12-29 修复：启用内置 goSite=sfacg 适配器，对齐当前 s.sfacg.com 搜索页 table.comic_cover.space10px ul 结构；登录/VIP 全文由 sf_app_api.dart 通道提供，匿名仅试读。"
  },
  {
   "bookSourceName": "心轻小说",
   "bookSourceUrl": "http://s.sfacg.com",
   "bookSourceGroup": "正版小说 书源 · 书源包",
-  "enabled": true,
+  "enabled": false,
   "bookSourceType": 0,
   "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
   "ruleSearch": {
@@ -13662,41 +13664,38 @@
  },
  {
   "bookSourceName": "天天书吧",
-  "bookSourceUrl": "http://www.ttshu8.org",
-  "bookSourceGroup": "校验可用 · 书源包",
-  "enabled": false,
+  "bookSourceUrl": "https://www.ttshu8.net",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-29实测：刺猬猫《全民魔女1994》《宅魔女》《牢人与海》《才不是魔女》《下班，然后变成魔法少女》及SF《我才不会被女孩子欺负呢》《从无限归来的路明非》可搜全文；由旧禁用ttshu8.org升级",
+  "enabled": true,
   "bookSourceType": 0,
-  "searchUrl": "http://www.ttshu8.org/search.html,{\n  \"method\": \"POST\",\n  \"body\": \"searchkey={{key}}\"\n}",
+  "searchUrl": "https://www.ttshu8.net/search.html,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
   "ruleSearch": {
-   "author": "class.title@span@text",
-   "bookList": "id.alistbox",
-   "bookUrl": "class.title@tag.h2@tag.a@href",
-   "coverUrl": "img@src",
-   "intro": "class.intro@text",
-   "kind": "",
-   "lastChapter": "class.sys@tag.a@text",
-   "name": "class.title@tag.h2@text##《(.*)》##$1###",
-   "wordCount": ""
+   "bookList": "#alistbox div.info",
+   "name": "div.title h2 a@text",
+   "author": "div.title span@text##^\\s*作者[：:]\\s*",
+   "bookUrl": "div.title h2 a@href",
+   "coverUrl": "",
+   "intro": "div.intro@text"
   },
   "ruleBookInfo": {
-   "author": "id.info@tag.p.0@text",
-   "canReName": "",
-   "coverUrl": "class.cover@img@src",
-   "intro": "class.introtxt@text",
-   "kind": "class.con_top@tag.a.1@text",
-   "lastChapter": "id.info@tag.p.-1@tag.a@text",
-   "name": "id.info@h1@text",
-   "tocUrl": "",
-   "wordCount": ""
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content##^\\s*关于[^：:]{1,30}[：:]\\s*",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
   },
   "ruleToc": {
-   "chapterList": "id.list@dd@a",
+   "chapterList": "dl@dd:nth-child(n+15)",
    "chapterName": "text",
-   "chapterUrl": "href"
+   "chapterUrl": "tag.a@href"
   },
   "ruleContent": {
-   "content": "id.content@p@textNodes"
-  }
+   "content": "#content p@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
  },
  {
   "bookSourceName": "思路客①",
@@ -30256,5 +30255,2598 @@
    "imageStyle": "full",
    "nextContentUrl": "text.下一页@href"
   }
+ },
+ {
+  "bookSourceName": "77书库",
+  "bookSourceUrl": "http://www.77shuku.info",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.77shuku.info/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.BOX table tbody tr",
+   "name": "a.red@text",
+   "author": "",
+   "bookUrl": "a.red@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "[property=\"og:novel:book_name\"]@content || h1@text",
+   "author": "span.item@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "div.img_in img@src || [property=\"og:image\"]@content",
+   "intro": "[property=\"og:description\"]@content || #intro@text"
+  },
+  "ruleToc": {
+   "chapterList": "div.zjbox dl.zjlist dd",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#ChapterContents@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>|<br>\\s*txt下载地址：[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "4020小说网",
+  "bookSourceUrl": "http://www.4020xs.com",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.4020xs.com/so.html?q={{key}}",
+  "ruleSearch": {
+   "bookList": "table.grid tr",
+   "name": "td.even a@text",
+   "author": "td:nth-child(4)@text",
+   "bookUrl": "td.even a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "div.detail_right h1@text",
+   "author": "li.small a.0@text",
+   "coverUrl": "div.detail_right img@src",
+   "intro": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.show > div.showBox:nth-of-type(3) div.showInfo ul li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>|请记住本书首发域名[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "如炼小说网",
+  "bookSourceUrl": "http://www.rulianshi.cc",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.rulianshi.cc/s.php?q={{key}}",
+  "ruleSearch": {
+   "bookList": "div.p10",
+   "name": "h4.bookname a@text",
+   "author": "div.author@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "bookUrl": "h4.bookname a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "[property=\"og:novel:book_name\"]@content || h1@text",
+   "author": "[property=\"og:novel:author\"]@content",
+   "coverUrl": "[property=\"og:image\"]@content",
+   "intro": "div.intro@text || #intro@text || [property=\"og:description\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "div.listmain dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##http://www\\.rulianshi\\.cc/[^\\s<]+[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "选笔阁",
+  "bookSourceUrl": "https://www.xbiqusa.net",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.xbiqusa.net/search.html?name={{key}}",
+  "ruleSearch": {
+   "bookList": "li",
+   "name": "span.s2 a@text",
+   "author": "span.s4@text",
+   "bookUrl": "span.s2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text || [property=\"og:novel:book_name\"]@content",
+   "author": "#info p a@text##^\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "#fmimg img@src || [property=\"og:image\"]@content",
+   "intro": "#intro@text || [property=\"og:description\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "#list dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##<p>[^<]*天才一秒记住本站地址：[\\s\\S]*?</p>|<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>|\\s*<div align=\"center\">[\\s\\S]*?</div>##"
+  }
+ },
+ {
+  "bookSourceName": "无界文学网",
+  "bookSourceUrl": "http://wujiwx.info",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://wujiwx.info/search.html?name={{key}}",
+  "ruleSearch": {
+   "bookList": "li",
+   "name": "span.s2 a@text",
+   "author": "span.s4@text",
+   "bookUrl": "span.s2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text || [property=\"og:novel:book_name\"]@content",
+   "author": "#info p a@text##^\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "#fmimg img@src || [property=\"og:image\"]@content",
+   "intro": "#intro@text || [property=\"og:description\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "#list dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##<p>[^<]*天才一秒记住本站地址：[\\s\\S]*?</p>|<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>|\\s*<div align=\"center\">[\\s\\S]*?</div>##"
+  }
+ },
+ {
+  "bookSourceName": "选书网",
+  "bookSourceUrl": "http://www.xuanshu.info",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.xuanshu.info/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "table.grid tr",
+   "name": "td.even a@text",
+   "author": "td:nth-child(3)@text",
+   "bookUrl": "td.even a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "div.info_cont@text##^[\\s\\S]*?作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "div.tupian img@src",
+   "intro": "div.intro@text"
+  },
+  "ruleToc": {
+   "chapterList": "div#info div.pc_list ul li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content1@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>##"
+  }
+ },
+ {
+  "bookSourceName": "飘天文学",
+  "bookSourceUrl": "http://www.pksge.la",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.pksge.la/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.tutui",
+   "name": "h2 a@text",
+   "author": "div.tutuiTitle h3.0@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "bookUrl": "h2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "div.jieshao h2@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "div.jieshaoTu img@src",
+   "intro": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.zhangjiekaishi li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#booktext@html##★{2,}[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "书荒荒小说网",
+  "bookSourceUrl": "http://www.shuhuanghuang.org",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.shuhuanghuang.org/search/?keywords={{key}}",
+  "ruleSearch": {
+   "bookList": "div.block-thumb",
+   "name": "h3 a@text",
+   "author": "span.newset a@text##^\\s*([^\\s]+)[\\s\\S]*##$1",
+   "bookUrl": "h3 a@href",
+   "coverUrl": "",
+   "intro": "p.description@text"
+  },
+  "ruleBookInfo": {
+   "name": "div.book-info p.title@text",
+   "author": "div.info-box p:nth-of-type(3) span@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "div.book-info img@src",
+   "intro": "div.info-box p.description@text"
+  },
+  "ruleToc": {
+   "chapterList": "div.book-list ul li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": ".content@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>##"
+  }
+ },
+ {
+  "bookSourceName": "书海阁",
+  "bookSourceUrl": "http://www.gdbzkz.la",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.gdbzkz.la/s.php?q={{key}}",
+  "ruleSearch": {
+   "bookList": "div.p10",
+   "name": "h4.bookname a@text",
+   "author": "div.author@text##^作\\s*者[：:]\\s*##",
+   "bookUrl": "h4.bookname a@href",
+   "coverUrl": "div.bookimg img@src",
+   "intro": "div.bookinfo p@text"
+  },
+  "ruleBookInfo": {
+   "name": "h2@text",
+   "author": "div.small span.0@text##^作者[：:]\\s*##",
+   "coverUrl": "div.cover img@src",
+   "intro": "div.intro@text##^简介：\\s*|作者：[\\s\\S]*$##"
+  },
+  "ruleToc": {
+   "chapterList": "div.listmain dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##http://www\\.gdbzkz\\.la/[^\\s<]+[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "无限小说网",
+  "bookSourceUrl": "http://www.wenxuesk.la",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文按3页续抓并合并。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.wenxuesk.la/search/result.html?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.search-list li",
+   "name": "span.s2 a@text",
+   "author": "span.s4@text",
+   "bookUrl": "span.s2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "#info p.0@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "#fmimg img@src",
+   "intro": "#intro@text##^小说《[^》]+》介绍：\\s*|Tags：[\\s\\S]*$##"
+  },
+  "ruleToc": {
+   "chapterList": "#list dl dd:nth-child(n+12)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html##本章未完，请点击下一页继续阅读[!！]?[\\s\\u00a0]*第\\d+页/共\\d+页##",
+   "nextContentUrl": "a#pager_next@href"
+  }
+ },
+ {
+  "bookSourceName": "求书网",
+  "bookSourceUrl": "http://www.qiushu.info",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.qiushu.info/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "ul.read_list li",
+   "name": "span.t1 a@text",
+   "author": "span.t2@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "bookUrl": "span.t1 a@href",
+   "coverUrl": "div.pic img@src",
+   "intro": "span.t3@text"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "div.title span.author@text##^文/\\s*##",
+   "coverUrl": "div.book_cover img@src",
+   "intro": "div.intro p.1@text"
+  },
+  "ruleToc": {
+   "chapterList": "div.book_list div.book_con_list:nth-child(10) li a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "div#content.book_content@html##<div class=\"con_l\">[\\s\\S]*?</div>|<div id=\"stsm\">[\\s\\S]*$##"
+  }
+ },
+ {
+  "bookSourceName": "快眼看书",
+  "bookSourceUrl": "http://www.xbotaodz.info",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文为整章。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.xbotaodz.info/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "ul.librarylist li",
+   "name": "p.info a.novelname@text",
+   "author": "p.info span.1@text##^作\\s*者[：:]\\s*##",
+   "bookUrl": "a.novelname@href",
+   "coverUrl": "div.pt-ll-l img@src",
+   "intro": "p.intro@text"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "div.novelinfo-l li.0@text##^作者[：:]\\s*##",
+   "coverUrl": "div.novelinfo-r img@src",
+   "intro": "div.body.novelintro@text##各位书友要是觉得[\\s\\S]*$##"
+  },
+  "ruleToc": {
+   "chapterList": "div.fulldir div.body li a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "div#chaptercontent@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>##"
+  }
+ },
+ {
+  "bookSourceName": "键盘小说网",
+  "bookSourceUrl": "http://www.janpn.org",
+  "bookSourceGroup": "实测新增 · 付费新书",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到《夜无疆》等连载新书，搜索、详情/封面、910章正序目录、首末章正文全通过。正文按3页续抓并合并。实网实测自动清理站点标语并保留自然段。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.janpn.org/search.php?q={{key}}&s=15947871991047423724",
+  "ruleSearch": {
+   "bookList": "div.list a.shop",
+   "name": "div.shop-info b@text##[《》]##",
+   "author": "div.shop-info.1@text##\\s*\\[著\\][\\s\\S]*##",
+   "bookUrl": "href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "span.header.0@text##\\s*\\[小说简介\\][\\s\\S]*##",
+   "author": "div.block_info p.0@text##^作\\s*者[：:]\\s*([^\\s]+)[\\s\\S]*##$1",
+   "coverUrl": "img[src*='article/image']@src",
+   "intro": "p:contains(小说简介)@text##^.*?\\[小说简介\\][：:]?\\s*##",
+   "tocUrl": "text.在线阅读@href"
+  },
+  "ruleToc": {
+   "chapterList": "ul.panel-chapterlist li a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#htmlContent@html##<div id=\"(?:content_tip|center_tip|conter_tip)\">[\\s\\S]*?</div>|第\\d+章[^\\n（(<]*[（(](?:\\s*第\\s*\\d+\\s*/\\s*\\d+\\s*页\\s*)?[）)]|最新网址：www\\.janpn\\.org|[（(]本章未完，请点击下一页继续阅读[）)]##",
+   "nextContentUrl": "a:contains(下一页)@href"
+  }
+ },
+ {
+  "bookSourceName": "落秋小说网",
+  "bookSourceUrl": "http://www.luoqiu8.cc",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-28 实网实测：《魔女小姐的速通手册》（刺猬猫连载）站内可搜；明文正文自动续抓同章下一页并合并，含中文数字第200章，目录435项含拆分长章。第337为原作跳号；站方未收录的后续番外不在本源。书页简介与封面为站方SEO模板/占位图，App通用兜底会展示该文案，请勿当真实简介。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.luoqiu8.cc/search0c.html?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "article#main div.item",
+   "name": "dl dt a@text",
+   "author": "div.btm a@text",
+   "bookUrl": "dl dt a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleToc": {
+   "chapterList": "div#list dl a:nth-child(n+12)",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#booktxt@html##^\\s*<p>\\s*第[0-9零〇一二三四五六七八九十百千万两]+[章节回卷][^<]{0,140}</p>",
+   "nextContentUrl": "a#next_url@href"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "25中文网",
+  "bookSourceUrl": "https://www.i25zw.com",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-28 实网实测：可搜到SF轻小说旧作《我才不会被女孩子欺负呢》（废铁行者），搜索、详情/封面/简介、1361项目录及抽样正文提取通过；正文为整章明文，未逐章全量验收。此源用于SF旧作，不代表所有SF/菠萝包新书均可在此找到。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.i25zw.com/search.html?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "#alistbox",
+   "name": "div.title h2 a@text",
+   "author": "div.title span@text##^\\s*作者[：:]\\s*",
+   "bookUrl": "div.title h2 a@href",
+   "coverUrl": "div.pic img@src",
+   "intro": "div.intro@text"
+  },
+  "ruleBookInfo": {
+   "name": "#info h1@text",
+   "author": "#info > p:nth-child(2) a@text",
+   "coverUrl": "#fmimg img@src",
+   "intro": "#intro .introtxt@text##^\\s*简介[：:]\\s*##^关于[^：:]{1,30}[：:]\\s*",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "#info > p:nth-child(6) a@text"
+  },
+  "ruleToc": {
+   "chapterList": "#list dl dd:nth-child(n+15):nth-child(-n+1375) a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#content p@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "天天书吧（备用）",
+  "bookSourceUrl": "https://www.ttshuba.cc",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-29实测：天天书吧同库独立域名，可搜《全民魔女1994》《牢人与海》《宅魔女》《下班，然后变成魔法少女》与SF《我才不会被女孩子欺负呢》等全文",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.ttshuba.cc/search.html,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "#alistbox div.info",
+   "name": "div.title h2 a@text",
+   "author": "div.title span@text##^\\s*作者[：:]\\s*",
+   "bookUrl": "div.title h2 a@href",
+   "coverUrl": "",
+   "intro": "div.intro@text"
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content##^\\s*关于[^：:]{1,30}[：:]\\s*",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "dl@dd:nth-child(n+15)",
+   "chapterName": "text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "#content p@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱谈小说网",
+  "bookSourceUrl": "https://www.qsyj.net",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-29实测：刺猬猫《全民魔女1994》《宅魔女》《转生女妖》《下班，然后变成魔法少女》等可搜全文（GBK搜索；部分章节源站转码残缺）",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.qsyj.net/modules/article/search.php?searchkey={{keyGBK}}",
+  "ruleSearch": {
+   "bookList": "css:div.book-coverlist div.caption",
+   "name": "h4 a@text",
+   "author": "small@text##\\s*/\\s*著\\s*$",
+   "bookUrl": "h4 a@href",
+   "coverUrl": "",
+   "intro": "p@text"
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "css:dl.panel-chapterlist dd.col-md-3",
+   "chapterName": "text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "#bnovel1@html",
+   "nextContentUrl": ""
+  },
+  "cleanTxt": "(?:大家记得收藏[^\\n]*|请牢记收藏[^\\n]*|本章完[,，][^\\n]*|最近转码严重[^\\n]*|退出阅读模式[^\\n]*|加书可加qq群[^\\n]*|报错章[^\\n]*|[.,，\\s]*最快更新最新章节！|看小说，[A-Za-z0-9.]+|[,，]{2,}[^\\n]*)",
+  "cleanTag": "script",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "爱去小说网",
+  "bookSourceUrl": "https://aiquxs8.com",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-29实测：SF轻小说《我才不会被女孩子欺负呢》1360章全本免费读（独立目录分页自动续抓）",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://aiquxs8.com/search/result.html?searchkey={{key}}",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "ruleSearch": {
+   "bookList": "css:td.font-medium",
+   "name": "tag.a@text",
+   "bookUrl": "tag.a@href",
+   "author": "",
+   "lastChapter": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "a[href*='/author/']@text",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content",
+   "tocUrl": "a[href*='mulu']@href"
+  },
+  "ruleToc": {
+   "chapterList": "css:div.grid a[href]",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#novel-content p@html",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script"
+ },
+ {
+  "bookSourceName": "新小说",
+  "bookSourceUrl": "https://xinxs.la",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：实网验证：搜索 /search/?searchkey= 命中11本中8本代表作；目录15页共1445条唯一URL(正文1395章+番外/感言)，正文 section.paper 明文；引擎 findTocPages 自动翻页抓完15页，目录分页尾部有卷间重复块需按URL去重。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://xinxs.la/search/?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "h3 a[href^=\"/book/\"]",
+   "name": "text",
+   "bookUrl": "href",
+   "author": "",
+   "kind": "",
+   "wordCount": "",
+   "lastChapter": "",
+   "intro": "",
+   "coverUrl": ""
+  },
+  "ruleBookInfo": {
+   "name": "div.book-info h1",
+   "author": "div.byline a[href^=\"/author/\"]",
+   "intro": "div.book-intro, div.intro",
+   "coverUrl": "div.book-cover img@src",
+   "lastChapter": "ul.chapters li:last-child a",
+   "tocUrl": "https://xinxs.la{{bookUrl}}",
+   "wordCount": "div.byline span"
+  },
+  "ruleToc": {
+   "chapterList": "ul.chapters li a",
+   "chapterName": "text",
+   "chapterUrl": "href",
+   "isDesc": "false"
+  },
+  "ruleContent": {
+   "content": "section.paper",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  "cleanTag": "script,iframe,style,div.advert,div.ad",
+  "cleanTxt": "请收藏本站|最新网址|手机阅读|加入书签|上一章|下一章"
+ },
+ {
+  "bookSourceName": "书旗岛",
+  "bookSourceUrl": "https://shuqidao.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实网验证：番茄/七猫付费代表作（我在精神病院学斩神、十日终焉、夜的命名术）及三体/鬼吹灯/十宗罪等均全本免费明文；搜索页 h3/a 唯一结果链接，详情页含全部章节入口，目录按 1..N 严格连续，正文 article#content 明文。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://shuqidao.com/search?q={{key}}",
+  "ruleSearch": {
+   "bookList": "article",
+   "name": "h3 a",
+   "author": "p.mt-1",
+   "intro": "p.mt-2.line-clamp-3",
+   "lastChapter": "p.mt-2.text-xs",
+   "bookUrl": "h3 a@href",
+   "coverUrl": "img@src"
+  },
+  "ruleBookInfo": {
+   "name": "h1",
+   "author": "p.mt-2@text",
+   "tocUrl": "a[href$='/chapters']@href"
+  },
+  "ruleToc": {
+   "chapterList": "a[href*='/chapter/']",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "article#content"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins,div",
+  "cleanTxt": "Tg敏感资源库|t\\.me/|更多精校小说尽在知轩藏书下载|www\\.zxcs8\\.com|www\\.zxcs\\.me|翻墙浏览器"
+ },
+ {
+  "bookSourceName": "笔趣阁(xbiquge77)",
+  "bookSourceUrl": "https://www.xbiquge77.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实网验证：番茄/七猫付费代表作（我在精神病院学斩神、十日终焉、夜的命名术）及三体/十宗罪/坏蛋等均全本免费明文；搜索 h4.bookname/a，详情页 .listmain 全本目录，正文 #chaptercontent 明文。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.xbiquge77.com/search?keyword={{key}}",
+  "ruleSearch": {
+   "bookList": "div.so_list div.bookbox",
+   "name": "h4.bookname a",
+   "author": ".author",
+   "bookUrl": "h4.bookname a@href",
+   "coverUrl": "img@src"
+  },
+  "ruleBookInfo": {
+   "name": "h1",
+   "author": ".info .small span:nth-child(1)",
+   "intro": ".info .intro dl",
+   "tocUrl": ""
+  },
+  "ruleToc": {
+   "chapterList": ".listmain a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chaptercontent"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins",
+  "cleanTxt": "推荐：|笔趣阁是广大书友最值得收藏|本站所有小说为转载作品"
+ },
+ {
+  "bookSourceName": "找笔趣阁",
+  "bookSourceUrl": "https://www.zhaobiquge.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：实网跑通《赘婿》搜索→详情→1344章全本目录→首/中/末章明文正文。搜索必须 POST searchtype=all（默认 novelname 返回错误提示）；搜索接口偶发返回2028字节「错误提示」页，属站点风控波动，需重试。备用域名 www.zhaobiqugexs.com 为同后端镜像（目录1344、首/中/末章CJK完全一致），不单独提交。",
+  "enabled": false,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.zhaobiquge.com/so/,{\"method\":\"POST\",\"body\":\"369koolearn={{key}}&searchtype=all\",\"charset\":\"utf-8\"}",
+  "ruleSearch": {
+   "bookList": "div.sitembox dl",
+   "name": "h3 a",
+   "author": "dd p",
+   "bookUrl": "a@href",
+   "coverUrl": "dt img@src",
+   "intro": "dd p"
+  },
+  "ruleBookInfo": {
+   "name": "div.booktitle h1",
+   "author": "div.booktitle",
+   "intro": "div.intro",
+   "coverUrl": "div.bookimg img@src",
+   "tocUrl": "a[href$=\"index.html\"]@href"
+  },
+  "ruleToc": {
+   "chapterList": "#list dd a",
+   "chapterName": "text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script,iframe,style,div.bottem1,div.bottem2",
+  "cleanTxt": "本章节未完，请点击下一页继续阅读。|喜欢本书请按 Ctrl + D 收藏本页！为防域名临时失效，建议顺手记下备用网址：zhaobiqugexs.com|（全站书库与最新章节均保持正常服务）",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "爱笔楼(biqutu)",
+  "bookSourceUrl": "http://www.biqutu.info",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实测：《宰执天下》(cuslaa)、《覆汉》(榴弹怕水)、《修真聊天群》、《全球高武》、《晚明》、《窃明》精确命中；目录前12最新倒序已用 dl@dd:nth-child(n+15) 跳过；#content@html 明文 br 分段，顶层 cleanTxt 清站名/报送广告。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.biqutu.info/search.html?name={{key}}",
+  "ruleSearch": {
+   "bookList": "div.novelslist2 li",
+   "name": "span.s2 a@text",
+   "author": "span.s4 a@text",
+   "bookUrl": "span.s2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "dl dd:nth-child(n+15)",
+   "chapterName": "text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script",
+  "cleanTxt": "(?:天才一秒记住[^\\n]*|最快更新！无广告！|章节错误,点此报送\\(免注册\\)[,，]?|报送后维护人员会在两分钟内校正章节内容[,，]?请耐心等待。|\\.。m\\.|www\\.)",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "天域小说网(tycqzw.info)",
+  "bookSourceUrl": "http://www.tycqzw.info",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实测：搜索走 wap.tycqzw.info UTF-8 接口；《死亡通知单大全集（共4册）》280章 1..280 连续、《宰执天下》4382章连续；#content@html 明文 br 分段，顶层 cleanTxt 清尾部推书语。",
+  "enabled": false,
+  "bookSourceType": 0,
+  "searchUrl": "http://wap.tycqzw.info/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.slide-item.list1 div.hot_sale",
+   "name": "a p.title@text",
+   "author": "p.author@text##^\\s*作者[：:]\\s*",
+   "bookUrl": "a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content",
+   "tocUrl": "http://www.tycqzw.info/{{bookUrl}}"
+  },
+  "ruleToc": {
+   "chapterList": "dl dd:nth-child(n+12)",
+   "chapterName": "text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script",
+  "cleanTxt": "(?:推荐都市大神老施新书[:：]校花的全能保安|章节错误,点此报送\\(免注册\\)[,，]?|报送后维护人员会在两分钟内校正章节内容[,，]?请耐心等待。|\\.。m\\.)",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "347xs.com",
+  "bookSourceUrl": "https://347xs.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实测：《诡秘之主》1430章1..1430连续、《十日终焉》1359编号+番外全本；div.chapter-grid 正序目录，#chaptercontent p 分段明文；搜索对部分热门书名缺精确命中，需结合其他源。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://347xs.com/search/?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.item dl",
+   "name": "dt a@text",
+   "author": "",
+   "bookUrl": "dt a@href",
+   "coverUrl": "",
+   "intro": "dd@text"
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:novel:book_name\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "",
+   "intro": "",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:lastest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "div.chapter-grid a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chaptercontent@html",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script",
+  "cleanTxt": "(?:天才一秒记住[^\\n<]{0,40}|章节错误[^\\n<]{0,40}|请收藏[^\\n<]{0,40}|手机阅读[^\\n<]{0,40})",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "品书斋 pinshuzhai.com",
+  "bookSourceUrl": "https://www.pinshuzhai.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：2026-12-29 实测：《诡秘之主》1428章、《赘婿》1286章、《将夜》1164章、《我在精神病院学斩神》2038章；正文容器类名随机轮换(readconss/duboxs/readcons/reakuang)，用固定位置 CSS #chapter>div:last-child>div:nth-child(2) 取正文；cleanTxt 清理来源与导航行。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.pinshuzhai.com?s={{key}}",
+  "ruleSearch": {
+   "bookList": "div.catdanlist ul li",
+   "name": "div.bookinfo h4 a@text",
+   "author": "div.bookinfo a[href=\"#\"]@text",
+   "bookUrl": "div.bookinfo h4 a@href",
+   "coverUrl": "img@src",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:novel:book_name\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "div#spoollist ul li a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chapter>div:last-child>div:nth-child(2)@html",
+   "nextContentUrl": ""
+  },
+  "cleanTag": "script,p.shidp",
+  "cleanTxt": "(?:小说内容来自-[^\\s<]{0,12}|来自于-品书斋网|来自-pinshuzhai\\.com|品书斋文学小说网|www\\.pinshuzhai\\.com|章节列表|上一章|下一章|本章完\\))",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "苦读书",
+  "bookSourceUrl": "https://m.kudushu.org",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 智能体团队实网全链路验收：晋江代表作《砸锅卖铁去上学》红刺北全本338章，目录1..338连续无断章，正文明文无JS加密；每章分3页，nextContentUrl按同章分页处理。覆盖不均：《难哄》竹已仅90章占位。",
+  "enabled": false,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.kudushu.org/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.searchresult p.sone",
+   "name": "a",
+   "author": "span.author",
+   "bookUrl": "a@href"
+  },
+  "ruleBookInfo": {
+   "name": "div.infohead h3",
+   "author": "div.infohead div.infotype p:first-child",
+   "intro": "div.intro",
+   "tocUrl": "div.listpage select option:first-child@value"
+  },
+  "ruleToc": {
+   "chapterList": "div.info_menu1 div.list_xm ul li",
+   "chapterName": "a",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "div.novelcontent",
+   "nextContentUrl": "a:contains(\"下—页\")@href"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,div.center_tip",
+  "cleanTxt": "最新网址：m\\.kudushu\\.org|\\(第\\d+/\\d+页\\)|^作者："
+ },
+ {
+  "bookSourceName": "看小说网",
+  "bookSourceUrl": "https://kanxiaoshuo.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://kanxiaoshuo.org/search?keywords={{key}}",
+  "ruleSearch": {
+   "bookList": "class.list2",
+   "name": "tag.h3@tag.a@text",
+   "bookUrl": "tag.h3@tag.a@href",
+   "author": "tag.span.0@text",
+   "intro": "tag.p.1@text##\\s*\\d+w\\d+-\\d+\\s*$",
+   "coverUrl": "tag.img@src"
+  },
+  "ruleBookInfo": {
+   "name": "tag.h1.1@text",
+   "author": "text.作者：@text##作者：\\s*",
+   "tocUrl": "text.查看全部章节@href"
+  },
+  "ruleToc": {
+   "chapterList": "id.chapter-ul@tag.li",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "tag.article@html"
+  },
+  "cleanTag": "div.chapter-title-container",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.2dxs.net",
+  "bookSourceUrl": "https://www.2dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.2dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.92dxs.net",
+  "bookSourceUrl": "https://www.92dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.92dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.92dxs.org",
+  "bookSourceUrl": "https://www.92dxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.92dxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.95dxs.com",
+  "bookSourceUrl": "https://www.95dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.95dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.95kxs.net",
+  "bookSourceUrl": "https://www.95kxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.95kxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.98dxs.com",
+  "bookSourceUrl": "https://www.98dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.98dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.98dxs.net",
+  "bookSourceUrl": "https://www.98dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.98dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|www.jakxs.net",
+  "bookSourceUrl": "https://www.jakxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.jakxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "九五小说（95dushu.info）",
+  "bookSourceUrl": "http://www.95dushu.info",
+  "bookSourceGroup": "实测新增 · 菠萝包/刺猬猫系",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29按NovelApp CssMatcher/SourceRepo源码复核并实网重跑；仅验证《我才不会被女孩子欺负呢》（废铁行者）。ruleSearch.bookList=table.grid tr:not([align])；表头/空链接由选择器和SourceRepo空字段过滤共同排除，不使用不受支持的伪类。完整目录从详情页通用目录链接规则取得；目录选择器不含单本书ID。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.95dushu.info/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "table.grid tr:not([align])",
+   "name": "td.odd a@text",
+   "bookUrl": "td.odd a@href",
+   "coverUrl": "",
+   "author": "td:nth-child(3)@text",
+   "intro": "",
+   "kind": "",
+   "lastChapter": "td.even a@text"
+  },
+  "ruleBookInfo": {
+   "coverUrl": ".con_limg img@src",
+   "intro": "meta[property='og:description']@content",
+   "name": ".novel_info_txt h1 a@text",
+   "author": ".novel_info_txt .author a@text",
+   "kind": ".txt_nav a:nth-of-type(2)@text",
+   "lastChapter": "#newchapter@text",
+   "updateTime": "",
+   "status": "",
+   "wordCount": "",
+   "score": "",
+   "readCount": "",
+   "tags": "",
+   "tocUrl": "#diralinks@href"
+  },
+  "ruleToc": {
+   "chapterList": ".novel_list dd",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins,noscript,div#center_tip,div.center_tip,div[align=\"center\"]",
+  "cleanTxt": "天才一秒记住[^\\n\\r]*|最新章节地址[^\\n\\r]*|章节错误[^\\n\\r]*|报送后维护人员[^\\n\\r]*|请记住本书首发域名[^\\n\\r]*|手机用户请浏览[^\\n\\r]*|喜欢本书请加入书架[^\\n\\r]*|本书首发来自[^。\\n\\r]*|本书首发[^。\\n\\r]*|>{0,2}\\s*本章未完[^。\\n\\r]*|本章未完[^。\\n\\r]*|本章完[^。\\n\\r]*|（本章完）|本章已阅读完毕[^。\\n\\r]*|点击下一页继续阅读[^。\\n\\r]*|chaptererror\\s*\\(\\s*\\)\\s*;?|https?://[^\\s<]*?(?:最快更新|最新网址|手机版阅读网址)[^\\n\\r<]*|(?:最新网址|手机版阅读网址|鸟书网手机版阅读网址)\\s*[:：]?[^\\n\\r]*|(?:小说|书名|作者|字数|更新时间|更新日期)\\s*[:：][^，。\\n\\r|]*|(?:加入书架|加入书签)[^，。\\n\\r]*(?:推荐本书)?|[^\\n\\r]*(?:上一章|返回目录)[^\\n\\r]*(?:目录|章节列表)[^\\n\\r]*(?:下一章|存书签)[^\\n\\r]*"
+ },
+ {
+  "bookSourceName": "鸟书网（99wx.info）",
+  "bookSourceUrl": "http://www.99wx.info",
+  "bookSourceGroup": "实测新增 · 菠萝包/刺猬猫系",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29按NovelApp CssMatcher/SourceRepo源码复核并实网重跑；仅验证《我才不会被女孩子欺负呢》（废铁行者）。ruleSearch.bookList=div.bookbox；表头/空链接由选择器和SourceRepo空字段过滤共同排除，不使用不受支持的伪类。书页本身即完整目录，不配置写死的tocUrl；目录前14个倒序dd由nth-child(n+15)跳过。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.99wx.info/read/search/,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "div.bookbox",
+   "name": "h4.bookname a@text",
+   "bookUrl": "h4.bookname a@href",
+   "coverUrl": ".bookimg img@src",
+   "author": ".author@text##作者[：:]\\s*",
+   "intro": "p@text",
+   "kind": ".cat@text##分类[：:]\\s*",
+   "lastChapter": ".update a@text"
+  },
+  "ruleBookInfo": {
+   "coverUrl": ".cover img@src",
+   "intro": ".intro@text##(?:简介[：:]?\\s*|各位书友[\\s\\S]*?推荐哦！)",
+   "name": ".book h2@text",
+   "author": ".small span:nth-child(1)@text##作者[：:]\\s*",
+   "kind": ".small span:nth-child(2)@text##分类[：:]\\s*",
+   "lastChapter": ".last a@text",
+   "updateTime": "",
+   "status": "",
+   "wordCount": "",
+   "score": "",
+   "readCount": "",
+   "tags": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.listmain dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins,noscript,div#center_tip,div.center_tip,div[align=\"center\"]",
+  "cleanTxt": "天才一秒记住[^\\n\\r]*|最新章节地址[^\\n\\r]*|章节错误[^\\n\\r]*|报送后维护人员[^\\n\\r]*|请记住本书首发域名[^\\n\\r]*|手机用户请浏览[^\\n\\r]*|喜欢本书请加入书架[^\\n\\r]*|本书首发来自[^。\\n\\r]*|本书首发[^。\\n\\r]*|>{0,2}\\s*本章未完[^。\\n\\r]*|本章未完[^。\\n\\r]*|本章完[^。\\n\\r]*|（本章完）|本章已阅读完毕[^。\\n\\r]*|点击下一页继续阅读[^。\\n\\r]*|chaptererror\\s*\\(\\s*\\)\\s*;?|https?://[^\\s<]*?(?:最快更新|最新网址|手机版阅读网址)[^\\n\\r<]*|(?:最新网址|手机版阅读网址|鸟书网手机版阅读网址)\\s*[:：]?[^\\n\\r]*|(?:小说|书名|作者|字数|更新时间|更新日期)\\s*[:：][^，。\\n\\r|]*|(?:加入书架|加入书签)[^，。\\n\\r]*(?:推荐本书)?|[^\\n\\r]*(?:上一章|返回目录)[^\\n\\r]*(?:目录|章节列表)[^\\n\\r]*(?:下一章|存书签)[^\\n\\r]*"
+ },
+ {
+  "bookSourceName": "蚂蚁阅读移动版（mayitxt.info）",
+  "bookSourceUrl": "http://wap.mayitxt.info",
+  "bookSourceGroup": "实测新增 · 菠萝包/刺猬猫系",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29按NovelApp CssMatcher/SourceRepo源码复核并实网重跑；仅验证《我才不会被女孩子欺负呢》（废铁行者）。ruleSearch.bookList=div.onefourbox > a[title]；表头/空链接由选择器和SourceRepo空字段过滤共同排除，不使用不受支持的伪类。完整目录从详情页通用目录链接规则取得；目录选择器不含单本书ID。 Mayi普通章节的同章续页为_2.html；nextContentUrl同时要求href含下划线数字且按钮文本为“下一章”，避免在续页误取“上一章”。末章_2页为打赏/脚本残片，由Mayi专属cleanTxt从JS标记处清到段尾。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://wap.mayitxt.info/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "div.onefourbox > a[title]",
+   "name": "h3@text",
+   "bookUrl": "@href",
+   "coverUrl": ".book-cover-img@src",
+   "author": "p:first-of-type@text##作者[：:]\\s*",
+   "intro": "p.text@text",
+   "kind": ".book-tag span:nth-child(2)@text",
+   "lastChapter": ""
+  },
+  "ruleBookInfo": {
+   "coverUrl": ".book_cov img@src",
+   "intro": ".book_desc@html",
+   "name": ".book_inf h3 a@text",
+   "author": ".aut@text##作者[：:]\\s*",
+   "kind": ".qtxx p:nth-child(2)@text##类别[：:]\\s*",
+   "lastChapter": ".new_time a@text",
+   "updateTime": "",
+   "status": "",
+   "wordCount": "",
+   "score": "",
+   "readCount": "",
+   "tags": "",
+   "tocUrl": ".more-chapter@href"
+  },
+  "ruleToc": {
+   "chapterList": "ul.mulu_uld li",
+   "chapterName": "a@text##[>＞]\\s*(?=\\d)",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": ".textarticle@html",
+   "nextContentUrl": ".chapter a.zjBtn[href*=\"_\"]:contains(\"下一章\")@href"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins,noscript,div#center_tip,div.center_tip,div[align=\"center\"]",
+  "cleanTxt": "天才一秒记住[^\\n\\r]*|最新章节地址[^\\n\\r]*|章节错误[^\\n\\r]*|报送后维护人员[^\\n\\r]*|请记住本书首发域名[^\\n\\r]*|手机用户请浏览[^\\n\\r]*|喜欢本书请加入书架[^\\n\\r]*|本书首发来自[^。\\n\\r]*|本书首发[^。\\n\\r]*|>{0,2}\\s*本章未完[^。\\n\\r]*|本章未完[^。\\n\\r]*|本章完[^。\\n\\r]*|（本章完）|本章已阅读完毕[^。\\n\\r]*|点击下一页继续阅读[^。\\n\\r]*|chaptererror\\s*\\(\\s*\\)\\s*;?|https?://[^\\s<]*?(?:最快更新|最新网址|手机版阅读网址)[^\\n\\r<]*|(?:最新网址|手机版阅读网址|鸟书网手机版阅读网址)\\s*[:：]?[^\\n\\r]*|(?:小说|书名|作者|字数|更新时间|更新日期)\\s*[:：][^，。\\n\\r|]*|(?:加入书架|加入书签)[^，。\\n\\r]*(?:推荐本书)?|[^\\n\\r]*(?:上一章|返回目录)[^\\n\\r]*(?:目录|章节列表)[^\\n\\r]*(?:下一章|存书签)[^\\n\\r]*|(?:baidu_clb_slot_id|chaptererror\\s*\\(\\s*\\)|k17\\.[A-Za-z_$][\\w$]*|authorspenk|ick\\s*\\(\\s*function)[\\s\\S]*$|数字君有话说[^\\n\\r]*|赏作者贵宾票[^\\n\\r]*"
+ },
+ {
+  "bookSourceName": "壁落小说（biquluo.la）",
+  "bookSourceUrl": "https://www.biquluo.la",
+  "bookSourceGroup": "实测新增 · 菠萝包/刺猬猫系",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29按NovelApp CssMatcher/SourceRepo源码复核并实网重跑；仅验证《我才不会被女孩子欺负呢》（废铁行者）。ruleSearch.bookList=div.novelslist2 ul li:nth-child(n+2)；表头/空链接由选择器和SourceRepo空字段过滤共同排除，不使用不受支持的伪类。书页本身即完整目录，不配置写死的tocUrl；目录前14个倒序dd由nth-child(n+15)跳过。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.biquluo.la/search.html?name={{key}}",
+  "ruleSearch": {
+   "bookList": "div.novelslist2 ul li:nth-child(n+2)",
+   "name": ".s2 a@text",
+   "bookUrl": ".s2 a@href",
+   "coverUrl": "",
+   "author": ".s4 a@text",
+   "intro": "",
+   "kind": "",
+   "lastChapter": ".s3 a@text"
+  },
+  "ruleBookInfo": {
+   "coverUrl": "#fmimg img@src",
+   "intro": "#intro@html",
+   "name": "#info h1@text",
+   "author": "#info p:nth-child(2) a@text",
+   "kind": "meta[property='og:novel:category']@content",
+   "lastChapter": "#info p:last-child a@text",
+   "updateTime": "",
+   "status": "",
+   "wordCount": "",
+   "score": "",
+   "readCount": "",
+   "tags": ""
+  },
+  "ruleToc": {
+   "chapterList": "#list dl dd:nth-child(n+15)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,iframe,ins,noscript,div#center_tip,div.center_tip,div[align=\"center\"]",
+  "cleanTxt": "天才一秒记住[^\\n\\r]*|最新章节地址[^\\n\\r]*|章节错误[^\\n\\r]*|报送后维护人员[^\\n\\r]*|请记住本书首发域名[^\\n\\r]*|手机用户请浏览[^\\n\\r]*|喜欢本书请加入书架[^\\n\\r]*|本书首发来自[^。\\n\\r]*|本书首发[^。\\n\\r]*|>{0,2}\\s*本章未完[^。\\n\\r]*|本章未完[^。\\n\\r]*|本章完[^。\\n\\r]*|（本章完）|本章已阅读完毕[^。\\n\\r]*|点击下一页继续阅读[^。\\n\\r]*|chaptererror\\s*\\(\\s*\\)\\s*;?|https?://[^\\s<]*?(?:最快更新|最新网址|手机版阅读网址)[^\\n\\r<]*|(?:最新网址|手机版阅读网址|鸟书网手机版阅读网址)\\s*[:：]?[^\\n\\r]*|(?:小说|书名|作者|字数|更新时间|更新日期)\\s*[:：][^，。\\n\\r|]*|(?:加入书架|加入书签)[^，。\\n\\r]*(?:推荐本书)?|[^\\n\\r]*(?:上一章|返回目录)[^\\n\\r]*(?:目录|章节列表)[^\\n\\r]*(?:下一章|存书签)[^\\n\\r]*"
+ },
+ {
+  "bookSourceName": "小说52(wx52.info)",
+  "bookSourceUrl": "http://www.wx52.info",
+  "bookSourceGroup": "实测新增 · near-miss 复核",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29 near-miss 复核实测（同日按 NovelApp css_matcher 兼容性修正 bookList）：UTF-8 GET 搜索精确命中《诡秘之主》，搜索页200/67924B，table.grid 共101个tr=1个表头（<tr align=\"center\">且为th）+100条数据；原 table.grid tr:has(a[href*=\"/xiaoshuo/\"]) 因该引擎不支持 :has()（未知伪类按不匹配处理，bookList 恒为0）改为 table.grid tr:not([align])（:not 与 [attr] 均已实现），实网复核选中100条，name/bookUrl/author/lastChapter 无空字段，《诡秘之主》为第一条。注意表前有<caption>，表头是 tr:nth-child(2)，不能简单用 nth-chil",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.wx52.info/modules/article/search.php?searchkey={{key}}",
+  "ruleSearch": {
+   "bookList": "table.grid tr:not([align])",
+   "name": "td:nth-child(1) a[href*=\"/xiaoshuo/\"]@text",
+   "author": "td:nth-child(3)@text",
+   "bookUrl": "td:nth-child(1) a[href*=\"/xiaoshuo/\"]@href",
+   "lastChapter": "td:nth-child(2) a:last-child@text",
+   "intro": "",
+   "coverUrl": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "meta[name=\"description\"]@content##^小说52提供(.+?)撰写的.*$##$1",
+   "intro": "",
+   "coverUrl": "",
+   "lastChapter": "#chapter_list > div:last-child a@text",
+   "tocUrl": ""
+  },
+  "ruleToc": {
+   "chapterList": "#chapter_list a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#text_c@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style,iframe",
+  "cleanTxt": "[（(]\\s*记住本站网址[\\s\\S]*?进入本站[）)]?"
+ },
+ {
+  "bookSourceName": "笔趣阁（大奉打更人专站）",
+  "bookSourceUrl": "https://www.dafengdagengren.com",
+  "bookSourceGroup": "实测新增 · 免费全文长尾",
+  "bookSourceComment": "2026-12-29 智能体团队实网验收：2026-12-29实测作品：《大奉打更人》（卖报小郎君）。GBK编码；搜索为GET /modules/article/search.php?searchkey={{keyGBK}}，结果列表 ul.txt-list-row5 li（首行为表头，用 nth-child(n+2) 跳过）；详情页OG字段齐全；目录 #section-list li 共1024项、按卷分组并混入作者单章/上架感言/完本感言/番外，末尾两项为数字藏品与新书推广（已用 nth-child(-n+1022) 剔除），去重后正文目录1022项、末章为番外三《庆功宴》；正文为<br>换行、无<p>，取 #content@html，首/中/末章汉字约2100/4600/3100，同章无分页故 nextContentUrl 留空。原站存在两章合一、重号与分卷重新编号，章号局部跳号/重复为源站原貌，非固定缺章。注意：搜索接口对",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.dafengdagengren.com/modules/article/search.php?searchkey={{keyGBK}}",
+  "ruleSearch": {
+   "bookList": "ul.txt-list-row5 li:nth-child(n+2)",
+   "name": "span.s2 a@text",
+   "author": "span.s4@text",
+   "bookUrl": "span.s2 a@href",
+   "coverUrl": "",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:title\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "#section-list li:nth-child(-n+1022)",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "#content@html",
+   "nextContentUrl": ""
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "cleanTag": "script,style",
+  "cleanTxt": ""
+ },
+ {
+  "bookSourceName": "熊猫200(xm252)",
+  "bookSourceUrl": "https://www.xm252.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 Windows 本机网络复验：站内 POST /search/ (searchkey) 命中《转生冰山大小姐也不要被她们贴》/book/230509（北星）；目录 #newlist dd 共 492 条唯一章节（前 6 条为最新章倒序块，用 nth-child(n+7) 跳过）；正文 #chaptercontent@html 明文。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.xm252.com/search/,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "div.item",
+   "name": "dl dt a@text",
+   "bookUrl": "dl dt a@href",
+   "author": "div.btm@text",
+   "coverUrl": "div.image a img@data-original"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "#info p:nth-child(2) a@text",
+   "intro": "#intro p@text",
+   "coverUrl": "#fmimg img@data-original"
+  },
+  "ruleToc": {
+   "chapterList": "#newlist dd a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chaptercontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|m.2dxs.net",
+  "bookSourceUrl": "https://m.2dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.2dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.92dxs.net",
+  "bookSourceUrl": "https://m.92dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.92dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.92dxs.org",
+  "bookSourceUrl": "https://m.92dxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.92dxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.95dxs.com",
+  "bookSourceUrl": "https://m.95dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.95dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.95kxs.net",
+  "bookSourceUrl": "https://m.95kxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.95kxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.98dxs.com",
+  "bookSourceUrl": "https://m.98dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.98dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.98dxs.net",
+  "bookSourceUrl": "https://m.98dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.98dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.jakxs.net",
+  "bookSourceUrl": "https://m.jakxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动端搜索 /search/{{key}}.html 命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)；目录 div.onechapter；正文 #nr1@html（第10章起有正文，第1章为站方占位）。镜像会302到 m.95kxs.net。 走 GoSiteAdapters jadxs 原生适配：搜索/详情 HTML，目录走 /ajaxService 全量 JSON，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.jakxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|www.adxs.net",
+  "bookSourceUrl": "https://www.adxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.adxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.9adxs.com",
+  "bookSourceUrl": "https://www.9adxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.9adxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.9adxs.net",
+  "bookSourceUrl": "https://www.9adxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.9adxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.j2dxs.com",
+  "bookSourceUrl": "https://www.j2dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.j2dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.j2dxs.net",
+  "bookSourceUrl": "https://www.j2dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.j2dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.jadxs.com",
+  "bookSourceUrl": "https://www.jadxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.jadxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.jadxs.net",
+  "bookSourceUrl": "https://www.jadxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.jadxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|www.jadxs.org",
+  "bookSourceUrl": "https://www.jadxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.jadxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。"
+ },
+ {
+  "bookSourceName": "就爱读|m.9adxs.com",
+  "bookSourceUrl": "https://m.9adxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.9adxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.9adxs.net",
+  "bookSourceUrl": "https://m.9adxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.9adxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.adxs.net",
+  "bookSourceUrl": "https://m.adxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.adxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.j2dxs.net",
+  "bookSourceUrl": "https://m.j2dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.j2dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.jadxs.com",
+  "bookSourceUrl": "https://m.jadxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.jadxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.jadxs.net",
+  "bookSourceUrl": "https://m.jadxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.jadxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.jadxs.org",
+  "bookSourceUrl": "https://m.jadxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像 302 到 m.95kxs.net，搜索命中《转生冰山大小姐也不要被她们贴》。走 GoSiteAdapters jadxs：目录 /ajaxService 全量 57 章，正文 #nr1。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.jadxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "熊猫200(xm200)",
+  "bookSourceUrl": "https://www.xm200.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.xm252.com 同站同 IP，POST /search/ 命中目标书 /book/230509；目录 #newlist dd、正文 #chaptercontent。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.xm200.com/search/,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "div.item",
+   "name": "dl dt a@text",
+   "bookUrl": "dl dt a@href",
+   "author": "div.btm@text",
+   "coverUrl": "div.image a img@data-original"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "#info p:nth-child(2) a@text",
+   "intro": "#intro p@text",
+   "coverUrl": "#fmimg img@data-original"
+  },
+  "ruleToc": {
+   "chapterList": "#newlist dd a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chaptercontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "就爱读|m.j2dxs.com",
+  "bookSourceUrl": "https://m.j2dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像搜索命中目标书，GoSiteAdapters jadxs 适配（/ajaxService 目录 534 章，正文 #nr1）。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.j2dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "就爱读|m.w2dxs.com",
+  "bookSourceUrl": "https://m.w2dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：移动镜像搜索命中目标书，GoSiteAdapters jadxs 适配（/ajaxService 目录 534 章，正文 #nr1）。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://m.w2dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "div.waps_one",
+   "name": "span.waps_name@tag.a@text",
+   "bookUrl": "span.waps_name@tag.a@href",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleBookInfo": {
+   "name": "span.waps_name@tag.a@text",
+   "author": "div.author@text##^作者[：:]\\s*"
+  },
+  "ruleToc": {
+   "chapterList": "div.onechapter@tag.a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "id.nr1@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+  "goSite": "jadxs"
+ },
+ {
+  "bookSourceName": "看小说网|www",
+  "bookSourceUrl": "https://www.kanxiaoshuo.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.kanxiaoshuo.org/search?keywords={{key}}",
+  "ruleSearch": {
+   "bookList": "class.list2",
+   "name": "tag.h3@tag.a@text",
+   "bookUrl": "tag.h3@tag.a@href",
+   "author": "tag.span.0@text",
+   "intro": "tag.p.1@text##\\s*\\d+w\\d+-\\d+\\s*$",
+   "coverUrl": "tag.img@src"
+  },
+  "ruleBookInfo": {
+   "name": "tag.h1.1@text",
+   "author": "text.作者：@text##作者：\\s*",
+   "tocUrl": "text.查看全部章节@href"
+  },
+  "ruleToc": {
+   "chapterList": "id.chapter-ul@tag.li",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "tag.article@html"
+  },
+  "cleanTag": "div.chapter-title-container",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 kanxiaoshuo.org 同后端，搜索命中 /novel/zsbsdxjybybtmt/，目录 546 章、正文可用。"
+ },
+ {
+  "bookSourceName": "熊猫200(xm252 bare)",
+  "bookSourceUrl": "https://xm252.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "bookSourceComment": "2026-12-29 实网复验：bare 域名与 www 同站，POST /search/ 命中 /book/230509，目录 #newlist dd、正文 #chaptercontent。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://xm252.com/search/,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "div.item",
+   "name": "dl dt a@text",
+   "bookUrl": "dl dt a@href",
+   "author": "div.btm@text",
+   "coverUrl": "div.image a img@data-original"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "#info p:nth-child(2) a@text",
+   "intro": "#intro p@text",
+   "coverUrl": "#fmimg img@data-original"
+  },
+  "ruleToc": {
+   "chapterList": "#newlist dd a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#chaptercontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "SF轻小说|www.sfacg.com",
+  "bookSourceUrl": "https://www.sfacg.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
+  "ruleSearch": {
+   "author": "li.1@text##.+综合信息：\\s*([^\\/]+).*##$1",
+   "bookList": "tbody ul",
+   "bookUrl": "a@href",
+   "checkKeyWord": "",
+   "coverUrl": "img@src",
+   "intro": "li.1@text##.+\\d+:\\d+\\s*(.+).*##$1",
+   "kind": "li.1@text##.+\\/(\\d+\\/\\d+\\/\\d+).*##$1",
+   "lastChapter": "",
+   "name": "a@text"
+  },
+  "ruleBookInfo": {
+   "author": ".author-name@text",
+   "coverUrl": ".summary-pic img@src",
+   "init": "",
+   "intro": "🏷️   {{@.tag-list@text}}{{@.introduce@html}}##(^|[。！？]+[”」）】]?)##$1<br>@js:result.replace(//g,\"\")",
+   "kind": ".title span!0@text&&.count-detail span.0:1:3@text##.*：|.*\\[|\\]|\\s.*",
+   "lastChapter": ".chapter-title a@text",
+   "name": ".title span.0@text",
+   "tocUrl": "#BasicOperation a.0@href",
+   "wordCount": ".count-detail span.1@text##.*：|字.*"
+  },
+  "ruleToc": {
+   "chapterList": ".catalog-list li a",
+   "chapterName": "textNodes##[\\(（【].*?[求更谢乐发订合补加].*?[】）\\)]",
+   "chapterUrl": "href",
+   "isVip": ".icn_vip@text"
+  },
+  "ruleContent": {
+   "content": "#ChapterBody@html",
+   "imageStyle": "FULL"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "goSite": "sfacg",
+  "bookSourceComment": "2026-12-29 复验：SF 官方入口域名，共用 sfacg 原生适配器（s.sfacg.com 搜索 → m.sfacg.com 目录/正文）。"
+ },
+ {
+  "bookSourceName": "SF轻小说|sfacg.com",
+  "bookSourceUrl": "https://sfacg.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
+  "ruleSearch": {
+   "author": "li.1@text##.+综合信息：\\s*([^\\/]+).*##$1",
+   "bookList": "tbody ul",
+   "bookUrl": "a@href",
+   "checkKeyWord": "",
+   "coverUrl": "img@src",
+   "intro": "li.1@text##.+\\d+:\\d+\\s*(.+).*##$1",
+   "kind": "li.1@text##.+\\/(\\d+\\/\\d+\\/\\d+).*##$1",
+   "lastChapter": "",
+   "name": "a@text"
+  },
+  "ruleBookInfo": {
+   "author": ".author-name@text",
+   "coverUrl": ".summary-pic img@src",
+   "init": "",
+   "intro": "🏷️   {{@.tag-list@text}}{{@.introduce@html}}##(^|[。！？]+[”」）】]?)##$1<br>@js:result.replace(//g,\"\")",
+   "kind": ".title span!0@text&&.count-detail span.0:1:3@text##.*：|.*\\[|\\]|\\s.*",
+   "lastChapter": ".chapter-title a@text",
+   "name": ".title span.0@text",
+   "tocUrl": "#BasicOperation a.0@href",
+   "wordCount": ".count-detail span.1@text##.*：|字.*"
+  },
+  "ruleToc": {
+   "chapterList": ".catalog-list li a",
+   "chapterName": "textNodes##[\\(（【].*?[求更谢乐发订合补加].*?[】）\\)]",
+   "chapterUrl": "href",
+   "isVip": ".icn_vip@text"
+  },
+  "ruleContent": {
+   "content": "#ChapterBody@html",
+   "imageStyle": "FULL"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "goSite": "sfacg",
+  "bookSourceComment": "2026-12-29 复验：SF 官方入口域名，共用 sfacg 原生适配器（s.sfacg.com 搜索 → m.sfacg.com 目录/正文）。"
+ },
+ {
+  "bookSourceName": "SF轻小说|m.sfacg.com",
+  "bookSourceUrl": "https://m.sfacg.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://s.sfacg.com/?Key={{key}}&S=1&SS=0",
+  "ruleSearch": {
+   "author": "li.1@text##.+综合信息：\\s*([^\\/]+).*##$1",
+   "bookList": "tbody ul",
+   "bookUrl": "a@href",
+   "checkKeyWord": "",
+   "coverUrl": "img@src",
+   "intro": "li.1@text##.+\\d+:\\d+\\s*(.+).*##$1",
+   "kind": "li.1@text##.+\\/(\\d+\\/\\d+\\/\\d+).*##$1",
+   "lastChapter": "",
+   "name": "a@text"
+  },
+  "ruleBookInfo": {
+   "author": ".author-name@text",
+   "coverUrl": ".summary-pic img@src",
+   "init": "",
+   "intro": "🏷️   {{@.tag-list@text}}{{@.introduce@html}}##(^|[。！？]+[”」）】]?)##$1<br>@js:result.replace(//g,\"\")",
+   "kind": ".title span!0@text&&.count-detail span.0:1:3@text##.*：|.*\\[|\\]|\\s.*",
+   "lastChapter": ".chapter-title a@text",
+   "name": ".title span.0@text",
+   "tocUrl": "#BasicOperation a.0@href",
+   "wordCount": ".count-detail span.1@text##.*：|字.*"
+  },
+  "ruleToc": {
+   "chapterList": ".catalog-list li a",
+   "chapterName": "textNodes##[\\(（【].*?[求更谢乐发订合补加].*?[】）\\)]",
+   "chapterUrl": "href",
+   "isVip": ".icn_vip@text"
+  },
+  "ruleContent": {
+   "content": "#ChapterBody@html",
+   "imageStyle": "FULL"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "goSite": "sfacg",
+  "bookSourceComment": "2026-12-29 复验：SF 官方入口域名，共用 sfacg 原生适配器（s.sfacg.com 搜索 → m.sfacg.com 目录/正文）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.95kxs.net",
+  "bookSourceUrl": "http://www.95kxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.95kxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.2dxs.net",
+  "bookSourceUrl": "http://www.2dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.2dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.92dxs.net",
+  "bookSourceUrl": "http://www.92dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.92dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.92dxs.org",
+  "bookSourceUrl": "http://www.92dxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.92dxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.95dxs.com",
+  "bookSourceUrl": "http://www.95dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.95dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.98dxs.com",
+  "bookSourceUrl": "http://www.98dxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.98dxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.98dxs.net",
+  "bookSourceUrl": "http://www.98dxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.98dxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": " 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.jadxs.org",
+  "bookSourceUrl": "http://www.jadxs.org",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.jadxs.org/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.adxs.net",
+  "bookSourceUrl": "http://www.adxs.net",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.adxs.net/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "就爱读|http|www.9adxs.com",
+  "bookSourceUrl": "http://www.9adxs.com",
+  "bookSourceGroup": "转生冰山大小姐·20261229",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.9adxs.com/search/{{key}}.html",
+  "ruleSearch": {
+   "bookList": "class.c_row",
+   "name": "class.c_subject@tag.a@text",
+   "bookUrl": "class.c_subject@tag.a@href",
+   "author": "class.c_value.0@text"
+  },
+  "ruleToc": {
+   "chapterList": "class.index@tag.dd",
+   "chapterName": "tag.a@text",
+   "chapterUrl": "tag.a@href"
+  },
+  "ruleContent": {
+   "content": "id.acontent@html"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "bookSourceComment": "2026-12-29 实网复验：与 www.95kxs.net 同站群，搜索命中《转生冰山大小姐也不要被她们贴》(/info/207/207099.html)，桌面目录 57 章、正文 id.acontent。 备用 HTTP 入口（自动跳转 HTTPS）。"
+ },
+ {
+  "bookSourceName": "笔趣阁（zsbiquge）",
+  "bookSourceUrl": "http://www.zsbiquge.com",
+  "bookSourceGroup": "实测新增 · 刺猬猫/SF",
+  "bookSourceComment": "2026-12-29 实网 SourceRepo 全链路通过：搜索《魔女小姐的速通手册》→435章目录→首/中/末章明文；POST searchc9.html searchkey；同章分页 下一页",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.zsbiquge.com/searchc9.html,{\"method\":\"POST\",\"body\":\"searchkey={{key}}\"}",
+  "ruleSearch": {
+   "bookList": "div.category-div",
+   "name": "h3@text",
+   "author": "div.commend-title span@text",
+   "bookUrl": "div.commend-title a@href",
+   "coverUrl": "img@data-original",
+   "intro": "div.intro@text"
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "div.intro@text",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:lastest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "div.mb20 div.info-chapters a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "article@html##^\\s*<p>\\s*第[0-9零〇一二三四五六七八九十百千万两]+[章节回卷][^<]{0,160}</p>",
+   "nextContentUrl": "a:contains(\"下一页\")@href"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
  }
 ]

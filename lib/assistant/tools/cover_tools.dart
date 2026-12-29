@@ -146,13 +146,18 @@ class CoverTools {
 
   /// 找一批**验过是真图**的封面候选。
   ///
-  /// 两路并进：先看原站详情页（最像这本书的那张），再拿书名去搜其它书源。
+  /// 两路并进：先看原站详情页（最像这本书的那张），再拿 [keyword] 去搜其它书源。
+  /// [keyword] 留空时沿用 `book.name`；用户可改关键词（别名 / 原名 / 更短的搜书名），
+  /// 不再被固定的书架书名绑死。
   /// 每一张都真取一次字节验真 —— 图片地址 200 + HTML 风控页是常态，不验就会
   /// 让用户点一个永远加载不出来的缩略图。
   static Future<List<CoverCandidate>> collect(
     Book book, {
     int limit = 8,
+    String keyword = '',
   }) async {
+    final kw = keyword.trim().isEmpty ? book.name.trim() : keyword.trim();
+    if (kw.isEmpty) return const [];
     final raw = <CoverCandidate>[];
     final seen = <String>{};
 
@@ -189,13 +194,14 @@ class CoverTools {
     final missingCover = <({String url, String name})>[];
     try {
       final r = await WebNovelService.instance.search(
-        book.name,
+        kw,
         limitPerSource: 2,
         budget: const Duration(seconds: 14),
         headSources: math.max(40, sources.enabled.length),
         background: false,
       );
-      final want = _norm(book.name);
+      // 用用户敲的关键词做「同名」门槛；原站那一路不受影响。
+      final want = _norm(kw);
       final triedDetail = <String>{};
       for (final h in r.hits) {
         // 同名才算（搜「三体」会带出「三体前传」之类，别串书）。
@@ -478,6 +484,10 @@ class _ProposeBookCoversTool extends Tool {
     {
       'book': {'type': 'string', 'description': '书名（可模糊）或书 id'},
       'limit': {'type': 'integer', 'description': '最多几个候选，1~12，默认 6'},
+      'keyword': {
+        'type': 'string',
+        'description': '可选：自定义搜索关键词（别名/原名/更短的书名）。留空用书架书名',
+      },
     },
     required: ['book'],
   );
@@ -492,8 +502,9 @@ class _ProposeBookCoversTool extends Tool {
     }
     final book = item.book;
     final limit = (args.integer('limit') ?? 6).clamp(1, 12);
-    args.progress('正在找《${book.name}》的封面候选…');
-    final covers = await CoverTools.collect(book, limit: limit);
+    final kw = (args.str('keyword') ?? '').trim();
+    args.progress('正在找《${kw.isEmpty ? book.name : kw}》的封面候选…');
+    final covers = await CoverTools.collect(book, limit: limit, keyword: kw);
     if (covers.isEmpty) {
       return OpResult.fail(
         '没找到能用的封面：《${book.name}》的原站详情页没给图片，'

@@ -785,6 +785,22 @@ String? _pageUrlTemplate(String url, int page) {
     if (i < 0) return null;
     return url.replaceRange(i, i + keyVal.length, '$k=%d');
   }
+  // path 末尾的纯数字页段：`/book/1457508/2/` → `/book/1457508/%d/`。
+  // 【xinxs.la 实测】页码是独立路径段、没有 `_2` 后缀；旧实现只认 query 与
+  // `_N`/`-N` 后缀，即使页面自报「第 1 / 15 页」也补不出 11..15 页。
+  // 只在「尾段恰好等于当前页码」时生成，避免把书号段误当页码。
+  if (page >= 2) {
+    final rawPath = u.path;
+    final trimmedPath =
+        rawPath.endsWith('/') ? rawPath.substring(0, rawPath.length - 1) : rawPath;
+    final slash = trimmedPath.lastIndexOf('/');
+    if (slash >= 0 && trimmedPath.substring(slash + 1) == '$page') {
+      final newPath =
+          '${trimmedPath.substring(0, slash + 1)}%d${rawPath.endsWith('/') ? '/' : ''}';
+      final i = url.indexOf(rawPath);
+      if (i >= 0) return url.replaceRange(i, i + rawPath.length, newPath);
+    }
+  }
   final path = u.path;
   final m = _suffix4CapRe.firstMatch(path);
   if (m == null || int.tryParse(m.group(1)!) != page) return null;
@@ -853,7 +869,12 @@ int? _declaredTotalPagesFromTexts(Iterable<String> texts) {
 }
 
 final RegExp _declaredPairRe = RegExp(
-  r'^[\(（\[【]?\s*第?\s*(\d{1,4})\s*/\s*(\d{1,4})\s*[\)）\]】]?\s*[页頁]?$',
+  // 【xinxs.la 实测】页尾写成「第 1 / 15 页 · 共 1445 章」——页码对后面还跟着
+  // 「· 共 N 章」的补充说明。旧正则要求整串恰好在「页」字收尾，`firstMatch`
+  // 一个都匹配不到 → declared 为 null → 只识别出可见的 2..10 九个页码链接，
+  // 11..15 页（第 1001~1445 章）整段丢失。这里允许「页」后跟 `· / • / |` 开头的
+  // 尾注；不在尾注里的文本（如「第1/2页 上一页 下一页」）仍不会被误判。
+  r'^[\(（\[【]?\s*第?\s*(\d{1,4})\s*/\s*(\d{1,4})\s*[\)）\]】]?\s*[页頁]?(?:\s*[·•|].*)?$',
 );
 final RegExp _declaredTotalOnlyRe = RegExp(r'^(?:共|总共|总)\s*(\d{1,4})\s*[页頁]$');
 

@@ -373,6 +373,7 @@ Book goBook(
 /// 把 go-novel-dl 的站点 key 映射到原项目的主域名。
 const Map<String, String> kGoSiteBases = {
   'sfacg': 'https://m.sfacg.com',
+  'jadxs': 'https://m.95kxs.net',
   'biquge5': 'https://www.biquge5.com',
   'biquge345': 'https://www.xbiquge345.com',
   'aaatxt': 'https://www.aaatxt.com',
@@ -421,6 +422,8 @@ class GoSiteAdapters {
     switch (src.goSite) {
       case 'sfacg':
         return _sfSearch(src, keyword);
+      case 'jadxs':
+        return _jadxsSearch(src, keyword);
       case 'biquge5':
         return _biqugePagedSearch(src, keyword);
       case 'biquge345':
@@ -480,6 +483,8 @@ class GoSiteAdapters {
     switch (src.goSite) {
       case 'sfacg':
         return _sfDetail(src, book);
+      case 'jadxs':
+        return _jadxsDetail(src, book);
       case 'biquge5':
         return _biqugePagedDetail(src, book);
       case 'biquge345':
@@ -541,6 +546,8 @@ class GoSiteAdapters {
     switch (src.goSite) {
       case 'sfacg':
         return _sfToc(src, book);
+      case 'jadxs':
+        return _jadxsToc(src, book);
       case 'biquge5':
         return _biqugePagedToc(src, book);
       case 'biquge345':
@@ -602,6 +609,8 @@ class GoSiteAdapters {
     switch (src.goSite) {
       case 'sfacg':
         return _sfContent(src, chapter);
+      case 'jadxs':
+        return _jadxsContent(src, chapter);
       case 'biquge5':
         return _biqugePagedContent(src, chapter);
       case 'biquge345':
@@ -6948,6 +6957,143 @@ String _renrenIntro(Object? raw) {
       .map((l) => l.replaceAll('\u3000', '').trim())
       .where((l) => l.isNotEmpty);
   return parts.join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// 就爱读移动版（jadxs 站群：m.95kxs.net 等）
+//
+// 搜索结果与详情、正文都可直接读 HTML；详情页只渲染前 10 章，完整目录必须走
+// 同源的 /ajaxService?action=chapterlist（JSON）。因此这里做源专属适配，
+// 让 15 个移动镜像也能拿到完整目录与正文，而不是只有 10 章。
+// ---------------------------------------------------------------------------
+String _jadxsOrigin(BookSource src) {
+  final uri = Uri.tryParse(src.effectiveUrl.trim());
+  if (uri == null || uri.host.isEmpty) return kGoSiteBases['jadxs']!;
+  return '${uri.scheme}://${uri.authority}';
+}
+
+String _jadxsAuthor(Element? node) {
+  final raw = goTextClean(node);
+  return raw.replaceFirst(RegExp(r'^作者[:：]\s*'), '').trim();
+}
+
+Future<List<Book>> _jadxsSearch(BookSource src, String keyword) async {
+  final base = _jadxsOrigin(src);
+  final key = keyword.trim();
+  if (key.isEmpty) return const [];
+  final r = await goFetch(
+    '$base/search/${Uri.encodeComponent(key)}.html',
+    referer: '$base/',
+    ua: kGoMobileUA,
+  );
+  final doc = goDoc(r.body);
+  final out = <Book>[];
+  final seen = <String>{};
+  for (final row in goAll(doc, 'div.waps_one')) {
+    final link = goFirst(row, 'span.waps_name a');
+    final href = goAttr(link, 'href');
+    if (href.isEmpty) continue;
+    final name = goTextClean(link);
+    if (name.isEmpty) continue;
+    final url = goAbs(r.finalUrl.isEmpty ? base : r.finalUrl, href);
+    if (!seen.add(url)) continue;
+    out.add(
+      goBook(
+        src,
+        name: name,
+        url: url,
+        author: _jadxsAuthor(goFirst(row, 'div.author')),
+      ),
+    );
+  }
+  return out;
+}
+
+Future<Book> _jadxsDetail(BookSource src, Book book) async {
+  try {
+    final base = _jadxsOrigin(src);
+    final r = await goFetch(book.bookUrl, referer: '$base/', ua: kGoMobileUA);
+    final doc = goDoc(r.body);
+    final name = goTextClean(goFirst(doc, 'span.waps_name a'));
+    final author = _jadxsAuthor(goFirst(doc, 'div.author'));
+    return goBook(
+      src,
+      name: goFirstOr(name, book.name),
+      url: book.bookUrl,
+      author: goFirstOr(author, book.author),
+      cover: book.coverUrl,
+      intro: book.intro,
+      kind: book.kind,
+      lastChapter: book.lastChapter,
+    );
+  } catch (_) {
+    return book;
+  }
+}
+
+Future<List<Chapter>> _jadxsToc(BookSource src, Book book) async {
+  final uri = Uri.tryParse(book.bookUrl);
+  if (uri == null) return const [];
+  final m =
+      RegExp(r'/info/\d+/(\d+)\.html').firstMatch(uri.path) ??
+      RegExp(r'/(\d+)\.html$').firstMatch(uri.path);
+  if (m == null) return const [];
+  final id = m.group(1)!;
+  final origin = '${uri.scheme}://${uri.authority}';
+  final r = await goFetch(
+    '$origin/ajaxService?action=chapterlist&articleno=$id&index=0&size=2000&sort=1',
+    referer: '$origin/',
+    ua: kGoMobileUA,
+    headers: const {'Accept': 'application/json, text/javascript, */*; q=0.01'},
+  );
+  final data = jsonDecode(r.body);
+  final rawItems = data is Map ? data['items'] : null;
+  if (rawItems is! List) return const [];
+  final out = <Chapter>[];
+  final seen = <String>{};
+  for (final it in rawItems) {
+    if (it is! Map) continue;
+    final href = '${it['url'] ?? ''}'.trim();
+    if (href.isEmpty) continue;
+    final url = goAbs('$origin/', href);
+    if (!seen.add(url)) continue;
+    final name = '${it['chaptername'] ?? ''}'.trim();
+    out.add(
+      Chapter(name: name.isEmpty ? '第${out.length + 1}章' : name, url: url),
+    );
+  }
+  return out;
+}
+
+Future<List<String>> _jadxsContent(BookSource src, Chapter chapter) async {
+  final base = _jadxsOrigin(src);
+  final r = await goFetch(chapter.url, referer: '$base/', ua: kGoMobileUA);
+  final doc = goDoc(r.body);
+  final box = goById(doc.documentElement!, 'nr1');
+  if (box == null) {
+    throw const ChapterAccessException('就爱读移动版：没有找到正文');
+  }
+  final lines = <String>[];
+  final ps = goAll(box, 'p');
+  if (ps.isNotEmpty) {
+    for (final p in ps) {
+      final t = goTextClean(p);
+      if (t.isNotEmpty) lines.add(t);
+    }
+  }
+  if (lines.isEmpty) {
+    final parts = box.innerHtml.split(
+      RegExp(r'<br\s*/?>|</p>', caseSensitive: false),
+    );
+    for (final part in parts) {
+      final t = goClean(goDoc(part).body?.text ?? '');
+      if (t.isNotEmpty) lines.add(t);
+    }
+  }
+  if (lines.isEmpty) {
+    throw const ChapterAccessException('就爱读移动版：这一章没有正文');
+  }
+  return lines;
 }
 
 // ---------------------------------------------------------------------------
