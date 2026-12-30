@@ -12,6 +12,7 @@ import '../core/ios27.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/qimao_client.dart';
+import 'ios27/icons.dart';
 import 'widgets.dart';
 
 class QimaoPreviewStrip extends StatefulWidget {
@@ -184,7 +185,7 @@ class _PreviewSheet extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(IosIcons.close_rounded),
                     tooltip: '关闭',
                   ),
                 ],

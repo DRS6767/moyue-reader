@@ -14,7 +14,10 @@
 ///
 /// 无上限并不等于会无限打转：真正的兜底换成两个**时间 / 空转**判据 ——
 ///
-///   · 总耗时超过 [maxElapsed]（45 分钟）→ 停一下，提示用户点继续；
+///   · **无进展超过 [maxElapsed]（45 分钟）** → 停一下，提示用户点继续。
+///     这里按「最后一次成功结果」算，不是从开始跑就一直倒计时：只要还在
+///     一章一章拿到新内容，扒几个小时都不会被硬停；真正卡住 45 分钟没新
+///     结果，才停车（避免需要用户一直手动发「继续」）；
 ///   · 连续 [maxStuckStreak]（8）次工具调用都没有产生**新的成功结果**
 ///     （全失败 / 全是「本轮缓存命中」）→ 停一下，提示模型换思路。
 ///
@@ -44,7 +47,7 @@ class RoundBudget {
   /// 累计命中长任务工具达到这个次数 → 进入无上限的深度扒书档。
   final int deepTaskThreshold;
 
-  /// 深度扒书档的总耗时上限（超过就停一下，防真死循环）。
+  /// 深度扒书档的无进展时间上限（超过就停一下，防真死循环）。
   final Duration maxElapsed;
 
   /// 连续多少次「没有新成功结果」就判定空转。
@@ -61,6 +64,9 @@ class RoundBudget {
 
   /// 本轮累计成功的工具调用数（只用于判断「有没有在往前走」，不进判据本身）。
   int _successCount = 0;
+
+  /// 最后一次拿到新成功结果时的耗时；无进展超时从这里起算。
+  Duration _lastProgressAt = Duration.zero;
 
   /// 总耗时（由调用方驱动；测试可用 [debugElapse] 直接推进）。
   final Stopwatch _watch = Stopwatch();
@@ -115,6 +121,7 @@ class RoundBudget {
       case ToolOutcome.success:
         _successCount++;
         _stuckStreak = 0;
+        _lastProgressAt = elapsed;
       case ToolOutcome.noNew:
         _stuckStreak++;
     }
@@ -147,11 +154,13 @@ class RoundBudget {
           '点「继续」我换个思路再试，或者你告诉我换个地址。';
       return _pauseReason;
     }
-    // 超时：总耗时到顶 → 先停一下，免得一直占着额度。
-    if (elapsed >= maxElapsed) {
+    /// 超时：超过 [maxElapsed] 没有任何新的成功结果 → 先停一下。
+    // 只要还在持续拿到章节/页面（_lastProgressAt 不断刷新），扒多久都
+    // 不会因墙钟到点被硬停，不需要用户手动发「继续」。
+    if (elapsed - _lastProgressAt >= maxElapsed) {
       final m = maxElapsed.inMinutes;
       _pauseReason =
-          '已经跑了 $m 分钟，先停一下免得一直占着额度。'
+          '已经 $m 分钟没有新进展了，先停一下免得一直占着额度。'
           '点「继续」我接着往下扒，已经抓到的都在。';
       return _pauseReason;
     }

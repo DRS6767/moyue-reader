@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/ios27.dart';
 import '../core/layout.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
@@ -17,6 +18,7 @@ import 'android/material_search.dart';
 import 'bookstore_auth.dart';
 import 'bookstore_sources.dart';
 import 'fanqie_store_page.dart';
+import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'widgets.dart';
@@ -258,7 +260,7 @@ class _BookstorePageState extends State<BookstorePage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.language_rounded, size: 42, color: AppColors.inkFaint),
+            Icon(IosIcons.language_rounded, size: 42, color: AppColors.inkFaint),
             const SizedBox(height: 12),
             Text(selected.name, style: T.section, textAlign: TextAlign.center),
             const SizedBox(height: 6),
@@ -278,7 +280,7 @@ class _BookstorePageState extends State<BookstorePage>
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: Ios27Radii.radius(12),
                 ),
                 child: Text(
                   '打开 ${selected.name}',

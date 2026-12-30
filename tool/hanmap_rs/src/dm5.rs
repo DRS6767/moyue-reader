@@ -557,7 +557,8 @@ mod tests {
         assert_eq!(r[0].id, "42");
         assert_eq!(r[0].title, "测试");
 
-        let detail = r#"<meta name="description" content="d"><ul id="chapterlistload"><a title="旧" href="/ch12-345/">x</a></ul>"#;
+        // 极速漫画规则按 DOM 顺序要求 href 在前、title 在后（title 可带其他属性在 href 之后）。
+        let detail = r#"<meta name="description" content="d"><ul id="chapterlistload"><a href="/ch12-345/" title="旧">x</a></ul>"#;
         let d = parse_kkk_detail_raw(detail);
         assert_eq!(d.desc, "d");
         assert_eq!(d.chapters.len(), 1);

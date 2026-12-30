@@ -18,6 +18,7 @@ import '../data/qimao_store_api.dart';
 import '../main.dart';
 import 'detail_page.dart';
 import 'ios27/components.dart';
+import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'widgets.dart';
@@ -416,7 +417,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
                 IconButton(
                   tooltip: '刷新',
                   onPressed: _refreshCurrent,
-                  icon: const Icon(Icons.refresh_rounded, size: 21),
+                  icon: const Icon(IosIcons.refresh_rounded, size: 21),
                   color: AppColors.inkSoft,
                 ),
               ],
@@ -474,13 +475,13 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
       height: 42,
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: Ios27Radii.radius(14),
         border: Border.all(color: AppColors.line.withValues(alpha: 0.45)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: <Widget>[
-          Icon(Icons.search_rounded, size: 19, color: AppColors.inkFaint),
+          Icon(IosIcons.search_rounded, size: 19, color: AppColors.inkFaint),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -507,7 +508,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
                 _searchFocus.requestFocus();
               },
               child: Icon(
-                Icons.cancel_rounded,
+                IosIcons.cancel_rounded,
                 size: 18,
                 color: AppColors.inkFaint,
               ),
@@ -573,18 +574,18 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
           const _QmLoadingBox(height: 260)
         else if (_rankError != null)
           EmptyHint(
-            icon: Icons.cloud_off_rounded,
+            icon: IosIcons.cloud_off_rounded,
             title: '七猫榜单加载失败',
             hint: _rankError,
             action: GhostButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: IosIcons.refresh_rounded,
               onTap: _loadRanks,
             ),
           )
         else if (_rankBooks.isEmpty)
           const EmptyHint(
-            icon: Icons.leaderboard_outlined,
+            icon: IosIcons.leaderboard_outlined,
             title: '这个榜单暂时没有书',
             hint: '换个频道或榜单试试。',
           )
@@ -612,7 +613,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(Icons.info_outline_rounded, size: 18, color: AppColors.accent),
+          Icon(IosIcons.info_outline_rounded, size: 18, color: AppColors.accent),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
@@ -653,18 +654,18 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
           const _QmLoadingBox(height: 140)
         else if (_catError != null)
           EmptyHint(
-            icon: Icons.cloud_off_rounded,
+            icon: IosIcons.cloud_off_rounded,
             title: '七猫分类加载失败',
             hint: _catError,
             action: GhostButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: IosIcons.refresh_rounded,
               onTap: _loadCategories,
             ),
           )
         else if (_catGroups.isEmpty)
           const EmptyHint(
-            icon: Icons.category_outlined,
+            icon: IosIcons.category_outlined,
             title: '这个频道暂无分类',
             hint: '换个频道试试。',
           )
@@ -709,7 +710,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
             const _QmLoadingBox(height: 200)
           else if (_catBooksError != null)
             EmptyHint(
-              icon: Icons.error_outline_rounded,
+              icon: IosIcons.error_outline_rounded,
               title: '分类书单加载失败',
               hint: _catBooksError,
               action: GhostButton(
@@ -719,7 +720,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
             )
           else if (_catBooks.isEmpty)
             const EmptyHint(
-              icon: Icons.menu_book_outlined,
+              icon: IosIcons.menu_book_outlined,
               title: '该分类暂时没有书',
               hint: '换个分类试试。',
             )
@@ -742,7 +743,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
                 child: Center(
                   child: GhostButton(
                     label: '加载更多失败，点此重试',
-                    icon: Icons.refresh_rounded,
+                    icon: IosIcons.refresh_rounded,
                     onTap: () => _loadMoreCategoryBooks(retry: true),
                   ),
                 ),
@@ -753,7 +754,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
                 child: Center(
                   child: GhostButton(
                     label: '加载更多',
-                    icon: Icons.expand_more_rounded,
+                    icon: IosIcons.expand_more_rounded,
                     onTap: () => _loadMoreCategoryBooks(),
                   ),
                 ),
@@ -788,7 +789,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
     if (_hotLoading) return const _QmLoadingBox(height: 160);
     if (_hotWords.isEmpty) {
       return const EmptyHint(
-        icon: Icons.local_fire_department_outlined,
+        icon: IosIcons.local_fire_department_outlined,
         title: '输入书名、作者或书号',
         hint: '支持多页搜索、精确书名优先与纯数字书号直查。',
       );
@@ -825,7 +826,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
     }
     if (_searchError != null && _searchResults.isEmpty) {
       return EmptyHint(
-        icon: Icons.search_off_rounded,
+        icon: IosIcons.search_off_rounded,
         title: '搜索失败',
         hint: _searchError,
         action: GhostButton(
@@ -836,7 +837,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
     }
     if (_searchResults.isEmpty) {
       return EmptyHint(
-        icon: Icons.manage_search_rounded,
+        icon: IosIcons.manage_search_rounded,
         title: '没有找到相关书籍',
         hint: '换一个关键词或书号试试。',
         action: GhostButton(

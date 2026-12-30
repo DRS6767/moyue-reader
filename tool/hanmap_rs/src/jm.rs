@@ -305,10 +305,12 @@ mod tests {
         // 非法 base64 / 长度非 16 倍数 → None
         assert!(decrypt_jm_data(b"!!!", 1).is_none());
         assert!(decrypt_jm_data(b"AAAA", 1).is_none());
-        // 256 位 ECB 单块 NIST 向量（明文末字节 0x51 > 16，不触发去填充）
+        // NIST SP 800-38A F.1.5 AES-256 首块：CBC 示例的 IV=0 等价于单块 ECB。
+        // 该密文解出的明文是 6bc1…172a（末字节 0x2a=42 > 16，不触发宽松去填充）；
+        // ae2d8a…8e51 是第二块明文，不是这块密文的明文。
         let key = unhex("603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4");
         let ct = unhex("f3eed1bdb5d2a03c064b5a7e3db181f8");
-        let expect = unhex("ae2d8a571e03ac9c9eb76fac45af8e51");
+        let expect = unhex("6bc1bee22e409f96e93d7e117393172a");
         assert_eq!(crate::aes::ecb_decrypt_loose(&ct, &key).unwrap(), expect);
     }
 

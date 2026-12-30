@@ -596,14 +596,30 @@ class _SearchPageState extends State<SearchPage>
     // 并发提到 12：几十个内置源 / 上千个可导入源时，串行 6 条会让用户等十几秒。
     // 单源仍有 15s 单请求超时；整轮不再按 18s 截断，跑到所有 targets 都结算
     // 为止，18s 后只是换提示语，用户可随时点「停止搜索」提前收工。
-    _sub = sources
-        .search(
-          key,
-          kind: _kind,
-          onlySource: _effectiveOnlyUrl,
-          concurrency: 12,
-          onTargetCount: (count) => _total = count,
-        )
+    //
+    // 这里只包住「拿到流」这一段：源数据/适配层在派发前同步抛错时，旧实现会
+    // 让搜索态与全部计时器一直挂着（最长等到 10 分钟硬兜底），界面停在转圈且
+    // 没有重试入口。失败时立即收口成可重试的空态；若期间已换词/换源（run 失效），
+    // 本轮不再触碰新轮的状态。
+    Stream<SourceSearchResult> stream;
+    try {
+      stream = sources.search(
+        key,
+        kind: _kind,
+        onlySource: _effectiveOnlyUrl,
+        concurrency: 12,
+        onTargetCount: (count) => _total = count,
+      );
+    } catch (e) {
+      if (!mounted || run != _runId) return;
+      debugPrint('聚合搜索启动失败：$e');
+      _cancelRun();
+      setState(() {
+        _note = '搜索暂时无法启动，请稍后重试。';
+      });
+      return;
+    }
+    _sub = stream
         .listen(
           (r) {
             if (r.failed) {

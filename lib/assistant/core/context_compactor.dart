@@ -20,6 +20,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -169,11 +170,57 @@ class ContextSummaryStore {
 
 /// 纯计算部分：估算、找切点、拼转写。全静态，可直接测。
 class ContextCompactor {
-  /// 提示词预算（token）。
+  /// 旧的固定提示词预算（token），保留给旧测试 / 未知窗口兜底。
   ///
-  /// DeepSeek 是 64k，通义 / 智谱多在 32k–128k。取 24k 是保守值：留给模型
-  /// 输出（4k）+ 这一轮的工具结果（读一章 12k 字）+ 系统提示词（~2k）。
+  /// 24k 只是当年按 64k 窗口拍的保守值。现在会优先用上游 `/models` 返回的
+  /// 上下文窗口，通过 [budgetForWindow] 算出可用预算；这个常量不再直接限制
+  /// 主流程。
   static const int budgetTokens = 24000;
+
+  /// 没检测到上游窗口时的默认窗口（128K）。比旧 24k 预算高 5 倍，能容纳
+  /// 扒书时多轮目录 / 章节工具结果。
+  static const int defaultContextWindow = 128000;
+
+  /// 上下文窗口的硬上限，防止异常配置把预算撑到天文数字。
+  static const int maxContextWindow = 2000000;
+
+  /// 给模型留出的输出 / 系统提示 / 工具结果的安全余量。
+  ///
+  /// 预算不能把整个窗口都吃掉：还要放模型输出（用户设置的 maxTokens）、
+  /// 系统提示词、本轮新增的工具结果。这里按「输出 + 8K」与「窗口 15%」
+  /// 取较大值，窗口越大留出的安全垫越厚。
+  static int budgetForWindow(int? contextWindow, {int maxOutputTokens = 4096}) {
+    var window = contextWindow ?? 0;
+    if (window <= 0) window = defaultContextWindow;
+    if (window > maxContextWindow) window = maxContextWindow;
+    final reserve = math.max(
+      maxOutputTokens + 8192,
+      (window * 0.15).round(),
+    );
+    final raw = window - reserve;
+    if (raw < 8000) return 8000;
+    if (raw > window) return window;
+    return raw;
+  }
+
+  /// 用上一轮真实 `prompt_tokens / 估算 token` 的比例收紧/放宽估算预算。
+  ///
+  /// 估算只决定「离线估算值跟真实用量的比值」：真实比估算大（scale > 1），
+  /// 同样的离线估算值要按比例缩预算，才能更早触发摘要；反之放宽。
+  /// 比例夹在 0.5 ~ 2.0，防止单次异常 usage 把预算打到极端。
+  static int applyEstimateScale(int nominalBudget, double estimateScale) {
+    if (nominalBudget <= 0) return nominalBudget;
+    var s = estimateScale;
+    if (!s.isFinite || s <= 0) s = 1.0;
+    if (s < 0.5) s = 0.5;
+    if (s > 2.0) s = 2.0;
+    final scaled = (nominalBudget / s).round();
+    final lo = math.min(8000, nominalBudget);
+    final hi = nominalBudget * 2;
+    if (scaled < lo) return lo;
+    if (scaled > hi) return hi;
+    return scaled;
+  }
 
   /// 最近几条**永不进摘要**：那是「这一问 + 刚拿到的工具结果」，压了必答错。
   static const int keepRecent = 8;
@@ -271,9 +318,10 @@ class ContextCompactor {
     int budget = budgetTokens,
     int keepRecentCount = keepRecent,
     int maxChars = maxChunkChars,
+    bool force = false,
   }) {
     if (tail.length <= keepRecentCount + 1) return null;
-    if (estimateMessages(tail) <= budget) return null;
+    if (!force && estimateMessages(tail) <= budget) return null;
 
     var split = tail.length - keepRecentCount;
 

@@ -19,12 +19,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../config/profile.dart';
+import '../config/profile_store.dart';
 import '../tools/tool.dart';
 import 'agent.dart';
+import 'ai_task_alerts.dart';
+import 'ai_task_foreground.dart';
+import 'auto_continue.dart';
 import 'llm_fc.dart';
 import 'live_tools_trim.dart';
 import 'memory_summarizer.dart';
 import 'session_store.dart';
+import 'task_recovery.dart';
 
 /// 运行中一个工具调用的实时状态（页面直接拿去渲染）。
 class RunnerTool {
@@ -84,6 +89,9 @@ class AgentRun extends ChangeNotifier {
   void _disposeSelf() {
     _notifyTimer?.cancel();
     _notifyTimer = null;
+    _stallTimer?.cancel();
+    _stallTimer = null;
+    unawaited(AiTaskForeground.end(_key));
     _owner._runs.remove(_key);
     dispose();
   }
@@ -109,6 +117,29 @@ class AgentRun extends ChangeNotifier {
 
   /// 正在做上下文摘要（界面显示「正在整理上下文…」）。
   bool compacting = false;
+
+  /// 最近一次上报的上下文占用（token）与当前有效窗口（token）。
+  /// 0 表示还没拿到估算/上游 usage，界面不显示百分比。
+  int contextTokens = 0;
+  int contextWindow = 0;
+
+  /// 最近一次上游回报的「命中提示缓存」token 数（0 = 上游没报/未知）。
+  int contextCachedTokens = 0;
+
+  /// 失败后正在等待自动续跑时的说明（界面尾部显示，期间 [running] 仍为 true，
+  /// 用户按停止即可立刻取消这次续跑）。
+  String? autoContinueNote;
+
+  /// 这一轮已经自动续跑了几次（成功完成后归零）。
+  int autoContinueCount = 0;
+
+  /// 最近一次错误是否属于可自动续跑的瞬时失败。
+  bool _lastErrorRetryable = false;
+
+  /// 多久没有任何事件算「可能卡住」，触发一次结果通知（测试可调短）。
+  static Duration stallAfter = const Duration(seconds: 120);
+  Timer? _stallTimer;
+  bool stalled = false;
 
   /// 最近一次错误（页面在对应会话里显示）。
   String? error;
@@ -198,6 +229,11 @@ class AgentRun extends ChangeNotifier {
     errorSessionId = null;
     pauseReason = null;
     pauseSessionId = null;
+    autoContinueNote = null;
+    autoContinueCount = 0;
+    _lastErrorRetryable = false;
+    stalled = false;
+    contextCachedTokens = 0;
     streamText = '';
     streamReasoning = '';
     tools.clear();
@@ -208,9 +244,54 @@ class AgentRun extends ChangeNotifier {
     // 只记非空串 —— 续跑自身会带 `reuseTurn: true` 并回传这里存下的原话，
     // 传空串会让检索类工具把书名拆成单字重试。
     if (text.trim().isNotEmpty) _lastUserText = text;
+    // 落一条活跃标记：进程被杀 / 停在半路时，下次启动能从恢复横幅接回这一轮。
+    if (sessionId != null) {
+      final existing = SessionStore.instance.byId(sessionId)?.title.trim() ?? '';
+      final compact = _lastUserText.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final derived = existing.isNotEmpty && existing != '新对话'
+          ? existing
+          : (compact.isEmpty
+                ? '未命名对话'
+                : (compact.length <= 18
+                      ? compact
+                      : '${compact.substring(0, 18)}…'));
+      unawaited(
+        TaskRecovery.instance.markRunning(
+          ActiveRunMarker(
+            sessionId: sessionId,
+            userText: _lastUserText,
+            title: derived,
+            profileId: profile.id,
+            presetId: presetId,
+            webSearchEnabled: webSearchEnabled,
+            memoryEnabled: memoryEnabled,
+            modelThinking: modelThinking,
+            startedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ),
+      );
+    }
+    // 用户一开口就是「扒/下载/抓整本」：不等模型第一次调工具就拉起前台服务，
+    // 发完消息立刻锁屏也能继续跑。普通闲聊先不拉，等真命中长任务工具再说。
+    if (AssistantAgent.looksLikeScrapePrompt(text)) {
+      unawaited(
+        AiTaskForeground.begin(_key, text: '正在准备：${_lastUserText.substring(0, _lastUserText.length > 24 ? 24 : _lastUserText.length)}'),
+      );
+    }
     notifyListeners();
 
-    await _launch(text: text, sessionId: sessionId, reuseTurn: reuseTurn);
+    try {
+      await _launch(text: text, sessionId: sessionId, reuseTurn: reuseTurn);
+    } finally {
+      // 无论正常结束、报错、停止还是取消，都必须把通知栏的 AI 前台服务收掉，
+      // 否则用户会看到一条永远不消失的「AI 助手正在执行」。
+      unawaited(AiTaskForeground.end(_key));
+      // 停在半路（pause 等用户点继续）时保留活跃标记：下次启动还能从恢复
+      // 横幅接着跑。其余情况（完成/失败/用户停止）都清掉，不再打扰。
+      if (sessionId != null && pauseReason == null) {
+        unawaited(TaskRecovery.instance.clear(sessionId));
+      }
+    }
   }
 
   /// 【v1.26.99】接着跑：保留这一轮已经产出的一切，在原分支上加跑几趟。
@@ -265,10 +346,15 @@ class AgentRun extends ChangeNotifier {
     _agent = agent;
 
     final done = _done = Completer<void>();
+    _lastErrorRetryable = false;
+    stalled = false;
+    _kickStallWatch();
     _sub = agent
         .run(text, sessionId: sessionId, reuseTurn: reuseTurn)
         .listen(
           (e) {
+            _kickStallWatch();
+            if (stalled) stalled = false;
             switch (e.type) {
               case AgentEventType.reasoning:
                 streamReasoning += e.text ?? '';
@@ -292,13 +378,28 @@ class AgentRun extends ChangeNotifier {
                 streamText = '';
                 streamReasoning = '';
                 _dropSettledTools();
+                final toolName = e.call?.name ?? '';
                 tools.add(
                   RunnerTool(
-                    name: e.call?.name ?? '',
+                    name: toolName,
                     callArguments: e.call?.arguments ?? '{}',
                     callId: e.call?.id,
                   ),
                 );
+                // 长任务工具（扒书/抓页/批量导入）一出现就把进程抬成前台服务；
+                // 普通工具只在已经在保活时顺手更新通知文字。
+                if (AssistantAgent.isLongTaskTool(toolName)) {
+                  unawaited(
+                    AiTaskForeground.begin(
+                      _key,
+                      text: '正在执行：$toolName',
+                    ),
+                  );
+                } else {
+                  unawaited(
+                    AiTaskForeground.update(_key, '正在执行：$toolName'),
+                  );
+                }
                 _notifyNow();
               case AgentEventType.toolProgress:
                 final pid = e.call?.id;
@@ -311,6 +412,7 @@ class AgentRun extends ChangeNotifier {
                   // 通知即可（48ms 一次已足够跟手），不必每帧都重建整页。
                   _notifyCoalesced();
                 }
+                unawaited(AiTaskForeground.progress(_key, e.text ?? ''));
               case AgentEventType.toolResult:
                 // 先按 callId 认：一轮里模型可以同时调两次同名工具
                 // （「读第 1 章和第 2 章」），只按名字找的话第二个结果会盖到
@@ -334,7 +436,23 @@ class AgentRun extends ChangeNotifier {
                 }
               case AgentEventType.compacting:
                 compacting = e.text == '1';
+                if (compacting) {
+                  unawaited(AiTaskForeground.update(_key, '正在整理上下文…'));
+                }
                 notifyListeners();
+              case AgentEventType.context:
+                final parts = (e.text ?? '').split('|');
+                if (parts.length >= 2) {
+                  final used = int.tryParse(parts[0]) ?? 0;
+                  final win = int.tryParse(parts[1]) ?? 0;
+                  final cached = parts.length >= 3
+                      ? (int.tryParse(parts[2]) ?? 0)
+                      : 0;
+                  contextTokens = used;
+                  contextWindow = win;
+                  contextCachedTokens = cached;
+                  _notifyNow();
+                }
               case AgentEventType.pause:
                 // 停在半路但能续：不动 streamText 的最终落盘，只把「可以继续」
                 // 这件事记下来给页面画续跑卡。running 归位，输入框变回发送键。
@@ -346,6 +464,10 @@ class AgentRun extends ChangeNotifier {
               case AgentEventType.done:
                 running = false;
                 compacting = false;
+                _lastErrorRetryable = false;
+                autoContinueNote = null;
+                stalled = false;
+                _cancelStallWatch();
                 streamText = '';
                 streamReasoning = '';
                 tools.clear();
@@ -353,6 +475,8 @@ class AgentRun extends ChangeNotifier {
               case AgentEventType.error:
                 running = false;
                 compacting = false;
+                _lastErrorRetryable = e.retryable;
+                _cancelStallWatch();
                 error = e.text;
                 errorSessionId = sessionId;
                 streamText = '';
@@ -377,6 +501,7 @@ class AgentRun extends ChangeNotifier {
     _agent = null;
     running = false;
     compacting = false;
+    _cancelStallWatch();
 
     // 插话没被任何一轮带上（模型直接收尾了）→ 自动续一轮把它答掉。
     // 这正是「不打断、但也不会被忽略」的语义。
@@ -386,7 +511,61 @@ class AgentRun extends ChangeNotifier {
       await _launch(text: '', sessionId: sessionId, reuseTurn: true);
       return;
     }
+
+    // 【v1.35.23】失败回合自动续跑：仅瞬时失败（断流/超时/429/5xx/空响应），
+    // 最多 [AutoContinue.maxAttempts] 次、逐次退避。续跑仍在原分支上
+    // （reuseTurn: true），已落盘的部分回答不丢。用户按停止或鉴权/参数错误
+    // 不续；等待期间保持 running=true，让停止键能立刻取消这次续跑。
+    if (AutoContinue.shouldRetry(
+      retryable: _lastErrorRetryable && error != null && !stopped,
+      stopped: stopped,
+      attemptsUsed: autoContinueCount,
+    ) &&
+        _profile != null) {
+      final attempt = autoContinueCount + 1;
+      final delay = AutoContinue.delayFor(attempt);
+      autoContinueNote = AutoContinue.note(
+        attempt,
+        delay,
+        maxAttempts: AutoContinue.maxAttempts,
+      );
+      _lastErrorRetryable = false;
+      running = true;
+      notifyListeners();
+      await Future<void>.delayed(delay);
+      if (stopped || _profile == null) {
+        running = false;
+        autoContinueNote = null;
+        notifyListeners();
+        return;
+      }
+      autoContinueCount = attempt;
+      error = null;
+      errorSessionId = null;
+      autoContinueNote = null;
+      running = true;
+      notifyListeners();
+      await _launch(text: _lastUserText, sessionId: sessionId, reuseTurn: true);
+      return;
+    }
     notifyListeners();
+
+    // 终态通知：应用在后台时告诉用户「完成了 / 出错了 / 卡住了」。
+    // 用户在 App 里看着、或关掉通知开关时由 [AiTaskAlerts] 自己跳过。
+    if (!stopped && sessionId != null) {
+      final kind = error != null
+          ? AiAlertKind.failed
+          : pauseReason != null
+          ? AiAlertKind.stuck
+          : AiAlertKind.done;
+      unawaited(
+        AiTaskAlerts.emit(
+          kind,
+          sessionId: sessionId,
+          stallSeconds: stallAfter.inSeconds,
+        ),
+      );
+    }
 
     // 【v1.26.61】本轮真正结束（没有被插话续跑、也没被用户停止）→ 后台提炼记忆。
     //
@@ -484,6 +663,11 @@ class AgentRun extends ChangeNotifier {
   Future<void> stop() async {
     if (!running) return;
     stopped = true;
+    _cancelStallWatch();
+    autoContinueNote = null;
+    _lastErrorRetryable = false;
+    // 用户主动停止 = 不打算续跑：把恢复标记清掉，重启后不再弹恢复横幅。
+    if (sessionId != null) unawaited(TaskRecovery.instance.clear(sessionId!));
     // 待发的合并通知先掐掉：否则它会在「已停止但正文还没清」的那 400ms 里
     // 再触发一次整页重建，白白闪一下。
     _notifyTimer?.cancel();
@@ -498,6 +682,7 @@ class AgentRun extends ChangeNotifier {
     _agent = null;
     running = false;
     compacting = false;
+    unawaited(AiTaskForeground.end(_key));
     notifyListeners();
     // 已经吐出来的那段还在 agent 手里：abort 之后它会立刻写进会话
     // （`AssistantAgent._runImpl` 的 LlmAborted 分支）。这里马上清空实时
@@ -544,10 +729,45 @@ class AgentRun extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 重置「卡住」看门狗：每次收到 agent 事件就重新计时。
+  ///
+  /// 流式吐字、工具进度都会不断续期；若 [stallAfter] 内一个事件都没有，
+  /// 说明上游或工具可能挂住了 —— 发一条「可能卡住了」通知（仅后台）。
+  void _kickStallWatch() {
+    _stallTimer?.cancel();
+    _stallTimer = null;
+    if (!running || stopped) return;
+    _stallTimer = Timer(stallAfter, () {
+      _stallTimer = null;
+      if (!running || stopped) return;
+      stalled = true;
+      unawaited(
+        AiTaskAlerts.emit(
+          AiAlertKind.stuck,
+          sessionId: sessionId ?? '',
+          stallSeconds: stallAfter.inSeconds,
+        ),
+      );
+      unawaited(
+        AiTaskForeground.update(
+          _key,
+          '可能卡住了：${stallAfter.inSeconds} 秒没有新进展…',
+        ),
+      );
+    });
+  }
+
+  void _cancelStallWatch() {
+    _stallTimer?.cancel();
+    _stallTimer = null;
+  }
+
   @visibleForTesting
   void resetForTest() {
     _notifyTimer?.cancel();
     _notifyTimer = null;
+    _stallTimer?.cancel();
+    _stallTimer = null;
     _agent = null;
     _sub = null;
     sessionId = null;
@@ -561,6 +781,14 @@ class AgentRun extends ChangeNotifier {
     pauseSessionId = null;
     stopped = false;
     compacting = false;
+    contextTokens = 0;
+    contextWindow = 0;
+    contextCachedTokens = 0;
+    autoContinueNote = null;
+    autoContinueCount = 0;
+    _lastErrorRetryable = false;
+    stalled = false;
+    unawaited(AiTaskForeground.end(_key));
     _pendingSteers.clear();
     _profile = null;
     _done = null;
@@ -655,6 +883,47 @@ class AgentRunner extends ChangeNotifier {
   /// - 续跑 = **保留**这一轮已经产出的一切，只在原分支上加跑几趟。
   Future<void> continueRun({String? sessionId}) => of(sessionId).continueRun();
 
+  /// 【v1.35.23】应用重启后，按恢复标记把某一轮接回来继续跑。
+  ///
+  /// 重启后内存里没有上次的 `_profile`，所以按标记里的档案 id 去配置库找；
+  /// 找不到就退回当前默认档案。会话已被删 / 档案不可用（缺地址或模型）时
+  /// 返回 false（由恢复横幅显示「失败」并让用户手动处理）。
+  Future<bool> resumeMarker(ActiveRunMarker m) async {
+    await SessionStore.instance.ensureLoaded();
+    final s = SessionStore.instance.byId(m.sessionId);
+    if (s == null) return false;
+    final hasUser = s.turns.any((t) => t.userText.trim().isNotEmpty);
+    if (!hasUser) return false;
+    AiProfile? profile;
+    for (final p in ProfileStore.instance.profiles) {
+      if (p.id == m.profileId) {
+        profile = p;
+        break;
+      }
+    }
+    profile ??= ProfileStore.instance.active;
+    if (profile == null || !profile.usable) return false;
+    final run = of(m.sessionId);
+    if (run.running) return false;
+    final fut = run
+        .start(
+          profile: profile,
+          presetId: m.presetId,
+          webSearchEnabled: m.webSearchEnabled,
+          memoryEnabled: m.memoryEnabled,
+          modelThinking: m.modelThinking,
+          text: m.userText,
+          sessionId: m.sessionId,
+          reuseTurn: true,
+        )
+        .catchError((Object _) {});
+    unawaited(fut);
+    // 让 start 走过 ensureLoaded 的微任务并置起 running；长任务不必等它跑完。
+    await Future<void>.delayed(Duration.zero);
+    if (run.running) return true;
+    return run.error == null && run.pauseReason == null;
+  }
+
   Future<void> start({
     required AiProfile profile,
     String? presetId,
@@ -696,6 +965,7 @@ class AgentRunner extends ChangeNotifier {
   /// 会话被删 / 被重置时，把它的 run 一起扔掉。
   void forget(String? sessionId) {
     final k = _keyOf(sessionId);
+    if (k.isNotEmpty) unawaited(TaskRecovery.instance.forgetSession(k));
     final r = _runs.remove(k);
     if (r == null) return;
     if (r.running) unawaited(r.stop());

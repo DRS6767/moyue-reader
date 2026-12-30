@@ -334,7 +334,12 @@ fn skip_empty_lines() {
         assert!(maybe);
         assert!(hits.is_empty());
         // 繁体正文搜简体词且实际命中：简化后等长，命中位置能映射回原文。
+        // 原文「抬起頭」中间有「起」，简繁归一后也不连续，不能误报为「抬头」。
         let (maybe, hits) = chapter_search("他抬起頭看著窗外", "抬头", "抬头", false);
+        assert!(maybe);
+        assert!(hits.is_empty());
+        // 去掉「起」后 T2S 得「他抬头看著窗外」，等长映射保留 UTF-16 位置。
+        let (maybe, hits) = chapter_search("他抬頭看著窗外", "抬头", "抬头", false);
         assert!(maybe);
         assert_eq!(hits, vec![(0, 1, 2)]);
     }

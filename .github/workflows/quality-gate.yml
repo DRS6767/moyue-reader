@@ -1,0 +1,63 @@
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-gate:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Cache Cargo target
+        uses: actions/cache@v4
+        with:
+          path: tool/hanmap_rs/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('tool/hanmap_rs/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Flutter packages
+        shell: pwsh
+        run: flutter pub get
+
+      - name: Run offline quality gate
+        shell: pwsh
+        # 单步兜底（job 级 40 分钟）；门禁自身的每阶段 --timeout 900s 会更早触发并保证写 JSON
+        timeout-minutes: 35
+        run: python tool/quality_gate.py --json-out quality-report.json
+
+      - name: Upload quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-report
+          path: quality-report.json
+          if-no-files-found: ignore

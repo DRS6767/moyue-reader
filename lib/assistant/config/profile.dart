@@ -26,12 +26,25 @@ class AiProfile {
 
   /// 上下文消息条数上限（发给模型的最近 N 条，含工具消息）
   ///
-  /// 【扒书档】默认 60：扒几百章要来回几十轮，前面刚确认的目录结构很容易被
+  /// 【扒书档】默认 300：扒几百章要来回几十轮，前面刚确认的目录结构很容易被
   /// 挤出窗口。扒书档生效时实际还会再乘 3（见 agent.dart），这里只兜普通对话。
   int contextMessages;
 
-  /// 单次回复最大 token
+  /// 上游模型上下文窗口（token）。0 = 未检测，弹回默认 128K。
+  ///
+  /// 由 `LlmFcClient.fetchModelInfo` 从 OpenAI 兼容的 `/models` 读取
+  /// （`context_length` / `context_window` / `max_context_length` 等字段）；
+  /// 也能在档案编辑页手填覆盖。实际预算见 `ContextCompactor.budgetForWindow`。
+  int contextWindow;
+
+  /// 单次回复最大 token（用户设置；发给模型时还会受 modelMaxOutput 限制）
   int maxTokens;
+
+  /// 上游 `/models` 公布的单次最大输出（token）。0 = 未公布/未知。
+  ///
+  /// 和 [maxTokens] 分开存：maxTokens 是用户偏好（默认 4096），这个是模型
+  /// 硬上限；发送时取两者的较小值，避免 settings 滑块被 128K 这种大数撑爆。
+  int modelMaxOutput;
 
   /// 扒书模式「说话要极简」开关（默认开）。
   ///
@@ -46,10 +59,22 @@ class AiProfile {
     this.apiKey = '',
     this.model = '',
     this.temperature = 0.7,
-    this.contextMessages = 60,
+    this.contextMessages = 300,
+    this.contextWindow = 0,
     this.maxTokens = 4096,
+    this.modelMaxOutput = 0,
     this.terseScrape = true,
   });
+
+  /// 没检测到上游窗口时使用的默认上下文窗口（128K）。
+  static const int defaultContextWindow = 128000;
+
+  /// 实际发给模型的 max_tokens：用户设置与上游公布上限取较小值。
+  int get effectiveMaxTokens {
+    var m = maxTokens;
+    if (modelMaxOutput > 0 && m > modelMaxOutput) m = modelMaxOutput;
+    return m < 256 ? 256 : m;
+  }
 
   AiProfile copyWith({
     String? name,
@@ -58,7 +83,9 @@ class AiProfile {
     String? model,
     double? temperature,
     int? contextMessages,
+    int? contextWindow,
     int? maxTokens,
+    int? modelMaxOutput,
     bool? terseScrape,
   }) => AiProfile(
     id: id,
@@ -68,11 +95,17 @@ class AiProfile {
     model: model ?? this.model,
     temperature: temperature ?? this.temperature,
     contextMessages: contextMessages ?? this.contextMessages,
+    contextWindow: contextWindow ?? this.contextWindow,
     maxTokens: maxTokens ?? this.maxTokens,
+    modelMaxOutput: modelMaxOutput ?? this.modelMaxOutput,
     terseScrape: terseScrape ?? this.terseScrape,
   );
 
   bool get usable => baseUrl.trim().isNotEmpty && model.trim().isNotEmpty;
+
+  /// 实际用于预算的上下文窗口：检测/手填优先，否则 128K 默认。
+  int get effectiveContextWindow =>
+      contextWindow > 0 ? contextWindow : defaultContextWindow;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -82,21 +115,33 @@ class AiProfile {
     'model': model,
     'temperature': temperature,
     'context_messages': contextMessages,
+    'context_window': contextWindow,
     'max_tokens': maxTokens,
+    'model_max_output': modelMaxOutput,
     'terse_scrape': terseScrape,
   };
 
-  factory AiProfile.fromJson(Map<String, dynamic> j) => AiProfile(
-    id: j['id']?.toString() ?? genProfileId(),
-    name: j['name']?.toString() ?? '默认',
-    baseUrl: j['base_url']?.toString() ?? '',
-    apiKey: j['api_key']?.toString() ?? '',
-    model: j['model']?.toString() ?? '',
-    temperature: (j['temperature'] as num?)?.toDouble() ?? 0.7,
-    contextMessages: (j['context_messages'] as num?)?.toInt() ?? 60,
-    maxTokens: (j['max_tokens'] as num?)?.toInt() ?? 4096,
-    terseScrape: (j['terse_scrape'] as bool?) ?? true,
-  );
+  factory AiProfile.fromJson(Map<String, dynamic> j) {
+    // 旧档没有 context_window 字段：把旧默认 60 条平滑迁到新默认 300 条；
+    // 用户自己改过其它值则保持不动。
+    final legacy = !j.containsKey('context_window');
+    final rawMessages = (j['context_messages'] as num?)?.toInt();
+    return AiProfile(
+      id: j['id']?.toString() ?? genProfileId(),
+      name: j['name']?.toString() ?? '默认',
+      baseUrl: j['base_url']?.toString() ?? '',
+      apiKey: j['api_key']?.toString() ?? '',
+      model: j['model']?.toString() ?? '',
+      temperature: (j['temperature'] as num?)?.toDouble() ?? 0.7,
+      contextMessages: rawMessages == null
+          ? 300
+          : (legacy && rawMessages == 60 ? 300 : rawMessages),
+      contextWindow: (j['context_window'] as num?)?.toInt() ?? 0,
+      maxTokens: (j['max_tokens'] as num?)?.toInt() ?? 4096,
+      modelMaxOutput: (j['model_max_output'] as num?)?.toInt() ?? 0,
+      terseScrape: (j['terse_scrape'] as bool?) ?? true,
+    );
+  }
 
   /// 极简 id 生成：时间戳 + 随机后缀。不追求全局唯一，仅本地多档案区分。
   static String genProfileId() {

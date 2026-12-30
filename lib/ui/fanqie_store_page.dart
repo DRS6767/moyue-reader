@@ -20,6 +20,7 @@ import '../main.dart';
 import 'accounts_page.dart';
 import 'detail_page.dart';
 import 'ios27/components.dart';
+import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'widgets.dart';
@@ -791,7 +792,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                   IconButton(
                     tooltip: '刷新',
                     onPressed: _refreshCurrent,
-                    icon: const Icon(Icons.refresh_rounded, size: 21),
+                    icon: const Icon(IosIcons.refresh_rounded, size: 21),
                     color: AppColors.inkSoft,
                   ),
               ],
@@ -829,12 +830,12 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                 ),
                 children: <Widget>[
                   EmptyHint(
-                    icon: Icons.cloud_off_rounded,
+                    icon: IosIcons.cloud_off_rounded,
                     title: '番茄书城初始化失败',
                     hint: _initError,
                     action: GhostButton(
                       label: '重试',
-                      icon: Icons.refresh_rounded,
+                      icon: IosIcons.refresh_rounded,
                       onTap: _retryInit,
                     ),
                   ),
@@ -893,7 +894,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
       height: 42,
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: Ios27Radii.radius(14),
         border: Border.all(
           color: AppColors.line.withValues(alpha: 0.45),
         ),
@@ -901,7 +902,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: <Widget>[
-          Icon(Icons.search_rounded, size: 19, color: AppColors.inkFaint),
+          Icon(IosIcons.search_rounded, size: 19, color: AppColors.inkFaint),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -928,7 +929,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                 _searchFocus.requestFocus();
               },
               child: Icon(
-                Icons.cancel_rounded,
+                IosIcons.cancel_rounded,
                 size: 18,
                 color: AppColors.inkFaint,
               ),
@@ -983,7 +984,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
               const _LoadingBox(height: 120)
             else if (_categoryError != null)
               EmptyHint(
-                icon: Icons.error_outline_rounded,
+                icon: IosIcons.error_outline_rounded,
                 title: '分类加载失败',
                 hint: _categoryError,
                 action: GhostButton(
@@ -1003,7 +1004,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                 const _LoadingBox(height: 180)
               else if (_categoryError != null)
                 EmptyHint(
-                  icon: Icons.error_outline_rounded,
+                  icon: IosIcons.error_outline_rounded,
                   title: '分类书单加载失败',
                   hint: _categoryError,
                   action: GhostButton(
@@ -1013,7 +1014,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                 )
               else if (_categoryBooks.isEmpty)
                 const EmptyHint(
-                  icon: Icons.menu_book_outlined,
+                  icon: IosIcons.menu_book_outlined,
                   title: '该分类暂时没有书单',
                   hint: '番茄分类接口当前不支持翻页，换个分类试试。',
                 )
@@ -1076,14 +1077,14 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const _LoadingBox(height: 178)
         else if (error != null)
           EmptyHint(
-            icon: Icons.error_outline_rounded,
+            icon: IosIcons.error_outline_rounded,
             title: '加载失败',
             hint: error,
             action: GhostButton(label: '重试', onTap: onRetry),
           )
         else if (books.isEmpty)
           const EmptyHint(
-            icon: Icons.menu_book_outlined,
+            icon: IosIcons.menu_book_outlined,
             title: '暂无榜单数据',
           )
         else
@@ -1117,14 +1118,14 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const _LoadingBox(height: 220)
         else if (_recentError != null)
           EmptyHint(
-            icon: Icons.error_outline_rounded,
+            icon: IosIcons.error_outline_rounded,
             title: '更新列表加载失败',
             hint: _recentError,
             action: GhostButton(label: '重试', onTap: _loadRecent),
           )
         else if (_recentBooks.isEmpty)
           const EmptyHint(
-            icon: Icons.history_rounded,
+            icon: IosIcons.history_rounded,
             title: '暂无更新记录',
           )
         else
@@ -1216,7 +1217,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
     if (_query.isEmpty) {
       if (_hotWords.isEmpty) {
         return EmptyHint(
-          icon: Icons.local_fire_department_outlined,
+          icon: IosIcons.local_fire_department_outlined,
           title: '输入书名、作者或关键词',
           hint: '可搜索小说、听书、漫画和短剧；热搜词会在联网后展示。',
         );
@@ -1241,7 +1242,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
     }
     if (_suggestions.isEmpty) {
       return EmptyHint(
-        icon: Icons.search_rounded,
+        icon: IosIcons.search_rounded,
         title: '没有联想词',
         hint: '回车可直接搜索“$_query”。',
       );
@@ -1253,7 +1254,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
             .map(
               (word) => ListTile(
                 dense: true,
-                leading: const Icon(Icons.search_rounded, size: 18),
+                leading: const Icon(IosIcons.search_rounded, size: 18),
                 title: Text(word, style: T.body.copyWith(fontSize: 14)),
                 onTap: () => _submitSearch(word),
               ),
@@ -1269,7 +1270,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
     }
     if (_searchError != null && _results.isEmpty) {
       return EmptyHint(
-        icon: Icons.search_off_rounded,
+        icon: IosIcons.search_off_rounded,
         title: '搜索失败',
         hint: _searchError,
         action: GhostButton(
@@ -1280,7 +1281,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
     }
     if (_results.isEmpty) {
       return EmptyHint(
-        icon: Icons.manage_search_rounded,
+        icon: IosIcons.manage_search_rounded,
         title: '没有找到相关内容',
         hint: _searchType == 3
             ? '可尝试更换关键词，或检查书源与网络。'
@@ -1306,7 +1307,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
                 color: AppColors.accentSoft,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: Ios27Radii.radius(10),
               ),
               child: Text(
                 '已匹配作者「${authorMatches.take(2).join('、')}」，优先展示其作品',
@@ -1345,7 +1346,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
             child: Center(
               child: GhostButton(
                 label: '加载更多失败，点此重试',
-                icon: Icons.refresh_rounded,
+                icon: IosIcons.refresh_rounded,
                 onTap: _loadMoreResults,
               ),
             ),
@@ -1373,9 +1374,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
             height: 58,
             decoration: BoxDecoration(
               color: AppColors.accentSoft,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: Ios27Radii.radius(18),
             ),
-            child: Icon(Icons.qr_code_2_rounded,
+            child: Icon(IosIcons.qr_code_2_rounded,
                 color: AppColors.accent, size: 30),
           ),
           const SizedBox(height: 14),
@@ -1394,7 +1395,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const SizedBox(height: 18),
           GhostButton(
             label: '前往设置 · 账号管理',
-            icon: Icons.manage_accounts_rounded,
+            icon: IosIcons.manage_accounts_rounded,
             onTap: _openAccounts,
           ),
         ],
@@ -1412,9 +1413,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
             height: 44,
             decoration: BoxDecoration(
               color: AppColors.accentSoft,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: Ios27Radii.radius(14),
             ),
-            child: Icon(Icons.person_rounded,
+            child: Icon(IosIcons.person_rounded,
                 color: AppColors.accent, size: 22),
           ),
           const SizedBox(width: 12),
@@ -1450,14 +1451,14 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const _LoadingBox(height: 180)
         else if (_shelfError != null)
           EmptyHint(
-            icon: Icons.cloud_off_rounded,
+            icon: IosIcons.cloud_off_rounded,
             title: '书架加载失败',
             hint: _shelfError,
             action: GhostButton(label: '重试', onTap: _loadShelf),
           )
         else if (_shelf.isEmpty)
           const EmptyHint(
-            icon: Icons.menu_book_outlined,
+            icon: IosIcons.menu_book_outlined,
             title: '书架为空',
             hint: '在番茄 App 加入书架后，可在此同步；当前接口不支持直接加书。',
           )
@@ -1500,7 +1501,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const _LoadingBox(height: 100)
         else if (sorted.isEmpty)
           const EmptyHint(
-            icon: Icons.bookmark_border_rounded,
+            icon: IosIcons.bookmark_border_rounded,
             title: '暂无阅读进度',
             hint: '在番茄 App 阅读后，进度会通过账号接口同步。',
           )
@@ -1541,7 +1542,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded,
+                    Icon(IosIcons.chevron_right_rounded,
                         color: AppColors.inkFaint),
                   ],
                 ),
@@ -1563,7 +1564,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           const _LoadingBox(height: 120)
         else if (_summaryError != null)
           EmptyHint(
-            icon: Icons.edit_note_rounded,
+            icon: IosIcons.edit_note_rounded,
             title: '划线列表加载失败',
             hint: _summaryError,
             action: GhostButton(
@@ -1573,7 +1574,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           )
         else if (_summaries.isEmpty)
           const EmptyHint(
-            icon: Icons.format_quote_rounded,
+            icon: IosIcons.format_quote_rounded,
             title: '暂无划线',
             hint: '在番茄小说中划线后，可在这里按书查看。',
           )
@@ -1626,7 +1627,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
                   AnimatedRotation(
                     turns: expanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 180),
-                    child: Icon(Icons.expand_more_rounded,
+                    child: Icon(IosIcons.expand_more_rounded,
                         color: AppColors.inkFaint),
                   ),
                 ],
@@ -2080,7 +2081,7 @@ class _MetaSheet extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(
                 color: AppColors.line,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: Ios27Radii.radius(999),
               ),
             ),
           ),
@@ -2127,7 +2128,7 @@ class _MetaSheet extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                Icon(Icons.info_outline_rounded,
+                Icon(IosIcons.info_outline_rounded,
                     size: 18, color: AppColors.accent),
                 const SizedBox(width: 9),
                 Expanded(

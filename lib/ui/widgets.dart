@@ -754,24 +754,30 @@ class PrimaryButton extends StatelessWidget {
           color: enabled ? AppColors.accent : AppColors.surfaceAlt,
           shadows: enabled ? Ios27Shadow.forSurface(AppColors.isDark) : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 17,
-                color: enabled ? Colors.white : AppColors.inkFaint,
+        // 和 GhostButton 一致：系统字号放大到 130%~200% 时，按钮被 Expanded
+        // 压窄后这一行文字会 RenderFlex 溢出（详情页「开始阅读」实测 320 宽
+        // 溢出 59px、390 宽溢出 24px）；scaleDown 只在装不下时等比缩一点。
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 17,
+                  color: enabled ? Colors.white : AppColors.inkFaint,
+                ),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                label,
+                style: Ios27Type.button.copyWith(
+                  color: enabled ? Colors.white : AppColors.inkFaint,
+                ),
               ),
-              const SizedBox(width: 7),
             ],
-            Text(
-              label,
-              style: Ios27Type.button.copyWith(
-                color: enabled ? Colors.white : AppColors.inkFaint,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

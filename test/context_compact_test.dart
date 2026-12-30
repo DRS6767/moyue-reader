@@ -264,4 +264,35 @@ void main() {
       expect(await store.get('s1'), isNull);
     });
   });
+
+  group('按上游上下文窗口算预算', () {
+    test('没检测到 → 默认 128K，预算约 109K（不再固定 24K）', () {
+      final b = ContextCompactor.budgetForWindow(null);
+      expect(b, greaterThan(100000));
+      expect(b, lessThan(128000));
+      expect(
+        b,
+        ContextCompactor.budgetForWindow(
+          ContextCompactor.defaultContextWindow,
+        ),
+      );
+    });
+
+    test('1M 窗口 → 可用预算约 850K', () {
+      final b = ContextCompactor.budgetForWindow(1000000);
+      expect(b, 850000);
+    });
+
+    test('32K 小窗口也不顶穿：预算小于窗口并留出输出余量', () {
+      final b = ContextCompactor.budgetForWindow(32000, maxOutputTokens: 4096);
+      expect(b, lessThan(32000));
+      expect(b, greaterThan(15000));
+    });
+
+    test('异常超大窗口被硬上限截住，预算不超过 2M', () {
+      final b = ContextCompactor.budgetForWindow(100000000);
+      expect(b, lessThanOrEqualTo(ContextCompactor.maxContextWindow));
+      expect(b, lessThan(2000000));
+    });
+  });
 }

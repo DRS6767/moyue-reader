@@ -147,7 +147,7 @@ mod tests {
         // `_` 是 ECMAScript 单词字符：贴住 `_` 的 token 不展开
         assert_eq!(
             expand_packer_str("_0 0_ 0", words, 36).as_deref(),
-            Some("_0 0_ '{'")
+            Some("_0 0_ {")
         );
         // 中文/非 ASCII 保留
         assert_eq!(

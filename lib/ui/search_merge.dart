@@ -39,17 +39,32 @@ String bookGroupKey(Book b) =>
 int bookRichness(Book b) =>
     b.lastChapter.trim().length + b.wordCount.trim().length;
 
+/// 同名条目是否可以并入一个**作者非空**的组：作者键必须归一化后非空。
+///
+/// 只判 `author.isNotEmpty` 不够：作者字段可能只有标点（如 `---`），
+/// 归一化后为空，与空作者共用同一个 `title|` 键。
+bool _hasAuthorKey(BookGroup g) =>
+    normalizeBookText(cleanSearchAuthor(g.author)).isNotEmpty;
+
 /// 把一批搜索结果并入 [groups]，就地更新。
 ///
 /// 规则（可单测）：
 ///  · 同 [bookGroupKey]（归一化书名+作者）→ 同一本书 → 归入同一张卡；
+///  · 同名但作者缺失（空作者键）的结果：仅当该书名下恰好只有一个非空
+///    作者组时并入该组；没有或有多个非空作者组时留在独立的空作者组，
+///    不猜作者；
+///  · 带作者的结果若没有精确匹配组，且同名下没有任何其它非空作者组：
+///    若已有空作者组则把它升级成该作者组（同源按 richness 取舍、按权重
+///    稳定插入，并逐个回调，保证结果索引的排名信息不丢）；否则新建组；
+///  · 同名下已有其它非空作者组时，不同作者一律不合并，独立新建组；
 ///  · 同一张卡里同 `sourceUrl` 的只留一条，用 [bookRichness] 更高的替换；
 ///  · 卡内书目按 [weight] 降序（番茄打头），同权重保持到达顺序。
 ///
 /// [weight] 由调用方注入（搜索页传 `SourceRepo.weightOfBook`），避免这里直接
 /// 依赖 `source_repo` 这个重文件。
 ///
-/// 返回本次**是否新增了一张卡**——UI 靠它决定「找到 N 本书」的计数。
+/// 返回本次**是否净新增了一张卡**（空作者组升级为作者组时卡片总数不变，
+/// 返回 false）——UI 用 `SearchResultIndex.length` 计「找到 N 本书」。
 bool mergeSearchBooks(
   Map<String, BookGroup> groups,
   Iterable<Book> books, {
@@ -57,22 +72,21 @@ bool mergeSearchBooks(
   void Function(BookGroup group, Book book, bool replaced)? onChanged,
 }) {
   var addedNewGroup = false;
-  for (final b in books) {
-    final k = bookGroupKey(b);
-    final existed = groups.containsKey(k);
-    final g = groups.putIfAbsent(
-      k,
-      () => BookGroup(
-        k,
-        cleanSearchText(b.name),
-        cleanSearchAuthor(b.author),
-      ),
-    );
-    if (!existed) addedNewGroup = true;
+
+  // 书名 → 该书名下已有分组。一次调用内 O(1) 判断唯一作者组/空作者组；
+  // 跨批次调用时按 groups 现状重建（分组数通常几十个，代价可忽略）。
+  final byTitle = <String, List<BookGroup>>{};
+  for (final g in groups.values) {
+    final t = normalizeBookText(cleanSearchText(g.name));
+    byTitle.putIfAbsent(t, () => <BookGroup>[]).add(g);
+  }
+
+  // 把一条结果放进组内：同源留更富；否则按权重降序稳定插入。
+  void insertOrReplace(BookGroup g, Book b) {
     final i = g.items.indexWhere((x) => x.sourceUrl == b.sourceUrl);
     if (i < 0) {
-      // 新增：已有列表始终按权重降序，直接插到同权重块末尾（同权重保持
-      // 到达顺序），不再每来一本就整表重排 + 反复回调 weight。
+      // 已有列表始终按权重降序，直接插到同权重块末尾（同权重保持到达
+      // 顺序），不再每来一本就整表重排 + 反复回调 weight。
       final w = weight(b);
       var at = g.items.length;
       for (var j = 0; j < g.items.length; j++) {
@@ -98,6 +112,73 @@ bool mergeSearchBooks(
         ..clear()
         ..addAll(sorted);
       onChanged?.call(g, b, true);
+    }
+  }
+
+  for (final b in books) {
+    // 书名/作者只清洗一次：归一化键与新建分组的展示文本共用结果，
+    // 避免每条新分组（多源结果里的大多数）把两组正则清洗再跑一遍。
+    final name = cleanSearchText(b.name);
+    final author = cleanSearchAuthor(b.author);
+    final title = normalizeBookText(name);
+    final authorKey = normalizeBookText(author);
+    final k = '$title|$authorKey';
+    final same = byTitle.putIfAbsent(title, () => <BookGroup>[]);
+    final existing = groups[k];
+    if (existing != null) {
+      // 精确匹配（含「同名同作者」与「同名无作者」两种既有组）。
+      insertOrReplace(existing, b);
+      continue;
+    }
+
+    if (authorKey.isEmpty) {
+      final authors = [for (final g in same) if (_hasAuthorKey(g)) g];
+      if (authors.length == 1) {
+        // 同名下只有一个作者组：空作者结果并入它，避免同一本书拆两张卡。
+        insertOrReplace(authors.single, b);
+        continue;
+      }
+      // 0 个作者组 → 进空组；多个作者组 → 不猜作者，留在独立空组。
+      final emptyKey = '$title|';
+      final empty = groups[emptyKey];
+      if (empty != null) {
+        insertOrReplace(empty, b);
+        continue;
+      }
+      final g = BookGroup(emptyKey, name, author);
+      groups[emptyKey] = g;
+      same.add(g);
+      addedNewGroup = true;
+      insertOrReplace(g, b);
+      continue;
+    }
+
+    // 带作者、但精确组还不存在：看同名下有没有其它非空作者组。
+    final otherAuthors = [for (final g in same) if (_hasAuthorKey(g)) g];
+    final g = BookGroup(k, name, author);
+    groups[k] = g;
+    same.add(g);
+    if (otherAuthors.isNotEmpty) {
+      // 同名异作者：绝不合并，独立新建（空作者组若有也保持原样，不猜）。
+      addedNewGroup = true;
+      insertOrReplace(g, b);
+      continue;
+    }
+    final emptyKey = '$title|';
+    final empty = groups[emptyKey];
+    if (empty != null && !_hasAuthorKey(empty)) {
+      // 唯一的空作者组升级为作者组：卡数净增 0。先把旧条目的排名信息逐条
+      // 回调给新组，再按同源留更富 / 权重降序放入带作者的这条。
+      groups.remove(emptyKey);
+      same.remove(empty);
+      g.items.addAll(empty.items);
+      for (final item in empty.items) {
+        onChanged?.call(g, item, false);
+      }
+      insertOrReplace(g, b);
+    } else {
+      addedNewGroup = true;
+      insertOrReplace(g, b);
     }
   }
   return addedNewGroup;

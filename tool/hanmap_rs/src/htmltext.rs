@@ -913,16 +913,30 @@ mod tests {
         ] {
             assert!(is_promo_line(p), "{p}");
         }
-        assert!(!is_promo_line("本章未完，请点击下一页继续阅读并且后面还有很长很长很长的正文内容超过四十个字了"));
-        assert!(!is_promo_line("本章未完，后面还有正常正文内容"));
+        // 短行（去空白后 ≤40 个 UTF-16 码元）才进入整行推广判定。
+        let short_ad = "本章未完，请点击下一页继续阅读并且后面还有很长很长很长的正文内容超过四十个字了";
+        assert_eq!(short_ad.encode_utf16().count(), 39);
+        assert!(is_promo_line(short_ad));
+        let long_body = format!("{short_ad}这里继续补足到严格超过四十个字符的长度");
+        assert!(long_body.encode_utf16().count() > 40);
+        assert!(!is_promo_line(&long_body));
+        // Dart 原规则只看短行是否以「本章未完」开头，不校验后半句是否也是广告；
+        // 这里锁定 fallback 的真实行为，避免 Rust 擅自变成「更聪明」的另一套规则。
+        assert!(is_promo_line("本章未完，后面还有正常正文内容"));
         assert!(!is_promo_line("正文里提到加入书签但没有在开头"));
-        assert_eq!(strip_urls("请看：www.abc.com"), "请看");
+        // _leadPunctRe 只收行首悬空标点；末尾的冒号不在清理范围，Dart 也保留。
+        assert_eq!(strip_urls("请看：www.abc.com"), "请看：");
         assert_eq!(strip_urls("正文没有网址"), "正文没有网址");
         assert_eq!(
             strip_urls("  甲  www.abc.com \t 乙  "),
             "甲 乙"
         );
-        assert_eq!(strip_urls("https://a.com/x?y=1 也看 b.net/path"), "也看");
+        // 裸域名要求点前至少两个字符；单字母主机 b.net 不命中，Dart 同样保留。
+        assert_eq!(
+            strip_urls("https://a.com/x?y=1 也看 b.net/path"),
+            "也看 b.net/path"
+        );
+        assert_eq!(strip_urls("https://a.com/x?y=1 也看 bb.net/path"), "也看");
     }
 
     #[test]

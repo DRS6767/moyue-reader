@@ -135,8 +135,16 @@ String _decodeEntities(String s) {
 }
 
 /// 是否像空项/广告位（标题清洗后为空或本身就是广告占位）。
+///
+/// 调用方若已经做过 [cleanSearchText]（如 [prepareSearchBooks]），请改用
+/// [isJunkCleanName]，避免把同一批 8 条清洗规则再完整跑一遍。
 bool isJunkSearchName(String raw) {
-  final s = cleanSearchText(raw);
+  if (raw.isEmpty) return true;
+  return isJunkCleanName(cleanSearchText(raw));
+}
+
+/// [isJunkSearchName] 的「已清洗」版本：入参必须是 [cleanSearchText] 的结果。
+bool isJunkCleanName(String s) {
   if (s.isEmpty) return true;
   final n = normalizeBookText(s);
   if (n.isEmpty) return true;
@@ -145,6 +153,19 @@ bool isJunkSearchName(String raw) {
     return true;
   }
   return false;
+}
+
+/// 判定「已经过一次 [cleanSearchText] 的书名」是否为空项/广告。
+///
+/// [cleanSearchText] 并非严格幂等：解码实体可能产生零宽字符或新的实体，
+/// 解码出的标签/空白也还要靠后续步骤清除。这类名字再洗一次仍会变化，
+/// 必须按旧口径 [isJunkSearchName] 再判，否则 `&#8203;`、三层实体编码的
+/// `广告` 等会被当成正常书名保留。常态书名只多两次廉价匹配，不再全文重洗。
+bool _isJunkPreparedName(String name) {
+  if (_kZeroWidthRe.hasMatch(name) || _kEntityRe.hasMatch(name)) {
+    return isJunkSearchName(name);
+  }
+  return isJunkCleanName(name);
 }
 
 /// 地址是否是可以交给详情页的有效书页地址。
@@ -519,7 +540,8 @@ List<Book> prepareSearchBooks(Iterable<Book> books, String keyword) {
   for (final raw in books) {
     final name = cleanSearchText(raw.name);
     final url = raw.bookUrl.trim();
-    if (isJunkSearchName(name) || !isUsableBookUrl(url)) continue;
+    // name 已清洗：常态直接走「已清洗」判定，仅对清洗后仍会变化的名字回落二次判定。
+    if (_isJunkPreparedName(name) || !isUsableBookUrl(url)) continue;
     final author = cleanSearchAuthor(raw.author);
     final aliases = <String>[
       for (final a in raw.aliases) cleanSearchText(a),

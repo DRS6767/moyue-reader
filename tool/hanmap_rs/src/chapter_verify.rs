@@ -171,7 +171,8 @@ mod tests {
 
         let s = scan_chapter("他说。\n请记住本站域名\n她笑。");
         assert_eq!(s.chars, 6);
-        assert_eq!(s.plain_len, 12);
+        // plain_len 统计整章去空白后的 UTF-16 码元（含水印行）；chars 才排除残章行。
+        assert_eq!(s.plain_len, 13);
         assert_eq!(s.paras, 2);
         assert_eq!(s.residue_idx, 13);
     }

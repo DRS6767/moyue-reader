@@ -34,6 +34,7 @@ import '../config/scroll_follow.dart';
 import '../config/ui_prefs.dart';
 import '../config/writing_presets.dart';
 import '../core/agent_runner.dart';
+import '../core/ai_task_alerts.dart';
 import '../core/attachment_reader.dart';
 import '../core/draft_book.dart';
 import '../core/live_settle.dart';
@@ -43,6 +44,7 @@ import '../core/session_search.dart';
 import '../core/session_store.dart';
 import '../core/session_transfer.dart';
 import '../core/steer_queue.dart';
+import '../core/task_recovery.dart';
 import '../../core/native.dart';
 import '../../core/version.dart';
 import 'model_pick_sheet.dart' show showModelPicker;
@@ -70,6 +72,7 @@ import '../../manga/manga_models.dart';
 import '../../main.dart' show app, manga, sources;
 import 'artifacts_page.dart';
 import 'settings_page.dart';
+import 'task_resume_banner.dart';
 import 'web_view_page.dart';
 import 'widgets/assistant_widgets.dart';
 import 'widgets/expand_state.dart';
@@ -172,6 +175,14 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
 
   /// 正在做上下文摘要（几秒静默，界面要有个说法）。
   bool _compacting = false;
+
+  /// 当前会话的上下文占用：顶栏副标题显示「上下文 xx%」。
+  int _contextTokens = 0;
+  int _contextWindow = 0;
+  int _contextCached = 0;
+
+  /// 失败后正在等待自动续跑时的说明（只属于正在跑的那个会话）。
+  String? _autoContinueNote;
   final List<_LiveTool> _liveTools = [];
   final List<_ActiveDownload> _downloads = [];
 
@@ -296,6 +307,8 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
     // 【v1.26.16】运行态归单例管：页面只是观察者。用户退出去再进来，
     // 任务还在跑，这里一挂上监听就能接着看到实时输出。
     AgentRunner.instance.addListener(_onRunner);
+    // 后台结果通知需要知道 App 是否在前台（前台不打扰，后台才发系统通知）。
+    AiTaskAlerts.ensureLifecycleHooked();
     unawaited(_bootstrap());
   }
 
@@ -313,6 +326,10 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
     } else if (_store.current == null) {
       _store.newSession();
     }
+    // 上次没跑完的恢复标记：会话已被删的残留清掉，免得横幅点进去是空的。
+    unawaited(
+      TaskRecovery.instance.pruneMissing(_store.sessions.map((s) => s.id).toSet()),
+    );
     // 进来时可能已经有一轮在后台跑（用户刚才退出过），先把状态同步过来。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _onRunner();
@@ -359,12 +376,17 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
     // （否则它会跟转圈同时挂在屏幕上，用户会以为「继续」没生效）。
     final takeError = r.error != null && r.errorSessionId != null;
     final takePause = r.pauseReason != null && r.pauseSessionId != null;
-    final nextError = takeError ? r.error : _error;
-    final nextErrorSession = takeError ? r.errorSessionId : _errorSessionId;
+    // 自动续跑 / 新一轮已经跑起来时，上一张错误卡作废（否则续跑成功途中
+    // 还挂着红框，用户会以为没续上）。
+    final nextError = takeError ? r.error : (r.running ? null : _error);
+    final nextErrorSession = takeError
+        ? r.errorSessionId
+        : (r.running ? null : _errorSessionId);
     final nextPause = takePause ? r.pauseReason : (r.running ? null : _pause);
     final nextPauseSession = takePause
         ? r.pauseSessionId
         : (r.running ? null : _pauseSessionId);
+    final nextAutoContinue = r.running ? r.autoContinueNote : null;
 
     // 【性能卡 B4】流式正文、思考、工具进度、摘要提示只有列表尾部在读。
     // 它们每 48ms 就变一次，直接写进字段、只让尾部重建，不再整页 setState
@@ -395,7 +417,11 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
         nextError != _error ||
         nextErrorSession != _errorSessionId ||
         nextPause != _pause ||
-        nextPauseSession != _pauseSessionId;
+        nextPauseSession != _pauseSessionId ||
+        nextAutoContinue != _autoContinueNote ||
+        r.contextTokens != _contextTokens ||
+        r.contextWindow != _contextWindow ||
+        r.contextCachedTokens != _contextCached;
     if (structural || _listEmpty) {
       setState(() {
         _running = r.running;
@@ -404,6 +430,10 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
         _errorSessionId = nextErrorSession;
         _pause = nextPause;
         _pauseSessionId = nextPauseSession;
+        _autoContinueNote = nextAutoContinue;
+        _contextTokens = r.contextTokens;
+        _contextWindow = r.contextWindow;
+        _contextCached = r.contextCachedTokens;
       });
     } else {
       // 没有尾部挂着（上滑到很远）时这是空操作。
@@ -1386,7 +1416,15 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
   /// 菜单、标题和右侧图标整体右移，不会和返回键重叠。
   Widget _dsTopBar(BuildContext context, String? title) {
     final p = _profiles.active;
-    final contextLabel = p?.name ?? '选择模型';
+    var contextLabel = p?.name ?? '选择模型';
+    if (_contextWindow > 0 && _contextTokens > 0) {
+      final pct = ((_contextTokens * 100) / _contextWindow).round();
+      contextLabel = '$contextLabel · 上下文 ${pct < 0 ? 0 : (pct > 999 ? 999 : pct)}%';
+      if (_contextCached > 0 && _contextTokens > 0) {
+        final hit = ((_contextCached * 100) / _contextTokens).round();
+        contextLabel = '$contextLabel · 缓存 ${hit.clamp(0, 100)}%';
+      }
+    }
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     const rowLeft = NavBack.leading + NavBack.hitSize + 6;
     return SizedBox(
@@ -1653,6 +1691,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
     List<_ActiveDownload> downloads,
     String? error,
     String? pause,
+    String? autoContinueNote,
   }) _tailState() {
     // 临时态只属于「发起那一轮的那个会话」：切到别的会话时，这些不该露脸。
     final viewingId = _store.current?.id;
@@ -1698,6 +1737,8 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
       error: _errorSessionId == viewingId ? _error : null,
       // 【v1.26.99】续跑卡同样只属于发起那一轮的会话。
       pause: _pauseSessionId == viewingId ? _pause : null,
+      // 失败自动续跑的等待提示也只属于正在跑的那个会话。
+      autoContinueNote: showLive ? _autoContinueNote : null,
     );
   }
 
@@ -1724,6 +1765,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
             :downloads,
             :error,
             :pause,
+            :autoContinueNote,
           ) = tail;
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -1750,6 +1792,32 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
               for (final d in downloads) _downloadTile(d),
               // 网文全源扫描的后台进度（只有真的在扫/刚扫完才出现）
               _novelScanTile(),
+              if (autoContinueNote != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.5,
+                          valueColor: AlwaysStoppedAnimation(AppColors.inkFaint),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          autoContinueNote,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.inkSoft,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (error != null) _errorBox(error),
               // 【v1.26.99】「跑满轮次先停下」不是错误：给的是「继续」而不是「重试」。
               if (pause != null && error == null) _pauseBox(pause),
@@ -4551,6 +4619,8 @@ class _SessionListState extends State<_SessionList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // 【v1.35.23】上次没跑完的对话：恢复横幅放在列表最上面。
+        TaskResumeBanner(onOpen: widget.onSelect),
         _searchBox(),
         Expanded(
           child: ListView.builder(
@@ -5015,7 +5085,9 @@ class _ModelSheetState extends State<_ModelSheet> {
     );
     if (!mounted || picked == null || picked.isEmpty) return;
     if (picked.first == p.model) return;
-    await ProfileStore.instance.upsert(p.copyWith(model: picked.first));
+    await ProfileStore.instance.upsert(
+      p.copyWith(model: picked.first, contextWindow: 0, modelMaxOutput: 0),
+    );
     if (!mounted) return;
     _close();
   }

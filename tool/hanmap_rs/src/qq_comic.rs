@@ -1259,7 +1259,8 @@ mod tests {
         );
         assert_eq!(extract_chapter_data("var DATA = ''; var DATA = 'next';"), Some("next"));
         assert_eq!(extract_chapter_data("var DATA = 'a'b;"), Some("a"));
-        assert_eq!(extract_chapter_data("avatar DATA = 'no';"), Some("no"));
+        // avatar 拼写为 a-v-a-t-a-r，不含连续的 var + 空白，Dart RegExp 同样不匹配。
+        assert_eq!(extract_chapter_data("avatar DATA = 'no';"), None);
         assert_eq!(extract_chapter_data("varDATA = 'no';"), None);
         assert_eq!(extract_chapter_data("DATA = 'no';"), None);
         assert_eq!(extract_chapter_data("var DATA = 'unterminated"), None);

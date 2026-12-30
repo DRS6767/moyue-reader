@@ -68,7 +68,10 @@ void main() {
     expect(books, hasLength(1));
     final b = books.first;
     expect(b.name, '斗罗之无极');
-    expect(b.author, '作者74233');
+    // 搜索统一收口 prepareSearchBooks → cleanSearchAuthor 会剥掉作者名前的
+    // 「作者」标签（冒号/空白可有可无，见 search_compat.dart 的
+    // _kAuthorPrefixRe）；这里的夹具是合成的 '作者$id'，清洗后为裸 id。
+    expect(b.author, '74233');
     expect(b.bookUrl, 'https://v1.renrenapi.com/v1/book/74233');
     expect(b.wordCount, '12.3万字');
     expect(b.status, '完结');

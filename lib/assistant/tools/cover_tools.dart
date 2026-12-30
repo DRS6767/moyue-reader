@@ -18,6 +18,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:html/parser.dart' as html_parser;
@@ -101,10 +102,17 @@ class CoverTools {
     if (!u.startsWith('http://') && !u.startsWith('https://')) {
       return OpResult.fail('封面地址要是 http(s) 开头：「$u」。');
     }
-    final bytes = await CoverStore.netFetch(
-      u,
-      referer.isEmpty ? null : referer,
-    );
+    Uint8List? bytes;
+    try {
+      bytes = await CoverStore.netFetch(
+        u,
+        referer.isEmpty ? null : referer,
+      );
+    } catch (_) {
+      // 取图抛异常（DNS/超时/TLS 等）时不能往外抛：换封面面板的 pick 只接了
+      // 返回值，异常会被静默吞掉，用户点一下候选什么反应都没有。
+      return OpResult.fail('封面下载失败，请检查网络后换一张试试。');
+    }
     if (bytes == null || bytes.length < 64 || !looksLikeImage(bytes)) {
       return OpResult.fail('这个地址取回来的不是图片（可能是 404 页或防盗链拦截），换一张试试。');
     }

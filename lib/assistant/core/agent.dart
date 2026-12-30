@@ -13,6 +13,7 @@ import 'dart:convert';
 
 import '../bridge/reader_bridge.dart';
 import '../config/profile.dart';
+import '../config/profile_store.dart';
 import '../config/writing_presets.dart';
 import '../tools/artifact_tools.dart';
 import '../tools/book_read_tools.dart';
@@ -58,6 +59,10 @@ enum AgentEventType {
   /// 【v1.26.24】正在把早期对话做成摘要（几秒的静默期，界面要给个说法）。
   compacting,
 
+  /// 上下文占用变化：text = `已用token|窗口token`。
+  /// 界面用它画「上下文 xx%」；不写进会话历史。
+  context,
+
   /// 【v1.26.99】这一轮先停在这里，但**可以接着跑**（轮次用尽 / 上下文压到极限）。
   ///
   /// 与 [error] 分开：错误要「重试」（旧回答作废、整轮重来），pause 要
@@ -74,7 +79,17 @@ class AgentEvent {
   final ToolCallReq? call;
   final OpResult? result;
 
-  const AgentEvent._(this.type, {this.text, this.call, this.result});
+  /// 仅 [AgentEventType.error] 有意义：这类失败（连接中断 / 超时 / 429 / 5xx /
+  /// 空响应）适合由运行器自动续跑几轮，而不是把错误卡直接拍给用户。
+  final bool retryable;
+
+  const AgentEvent._(
+    this.type, {
+    this.text,
+    this.call,
+    this.result,
+    this.retryable = false,
+  });
 
   /// 思维链增量。与 [delta] 分开：正文要按 Markdown 渲染并逐字上屏，
   /// 思维链进的是折叠面板，两者不能混在同一个缓冲区里。
@@ -92,13 +107,23 @@ class AgentEvent {
   /// 摘要开始 / 结束。用户看到的是「正在整理上下文…」，不是卡死。
   factory AgentEvent.compacting(bool busy) =>
       AgentEvent._(AgentEventType.compacting, text: busy ? '1' : '0');
+
+  /// 上下文占用（已用 token / 当前有效窗口 token，可选命中缓存的 token 数）。
+  ///
+  /// 文本格式 `used|window` 或 `used|window|cached`：保持旧的两段格式在
+  /// 上游没报缓存时完全不变。
+  factory AgentEvent.context(int used, int window, {int? cached}) =>
+      AgentEvent._(
+        AgentEventType.context,
+        text: cached == null ? '$used|$window' : '$used|$window|$cached',
+      );
   factory AgentEvent.done() => const AgentEvent._(AgentEventType.done);
 
   /// 【v1.26.99】「可以接着跑」的停车点，不是错误。
   factory AgentEvent.pause(String m) =>
       AgentEvent._(AgentEventType.pause, text: m);
-  factory AgentEvent.error(String m) =>
-      AgentEvent._(AgentEventType.error, text: m);
+  factory AgentEvent.error(String m, {bool retryable = false}) =>
+      AgentEvent._(AgentEventType.error, text: m, retryable: retryable);
 }
 
 class AssistantAgent {
@@ -112,6 +137,20 @@ class AssistantAgent {
   });
 
   final AiProfile profile;
+
+  /// 本轮运行时探到的上游上下文窗口（优先于档案里的默认值）。
+  int _resolvedContextWindow = 0;
+
+  /// 上下文溢出时临时折半的窗口次数（只影响本轮，不改写用户档案）。
+  int _contextWindowShrink = 0;
+
+  /// 上一轮真实 prompt_tokens 与离线估算值，用来校准中文/工具结果的偏差。
+  /// 例：估算 10K、上游回 15K → 估算偏小 1.5 倍，下一轮预算按 1.5 倍收紧。
+  int _lastPromptTokens = 0;
+  int _lastPromptEstimate = 0;
+
+  /// 探测失败后的冷却表：避免上游不提供 `/models` 窗口时每句话都白等几秒。
+  static final Map<String, DateTime> _contextProbeFailedAt = {};
 
   /// 【v1.30.4】本轮是否让模型先想再答（对话页动作条上的「思考」开关）。
   ///
@@ -129,6 +168,11 @@ class AssistantAgent {
   /// 这一轮所属的会话 id。工具执行时若需要「只影响当前对话」的语义
   /// （例如后台全源扫描的进度卡只该出现在发起的对话里），从这里取。
   final String? sessionId;
+
+  /// 本次运行稳定的 Prompt Cache 亲和键：同一会话的每一轮（含工具回环、
+  /// 失败续跑）都复用同一个值，上游才能持续命中相同前缀的缓存。
+  late final String _promptCacheKey =
+      LlmFcClient.cacheKeyForSession(sessionId);
 
   /// 可选的写作专家 id（来自旧 AI 写作工作台的提示词迁移）。
   /// 选中后把该专家的 system 段追加到基础提示词，工具不变。
@@ -293,7 +337,7 @@ class AssistantAgent {
   /// 【白名单扩容】用户实测「调到第 6 个工具就被掐断」，说明他实际用的往往是
   /// `web_fetch` + `web_article` 一个个网页地扒，而旧白名单只认 `scrape_book`
   /// 这几个，压根没命中。这里把**所有扒书 / 网页相关工具**都收进来。
-  static bool _isLongTask(String toolName) => const {
+  static bool isLongTaskTool(String toolName) => const {
     // 整本抓 / 下 / 订阅
     'scrape_book',
     'fetch_novel',
@@ -317,6 +361,27 @@ class AssistantAgent {
     'propose_book_covers',
   }.contains(toolName);
 
+  static bool _isLongTask(String toolName) => isLongTaskTool(toolName);
+
+  /// 用户这句话是不是一开口就要扒书 / 整本下载（用于提前拉起后台保活）。
+  ///
+  /// 与 [_isScrapeMode] 共用同一套关键词判据；AgentRunner 在 start 时调用，
+  /// 不等模型第一次 tool_calls 才开前台服务 —— 否则用户发完就锁屏，
+  /// 探测目录的那几十秒已经被系统挂起了。
+  static bool looksLikeScrapePrompt(String text) {
+    if (text.isEmpty) return false;
+    return const [
+      '扒',
+      '下载',
+      '抓',
+      '全书',
+      'TXT',
+      'txt',
+      '整本',
+      '离线看',
+    ].any(text.contains);
+  }
+
   /// 本轮是不是在「扒书」（用于决定要不要注入极简说话指令）。
   ///
   /// 判据两条（任一命中即算）：
@@ -327,18 +392,7 @@ class AssistantAgent {
   /// 就该极简：一开口就是「我准备先看目录再逐章抓…」正是用户想砍掉的那段。
   bool get _isScrapeMode {
     if (_longTaskHits > 0) return true;
-    final t = _turnUserText;
-    if (t.isEmpty) return false;
-    return const [
-      '扒',
-      '下载',
-      '抓',
-      '全书',
-      'TXT',
-      'txt',
-      '整本',
-      '离线看',
-    ].any(t.contains);
+    return looksLikeScrapePrompt(_turnUserText);
   }
 
   /// 运行一轮对话，产出事件流（逐字 delta 实时上屏）。
@@ -360,6 +414,72 @@ class AssistantAgent {
       if (!ctrl.isClosed) ctrl.close();
     });
     return ctrl.stream;
+  }
+
+  /// 首次对话前向上游 `/models` 问一次当前模型的真实上下文窗口并写回档案。
+  ///
+  /// 用户要求「默认别只给很小的上限，要拉上游最高限制」：只在设置页探测不够，
+  /// 打开聊天就直接开扒时也要先拿到窗口。拿不到就回退默认 128K，并冷却 10 分钟
+  /// 避免每个回合都阻塞等一次超时。
+  Future<void> _resolveContextWindow() async {
+    if (profile.contextWindow > 0) {
+      _resolvedContextWindow = profile.contextWindow;
+    }
+    // 窗口和模型输出上限都齐了才跳过；旧档案只有窗口、没有输出上限，下次
+    // 开聊顺手补一次（拉不到就走下面的 10 分钟冷却）。
+    if (profile.contextWindow > 0 && profile.modelMaxOutput > 0) return;
+    final key = '${profile.baseUrl.trim()}|${profile.model.trim()}';
+    final failedAt = _contextProbeFailedAt[key];
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) < const Duration(minutes: 10)) {
+      return;
+    }
+    try {
+      final info = await LlmFcClient.fetchModelInfo(
+        baseUrl: profile.baseUrl,
+        apiKey: profile.apiKey,
+        model: profile.model,
+        timeout: const Duration(seconds: 4),
+      );
+      final cw = info?.contextWindow;
+      final out = info?.maxOutputTokens;
+      final hasCw = cw != null && cw > 0;
+      final hasOut = out != null && out > 0;
+      if (hasCw) _resolvedContextWindow = cw;
+      if (hasCw || hasOut) {
+        _contextProbeFailedAt.remove(key);
+        AiProfile? live;
+        for (final p in ProfileStore.instance.profiles) {
+          if (p.id == profile.id) {
+            live = p;
+            break;
+          }
+        }
+        if (live != null) {
+          var next = live;
+          if (hasCw && live.contextWindow == 0) {
+            next = next.copyWith(contextWindow: cw);
+          }
+          if (hasOut) {
+            next = next.copyWith(modelMaxOutput: out);
+            // 旧默认 4096 对上了上游输出上限：自动抬到 16K（不超过上游），
+            // 用户自己改过 maxTokens 的尊重用户选择。
+            if (live.maxTokens == 4096 && out > 4096) {
+              next = next.copyWith(
+                maxTokens: out > 16384 ? 16384 : out,
+              );
+            }
+          }
+          if (next != live) await ProfileStore.instance.upsert(next);
+        }
+      }
+      // 一个都没公布：进冷却，别每句都白等一轮超时。
+      if (!hasCw && !hasOut) {
+        _contextProbeFailedAt[key] = DateTime.now();
+      }
+    } catch (_) {
+      _contextProbeFailedAt[key] = DateTime.now();
+    }
   }
 
   /// [reuseTurn] 为 true 表示「重新生成」：**不**新开一轮、**不**重写用户消息，
@@ -411,17 +531,24 @@ class AssistantAgent {
     final branchIndex =
         (store.byId(sid ?? '')?.turns.elementAtOrNull(turnIndex)?.active) ?? 0;
 
+    // 第一次真正开聊时自动探测上游模型的上下文窗口（已检测过则秒过）。
+    await _resolveContextWindow();
+
     _client = LlmFcClient(
       baseUrl: profile.baseUrl,
       apiKey: profile.apiKey,
       model: profile.model,
-      maxTokens: profile.maxTokens,
+      maxTokens: profile.effectiveMaxTokens,
       thinking: modelThinking,
+      promptCacheKey: _promptCacheKey,
     );
 
     onCompacting = (b) {
       if (!ctrl.isClosed) ctrl.add(AgentEvent.compacting(b));
     };
+
+    // 提前上报一次上下文占用：即便第一轮还没回包，顶栏也能显示当前估算。
+    // 之后每轮组完消息会更新估算值，收到上游 usage 后再用真实 prompt_tokens 校准。
 
     try {
       // 【扒书档】用分级预算替代固定轮次上限：
@@ -441,57 +568,137 @@ class AssistantAgent {
         if (limit != null && round >= limit) break;
         if (budget.exhausted) break;
         budget.onRound();
-        final messages = await _buildMessages(sid);
+        var messages = await _buildMessages(sid);
         // 把这一轮真正要发出去的消息交给运行器：它据此判断「运行中插进来的话
         // 是否已经在里面」。这样不需要靠时间猜，插话一定不会被漏答，也不会
         // 被答两遍。
         onRoundStart?.call(messages);
+        _emitPredictedContext(ctrl, messages);
         final buf = StringBuffer();
         final thinkBuf = StringBuffer();
         // 这一轮的墙钟耗时：从发请求到流结束（含工具调用前的思考）。
         // 用户问「怎么这么慢」时，这里就是唯一能回答他的数字。
         final roundWatch = Stopwatch()..start();
         FcReply reply;
+        var sentEstimate = ContextCompactor.estimateMessages(messages);
         try {
-          reply = await _client!.streamChat(
-            messages,
-            tools: [for (final t in _toolsView) t.toOpenAiSpec()],
-            temperature: profile.temperature,
-            onDelta: (c) {
-              buf.write(c);
-              if (!ctrl.isClosed) ctrl.add(AgentEvent.delta(c));
-            },
-            onReasoning: (c) {
-              thinkBuf.write(c);
-              if (!ctrl.isClosed) ctrl.add(AgentEvent.reasoning(c));
-            },
-          );
-        } on LlmAborted {
-          // 用户点了停止。**已经吐出来的内容要留住** —— 他盯着屏幕看了半天，
-          // 按一下停止就全没了，那是最难受的一种「丢数据」。
-          final partial = partialReply(
-            text: buf.toString(),
-            reasoning: thinkBuf.toString(),
-            model: profile.model,
-          );
-          if (partial != null) {
-            await store.appendToBranch(
-              partial,
-              sessionId: sid ?? '',
-              turnIndex: turnIndex,
-              branchIndex: branchIndex,
-            );
+          while (true) {
+            try {
+              reply = await _client!.streamChat(
+                messages,
+                tools: [for (final t in _toolsView) t.toOpenAiSpec()],
+                temperature: profile.temperature,
+                onDelta: (c) {
+                  buf.write(c);
+                  if (!ctrl.isClosed) ctrl.add(AgentEvent.delta(c));
+                },
+                onReasoning: (c) {
+                  thinkBuf.write(c);
+                  if (!ctrl.isClosed) ctrl.add(AgentEvent.reasoning(c));
+                },
+              );
+              break;
+            } on LlmAborted {
+              // 用户点了停止。**已经吐出来的内容要留住** —— 他盯着屏幕看了半天，
+              // 按一下停止就全没了，那是最难受的一种「丢数据」。
+              final partial = partialReply(
+                text: buf.toString(),
+                reasoning: thinkBuf.toString(),
+                model: profile.model,
+              );
+              if (partial != null) {
+                await store.appendToBranch(
+                  partial,
+                  sessionId: sid ?? '',
+                  turnIndex: turnIndex,
+                  branchIndex: branchIndex,
+                );
+              }
+              if (!ctrl.isClosed) ctrl.add(AgentEvent.done());
+              return;
+            } catch (e) {
+              // 上游报上下文超限：说明我们估的窗口/预算偏大（常见于中转把
+              // 真实窗口改小，或 /models 没公布窗口用了默认 128K）。不要直接
+              // 把 400 甩给用户：折半窗口、强制压缩最早一段，再试一次。
+              if (e is LlmFcException &&
+                  e.isContextOverflow &&
+                  !_cancelled &&
+                  buf.isEmpty &&
+                  thinkBuf.isEmpty &&
+                  _contextWindowShrink < 2) {
+                _contextWindowShrink++;
+                _lastPromptTokens = 0;
+                _lastPromptEstimate = 0;
+                messages = await _buildMessages(sid, forceCompact: true);
+                onRoundStart?.call(messages);
+                sentEstimate = ContextCompactor.estimateMessages(messages);
+                _emitPredictedContext(ctrl, messages);
+                continue;
+              }
+              // 流已经开始吐字后中断（60 秒没新数据 / 连接被上游掐断）：
+              // 不重放请求（会把同一段再吐一遍），先把已收到的半截写进历史，
+              // 再给用户一个「重试继续」的明确提示。
+              if (e is LlmStreamInterrupted &&
+                  (buf.isNotEmpty || thinkBuf.isNotEmpty)) {
+                final partial = partialReply(
+                  text: buf.toString(),
+                  reasoning: thinkBuf.toString(),
+                  model: profile.model,
+                );
+                if (partial != null) {
+                  await store.appendToBranch(
+                    partial,
+                    sessionId: sid ?? '',
+                    turnIndex: turnIndex,
+                    branchIndex: branchIndex,
+                  );
+                }
+                if (!ctrl.isClosed) {
+                  ctrl.add(
+                    AgentEvent.error(
+                      '${chatErrorText(e)}；已保留已经收到的内容，点重试可以接着问。',
+                      retryable: true,
+                    ),
+                  );
+                }
+                return;
+              }
+              // 别把 `ClientException with SocketException…` 原样甩给用户：
+              // 翻成「连不上接口地址 —— 检查设置里的…」，原文留在末尾备查。
+              // 连接层/429/5xx 这类瞬时失败标成 retryable，交给运行器自动续跑；
+              // 鉴权、参数、上下文超限不续，直接把可操作的错误给用户。
+              if (!ctrl.isClosed) {
+                ctrl.add(
+                  AgentEvent.error(
+                    chatErrorText(e),
+                    retryable: _isAutoRetryableError(e),
+                  ),
+                );
+              }
+              return;
+            }
           }
-          if (!ctrl.isClosed) ctrl.add(AgentEvent.done());
-          return;
-        } catch (e) {
-          // 别把 `ClientException with SocketException…` 原样甩给用户：
-          // 翻成「连不上接口地址 —— 检查设置里的…」，原文留在末尾备查。
-          if (!ctrl.isClosed) ctrl.add(AgentEvent.error(chatErrorText(e)));
-          return;
+        } finally {
+          roundWatch.stop();
         }
 
-        roundWatch.stop();
+        // 用上游真实 usage 校准离线估算：prompt_tokens 比估算多，下一轮预算
+        // 会按同样比例收紧；反过来估算偏保守时就放宽。中转不返回 usage 的
+        // 继续用原估算，不瞎编。
+        final actualPrompt = reply.promptTokens;
+        if (actualPrompt != null && actualPrompt > 0) {
+          _lastPromptTokens = actualPrompt;
+          _lastPromptEstimate = sentEstimate;
+          if (!ctrl.isClosed) {
+            ctrl.add(
+              AgentEvent.context(
+                actualPrompt,
+                _effectiveWindow(),
+                cached: reply.cachedTokens,
+              ),
+            );
+          }
+        }
         // 【v1.26.99】模型一个字都没吐、也没要求调工具 —— 这不是「答完了」，
         // 是「没响应」。旧代码这里直接 done()，界面上什么都不弹，用户只看到
         // 转圈停住，不知道是模型哑了还是自己网断了。现在明说一句，并且**不**
@@ -505,6 +712,7 @@ class AssistantAgent {
               AgentEvent.error(
                 '模型没响应 —— 这次一条内容都没返回。重试一次；'
                 '连着两次都空，就换个模型名或换个接口试试。',
+                retryable: true,
               ),
             );
           }
@@ -518,6 +726,7 @@ class AssistantAgent {
           elapsedMs: roundWatch.elapsedMilliseconds,
           promptTokens: reply.promptTokens,
           completionTokens: reply.completionTokens,
+          cachedTokens: reply.cachedTokens,
           reasoning: reply.reasoning.isNotEmpty
               ? reply.reasoning
               : thinkBuf.toString(),
@@ -619,6 +828,12 @@ class AssistantAgent {
     return '这一轮连续调了 $lim 次工具，先停在这里。点「继续」我接着往下做。';
   }
 
+  static bool _isAutoRetryableError(Object e) {
+    if (e is LlmAborted) return false;
+    if (e is LlmFcException) return e.isAutoRetryable;
+    return false;
+  }
+
   /// 这条工具结果是不是「本轮缓存命中」（= 没拿到新东西，算空转）。
   ///
   /// 抓页 / 搜书工具命中本轮回炉缓存时，会在 message 里明说「本轮的缓存」
@@ -676,7 +891,52 @@ class AssistantAgent {
   /// 【v1.26.21】历史太长时先摘要再发：`clipHistory` 只会截断，被砍掉的往往是
   /// 「用户第 3 轮说过的设定」，砍到第 20 轮模型就开始跑偏。这里把最早的一段
   /// 压成四段式摘要（目标 / 已定事实 / 已完成 / 待办），游标往前推，摘要存盘。
-  Future<List<ChatMessage>> _buildMessages(String? sessionId) async {
+  /// 当前有效上下文窗口：探测值/档案值，遇到上游明确报超限时本轮折半。
+  /// 最低 16K，避免连续折半把窗口压成没法干活的几千 token。
+  int _effectiveWindow() {
+    var w = _resolvedContextWindow > 0
+        ? _resolvedContextWindow
+        : profile.effectiveContextWindow;
+    for (var i = 0; i < _contextWindowShrink; i++) {
+      w = w ~/ 2;
+      if (w < 16000) w = 16000;
+    }
+    return w;
+  }
+
+  /// 真实 prompt_tokens / 离线估算的比例；没拿到真实用量时为 1.0。
+  double get _estimateScale {
+    if (_lastPromptTokens <= 0 || _lastPromptEstimate <= 0) return 1.0;
+    final r = _lastPromptTokens / _lastPromptEstimate;
+    if (!r.isFinite) return 1.0;
+    if (r < 0.5) return 0.5;
+    if (r > 2.0) return 2.0;
+    return r;
+  }
+
+  /// 本轮用于比较 `estimateMessages` 的预算（已按真实用量校准）。
+  int _effectiveTokenBudget() {
+    final nominal = ContextCompactor.budgetForWindow(
+      _effectiveWindow(),
+      maxOutputTokens: profile.effectiveMaxTokens,
+    );
+    return ContextCompactor.applyEstimateScale(nominal, _estimateScale);
+  }
+
+  void _emitPredictedContext(
+    StreamController<AgentEvent> ctrl,
+    List<ChatMessage> messages,
+  ) {
+    if (ctrl.isClosed) return;
+    final used =
+        (ContextCompactor.estimateMessages(messages) * _estimateScale).round();
+    ctrl.add(AgentEvent.context(used, _effectiveWindow()));
+  }
+
+  Future<List<ChatMessage>> _buildMessages(
+    String? sessionId, {
+    bool forceCompact = false,
+  }) async {
     // 【性能卡 C3】懒加载兜底：组上下文前确保会话正文已读入。
     await SessionStore.instance.ensureLoaded();
     final session = sessionId == null
@@ -684,6 +944,9 @@ class AssistantAgent {
         : SessionStore.instance.byId(sessionId);
     final all = session?.messages ?? const <ChatMessage>[];
     final sid = session?.id ?? '';
+    // 上下文预算按上游窗口动态算（1M 窗口可用约 850K，128K 窗口约 109K），
+    // 再用上一轮真实 prompt_tokens 校准估算偏差；不再用固定的 24K。
+    final tokenBudget = _effectiveTokenBudget();
 
     // 1) 取已有摘要，并校验游标底下的历史没被改过。
     //    分支切换 / 重新生成都会改历史，旧摘要骑在新历史上就是纯幻觉。
@@ -702,10 +965,16 @@ class AssistantAgent {
 
     // 2) 仍然超预算就往前推游标。一轮最多压两段：一次请求里串三次摘要，
     //    用户会以为 App 卡死了。
+    //    forceCompact：上游已经报 context overflow，即便本地估算没超也强制
+    //    把最早的一段压掉，再重试一次请求。
     if (sid.isNotEmpty) {
       for (var step = 0; step < 2; step++) {
-        final tail = clipHistory(all.sublist(covered));
-        final split = ContextCompactor.nextSplit(tail);
+        final tail = all.sublist(covered);
+        final split = ContextCompactor.nextSplit(
+          tail,
+          budget: tokenBudget,
+          force: forceCompact && step == 0,
+        );
         if (split == null) break;
         // 摘要要走一次完整请求（几秒钟）。这几秒里界面上什么都不动，
         // 用户会以为卡死了反复点发送 —— 通知一声。
@@ -737,11 +1006,11 @@ class AssistantAgent {
     //
     // 【扒书档】扒书时工具返回短、轮次多，前面刚确认的目录结构很容易被挤出
     // 窗口。这里按 3 倍放宽（放宽消息条数比放宽 token 便宜得多）。
-    // clamp 上限从 200 提到 400。
+    // clamp 上限同步放宽到 6000：高窗口模型（128K/1M）不该被 400 条截断。
     final want = _isScrapeMode
         ? profile.contextMessages * 3
         : profile.contextMessages;
-    final limit = want < 6 ? 6 : (want > 400 ? 400 : want);
+    final limit = want < 6 ? 6 : (want > 6000 ? 6000 : want);
     var start = covered;
     if (covered == 0 && all.length > limit) start = all.length - limit;
     // 窗口可能正好切在「assistant(tool_calls) → tool 结果」中间，挪过孤儿。
@@ -749,14 +1018,23 @@ class AssistantAgent {
     // 摘要器压的是「更早的历史」，尾巴于是可能比 `limit` 长得多。再兜一道
     // 硬预算：万一摘要调用失败了（网络抖动），只剩截断这条路时也不能把
     // 30 条 12k 字的工具结果原样发出去。
-    start = ContextCompactor.fitBudget(all, start);
+    start = ContextCompactor.fitBudget(
+      all,
+      start,
+      budget: tokenBudget,
+    );
 
     final sys = summary.isEmpty
         ? _systemPrompt()
         : '${_systemPrompt()}\n\n'
               '【更早对话的压缩摘要】下面是这次对话前面 $covered 条消息的摘要，'
               '当作你已经知道的事实，不要向用户复述它：\n$summary';
-    return [ChatMessage.system(sys), ...clipHistory(all.sublist(start))];
+    // 预算内不主动截断旧消息：上游窗口够大时就该把完整历史发过去，
+    // 只有真的超过预算（摘要失败 / 单条工具结果异常大）才退回截断。
+    return [
+      ChatMessage.system(sys),
+      ...clipHistory(all.sublist(start), budget: tokenBudget),
+    ];
   }
 
   /// 让模型把「旧摘要 + 新一段历史」合并成新摘要。失败返回 null。
@@ -827,10 +1105,18 @@ class AssistantAgent {
   /// 最近 [keepRecentMessages] 条原样保留 —— 那通常是「这一问 + 刚拿到的
   /// 工具结果」，压了模型就答不对；更早的只留开头，并明确告诉它「要看细节
   /// 就再调一次工具」，免得它拿半截内容硬编。
-  static List<ChatMessage> clipHistory(List<ChatMessage> tail) {
-    final keepFrom = tail.length > keepRecentMessages
-        ? tail.length - keepRecentMessages
-        : 0;
+  /// [budget] 不为 null 时只在估算 token 超预算后才截断；预算内原样返回，
+    /// 避免上游窗口很大时把旧工具结果无谓地砍成 900 字。
+    static List<ChatMessage> clipHistory(
+      List<ChatMessage> tail, {
+      int? budget,
+    }) {
+      if (budget != null && ContextCompactor.estimateMessages(tail) <= budget) {
+        return tail;
+      }
+      final keepFrom = tail.length > keepRecentMessages
+          ? tail.length - keepRecentMessages
+          : 0;
     final out = <ChatMessage>[];
     for (var i = 0; i < tail.length; i++) {
       final m = tail[i];

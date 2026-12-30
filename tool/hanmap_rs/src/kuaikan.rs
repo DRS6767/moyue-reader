@@ -493,7 +493,8 @@ mod tests {
 
     #[test]
     fn nuxt_basic() {
-        let html = r#"<script>window.__NUXT__=(function(a,b,c){return {data:{comics:[{id:a,title:b},{id:c,title:"第二话"},{id:a,title:"重复"}]}}})(11,"第\u002F1话",12));</script>"#;
+        // Nuxt2 实际压缩载荷为 (function(...){...}(args))，函数体闭括号后直接跟实参调用括号。
+        let html = r#"<script>window.__NUXT__=(function(a,b,c){return {data:{comics:[{id:a,title:b},{id:c,title:"第二话"},{id:a,title:"重复"}]}}}(11,"第\u002F1话",12));</script>"#;
         let got = parse_entries(html);
         assert_eq!(
             got,
@@ -506,7 +507,8 @@ mod tests {
 
     #[test]
     fn pages_merge_and_fallback() {
-        let html = r#"<script>window.__NUXT__=(function(a){return {comic_images:[{url:"https:\u002F\u002Fimg/a.w640.jpg?x=1",url1280:a},{url:"https://img/b.w640.jpg"}]}})(  "https://img/a.w1280.jpg?y=2"  );</script>"#;
+        // 修正夹具为合法且可解析的 (function(...){...}(args)) 形态（旧样本多一层 ) 且括号不配对）。
+        let html = r#"<script>window.__NUXT__=(function(a){return {comic_images:[{url:"https:\u002F\u002Fimg/a.w640.jpg?x=1",url1280:a},{url:"https://img/b.w640.jpg"}]}}(  "https://img/a.w1280.jpg?y=2"  ));</script>"#;
         let got = parse_pages(html);
         assert_eq!(
             got,

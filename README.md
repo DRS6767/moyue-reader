@@ -30,6 +30,17 @@ flutter pub get
 flutter build apk --release --target-platform android-arm64
 ```
 
+## 质量门禁
+
+离线检查（不访问书源站）覆盖版本/资产预检、Rust `hanmap_rs` 单元测试与关键 Flutter 源库/回退链测试：
+
+```bash
+python tool/quality_gate.py
+python tool/quality_gate.py --full   # 发版前跑全部 Flutter 测试
+```
+
+本机无 MSVC 链接器时用 `--rust-mode check` 做 Rust 编译检查；Flutter 不在 PATH 或需指定 SDK 时加 `--flutter <path>`。GitHub Actions 配置见 `.github/workflows/quality-gate.yml`，架构边界与发版清单见 `docs/架构决策-混合架构与维护门禁-20261230.md`。
+
 ## 许可证
 
 采用 [CC BY-NC 4.0 + NO CLAUDE License](LICENSE)：仅限非商用，需保留署名与许可声明；禁止 Anthropic 及其关联方、Claude 系列产品使用。属于 source-available，非 OSI 认证开源许可证。

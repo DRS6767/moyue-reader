@@ -71,6 +71,9 @@ class _CoverViewerPageState extends State<_CoverViewerPage> {
   Uint8List? _bytes;
   bool _loading = true;
 
+  /// 已经点过「换封面」：短时间内吸收落在按钮上的重复点击，只放行第一次。
+  bool _leaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -168,16 +171,29 @@ class _CoverViewerPageState extends State<_CoverViewerPage> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        if (!context.mounted) return;
-                        Navigator.pop(context);
-                        await widget.onSearchCover();
-                      },
-                      icon: const Icon(IosIcons.search_rounded, size: 18),
-                      label: const Text('换封面'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                    // 点过「换封面」后短时间内吞掉落在按钮上的重复点击：
+                    // 若直接 pop，退场期间路由不接收点击，快速双击的第二下
+                    // 会穿透到详情页底部（实测会把「开始阅读」点开）；
+                    // 若立刻弹面板，第二下会落在面板遮罩上把它关掉。
+                    child: AbsorbPointer(
+                      absorbing: _leaving,
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          if (_leaving) return;
+                          setState(() => _leaving = true);
+                          // 等一小段（大于常见双击间隔）再关放大页、弹搜索面板。
+                          await Future<void>.delayed(
+                            const Duration(milliseconds: 180),
+                          );
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          await widget.onSearchCover();
+                        },
+                        icon: const Icon(IosIcons.search_rounded, size: 18),
+                        label: const Text('换封面'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
                       ),
                     ),
                   ),
@@ -195,8 +211,7 @@ class _CoverViewerPageState extends State<_CoverViewerPage> {
     final bytes = _bytes;
     if (bytes == null) return;
     final ext = _guessExt(bytes);
-    final safe = widget.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    final base = safe.isEmpty ? 'cover' : safe;
+    final base = coverExportStem(widget.title);
     final name = '${base}_封面.$ext';
     try {
       final dir = Directory('/storage/emulated/0/Pictures/耄耋阅读');
@@ -256,6 +271,20 @@ class _CoverViewerPageState extends State<_CoverViewerPage> {
   }
 }
 
+/// 把书名变成安全的导出文件名主体：替换文件系统非法字符，并按字符（rune）
+/// 截到 48 个以内。长书名原样当文件名会超过 255 字节上限，写文件直接失败，
+/// 相册路径和兜底导出路径都会挂。
+String coverExportStem(String title) {
+  final trimmed = title.trim();
+  final safe = trimmed.replaceAll(RegExp(r'[\\/:*?"<>|\r\n\t]'), '_').trim();
+  if (safe.isEmpty) return 'cover';
+  final runes = safe.runes.toList();
+  const maxRunes = 48;
+  return runes.length > maxRunes
+      ? String.fromCharCodes(runes.take(maxRunes))
+      : safe;
+}
+
 /// 自由改关键词搜索封面 → 带编号候选 → 点选落盘。
 /// 不区分「换过 / 没换过 / 自带 / 没封面」，书架任意一本都能调。
 Future<void> showCoverPickerSheet(
@@ -271,7 +300,9 @@ Future<void> showCoverPickerSheet(
   var loading = false;
   var busy = false;
   var searched = items.isNotEmpty;
+  String? notice;
   StateSetter? setSheet;
+  BuildContext? sheetCtx;
   var closed = false;
 
   void safeSet(void Function() fn) {
@@ -283,11 +314,17 @@ Future<void> showCoverPickerSheet(
 
   Future<void> search() async {
     final kw = ctrl.text.trim();
-    if (kw.isEmpty || loading) return;
+    if (loading) return;
+    if (kw.isEmpty) {
+      // 以前这里直接 return：用户清空输入框再点搜索什么都不发生，像按钮坏了。
+      safeSet(() => notice = '请先输入书名或关键词');
+      return;
+    }
     keyword = kw;
     safeSet(() {
       loading = true;
       busy = false;
+      notice = null;
       items = const [];
     });
     List<CoverCandidate> found;
@@ -336,6 +373,7 @@ Future<void> showCoverPickerSheet(
       builder: (ctx, setSt) {
         ThemeScope.watch(ctx);
         setSheet = setSt;
+        sheetCtx = ctx;
         return TabletFrame(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -354,6 +392,11 @@ Future<void> showCoverPickerSheet(
                       child: TextField(
                         controller: ctrl,
                         textInputAction: TextInputAction.search,
+                        onChanged: (v) {
+                          if (notice != null && v.trim().isNotEmpty) {
+                            safeSet(() => notice = null);
+                          }
+                        },
                         onSubmitted: (_) => search(),
                         decoration: InputDecoration(
                           hintText: '可修改书名 / 别名 / 原名再搜',
@@ -368,23 +411,30 @@ Future<void> showCoverPickerSheet(
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Pressable(
-                      onTap: loading ? null : search,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                        ),
-                        child: Text(
-                          loading ? '搜索中' : '搜索封面',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                    Semantics(
+                      button: true,
+                      enabled: !loading,
+                      label: loading ? '正在搜索封面' : '搜索封面',
+                      child: Pressable(
+                        onTap: loading ? null : search,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accent,
+                              borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                            ),
+                            child: Text(
+                              loading ? '搜索中' : '搜索封面',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -407,9 +457,10 @@ Future<void> showCoverPickerSheet(
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 22),
                     child: Text(
-                      searched
-                          ? '「$keyword」没搜到可用封面，改个关键词再试。'
-                          : '上方可以改书名再点「搜索封面」。',
+                      notice ??
+                          (searched
+                              ? '「$keyword」没搜到可用封面，改个关键词再试。'
+                              : '上方可以改书名再点「搜索封面」。'),
                       style: T.caption,
                     ),
                   )
@@ -439,7 +490,20 @@ Future<void> showCoverPickerSheet(
   );
   closed = true;
   setSheet = null;
-  ctrl.dispose();
+  // showModalBottomSheet 的 Future 在 pop 那一刻就完成，退出动画期间 TextField
+  // 还会重建并监听 ctrl；原来立刻 dispose 会抛 “TextEditingController was used
+  // after being disposed”。改成等面板真正从树上卸载（退场动画结束）再释放。
+  // 不用 Future.delayed：那会留一个定时器，测试收尾会报 pending timer。
+  final sheetElementCtx = sheetCtx;
+  void disposeWhenUnmounted() {
+    if (sheetElementCtx == null || !sheetElementCtx.mounted) {
+      ctrl.dispose();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => disposeWhenUnmounted());
+  }
+
+  WidgetsBinding.instance.addPostFrameCallback((_) => disposeWhenUnmounted());
 }
 
 Widget _coverPickCell(
@@ -447,74 +511,87 @@ Widget _coverPickCell(
   required bool busy,
   required ValueChanged<CoverCandidate> onTap,
 }) {
-  return SizedBox(
-    width: 86,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Pressable(
-          onTap: busy ? null : () => onTap(c),
-          child: Stack(
-            children: [
-              ClipRRect(
-                borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                child: Cover(
-                  url: c.url,
-                  title: c.source,
-                  width: 86,
-                  height: 116,
-                  referer: c.referer.isEmpty ? null : c.referer,
-                ),
-              ),
-              Positioned(
-                left: 5,
-                top: 5,
-                child: Container(
-                  width: 18,
-                  height: 18,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.bg.withValues(alpha: 0.82),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${c.index > 0 ? c.index : '?'}',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
+  final numLabel = '${c.index > 0 ? c.index : '?'}';
+  final srcLabel = c.source.isEmpty ? '封面 ${c.index}' : c.source;
+  // 读屏原来只能读到左上角徽标的数字「1」，不知道是哪个来源的封面；
+  // 这里把编号 + 来源拼成候选格自己的语义标签，内部装饰性文字不再重复播报。
+  return Semantics(
+    button: true,
+    enabled: !busy,
+    label: '候选封面 $numLabel：$srcLabel，点击使用',
+    child: SizedBox(
+      width: 86,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Pressable(
+            onTap: busy ? null : () => onTap(c),
+            child: ExcludeSemantics(
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                    child: Cover(
+                      url: c.url,
+                      title: c.source,
+                      width: 86,
+                      height: 116,
+                      referer: c.referer.isEmpty ? null : c.referer,
                     ),
                   ),
-                ),
-              ),
-              if (busy)
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.bg.withValues(alpha: 0.45),
-                      borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                    ),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 1.6),
+                  Positioned(
+                    left: 5,
+                    top: 5,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.bg.withValues(alpha: 0.82),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        numLabel,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+                  if (busy)
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.bg.withValues(alpha: 0.45),
+                          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                        ),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 1.6),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          c.source.isEmpty ? '封面 ${c.index}' : c.source,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 10, color: AppColors.inkFaint),
-        ),
-      ],
+          const SizedBox(height: 4),
+          ExcludeSemantics(
+            child: Text(
+              srcLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, color: AppColors.inkFaint),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

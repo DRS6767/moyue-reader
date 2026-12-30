@@ -458,7 +458,9 @@ void main() {
         model: 'm',
         temperature: 1.2,
         contextMessages: 12,
+        contextWindow: 1000000,
         maxTokens: 999,
+        modelMaxOutput: 65536,
       );
       final back = AiProfile.fromJson(p.toJson());
       expect(back.id, p.id);
@@ -466,7 +468,37 @@ void main() {
       expect(back.apiKey, p.apiKey);
       expect(back.temperature, closeTo(1.2, 1e-9));
       expect(back.contextMessages, 12);
+      expect(back.contextWindow, 1000000);
       expect(back.maxTokens, 999);
+      expect(back.modelMaxOutput, 65536);
+    });
+
+    test('effectiveMaxTokens 不超过上游公布的输出上限', () {
+      final p = AiProfile(
+        id: 'x',
+        name: 'n',
+        maxTokens: 16384,
+        modelMaxOutput: 8192,
+      );
+      expect(p.effectiveMaxTokens, 8192);
+      expect(p.copyWith(maxTokens: 4096).effectiveMaxTokens, 4096);
+      expect(
+        AiProfile(id: 'y', name: 'm', modelMaxOutput: 0).effectiveMaxTokens,
+        4096,
+      );
+    });
+
+    test('旧档案只有默认 60 条时自动升到 300，未知窗口用默认 128K', () {
+      final old = AiProfile.fromJson({
+        'id': 'old',
+        'name': '旧',
+        'baseUrl': 'https://a/v1',
+        'model': 'm',
+        'context_messages': 60,
+      });
+      expect(old.contextMessages, 300);
+      expect(old.contextWindow, 0);
+      expect(old.effectiveContextWindow, AiProfile.defaultContextWindow);
     });
 
     test('usable 要求 baseUrl 与 model 都非空', () {

@@ -18,6 +18,7 @@ import '../data/renren_store.dart';
 import 'browse_books_page.dart';
 import 'detail_page.dart';
 import 'ios27/components.dart';
+import 'ios27/icons.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'widgets.dart';
@@ -257,7 +258,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
                   IconButton(
                     tooltip: '刷新',
                     onPressed: _refreshCurrent,
-                    icon: const Icon(Icons.refresh_rounded, size: 21),
+                    icon: const Icon(IosIcons.refresh_rounded, size: 21),
                     color: AppColors.inkSoft,
                   ),
               ],
@@ -312,13 +313,13 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
       height: 42,
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: Ios27Radii.radius(14),
         border: Border.all(color: AppColors.line.withValues(alpha: 0.45)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: <Widget>[
-          Icon(Icons.search_rounded, size: 19, color: AppColors.inkFaint),
+          Icon(IosIcons.search_rounded, size: 19, color: AppColors.inkFaint),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -345,7 +346,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
                 _searchFocus.requestFocus();
               },
               child: Icon(
-                Icons.cancel_rounded,
+                IosIcons.cancel_rounded,
                 size: 18,
                 color: AppColors.inkFaint,
               ),
@@ -390,12 +391,12 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
         padding: padding,
         children: <Widget>[
           EmptyHint(
-            icon: Icons.cloud_off_rounded,
+            icon: IosIcons.cloud_off_rounded,
             title: '人人书城推荐加载失败',
             hint: _store.error ?? '检查网络后重试',
             action: GhostButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: IosIcons.refresh_rounded,
               onTap: () => unawaited(_store.refresh()),
             ),
           ),
@@ -455,12 +456,12 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
           const _RrLoadingBox(height: 180)
         else if (cats.isEmpty)
           EmptyHint(
-            icon: Icons.category_outlined,
+            icon: IosIcons.category_outlined,
             title: '分类暂时不可用',
             hint: _store.error ?? '人人书库分类还没有缓存，下拉或点重试刷新。',
             action: GhostButton(
               label: '重试',
-              icon: Icons.refresh_rounded,
+              icon: IosIcons.refresh_rounded,
               onTap: () => unawaited(_store.refresh()),
             ),
           )
@@ -525,7 +526,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
           const _RrLoadingBox(height: 220)
         else if (_searchError != null && _results.isEmpty)
           EmptyHint(
-            icon: Icons.search_off_rounded,
+            icon: IosIcons.search_off_rounded,
             title: '搜索失败',
             hint: _searchError,
             action: GhostButton(
@@ -535,7 +536,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
           )
         else if (_searched && _results.isEmpty && _searchError == null)
           EmptyHint(
-            icon: Icons.manage_search_rounded,
+            icon: IosIcons.manage_search_rounded,
             title: '没有找到相关书籍',
             hint: '人人书库站内搜索至少输入 2 个字，换个关键词试试。',
           )
@@ -544,7 +545,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
             children: <Widget>[
               const SizedBox(height: 40),
               EmptyHint(
-                icon: Icons.travel_explore_rounded,
+                icon: IosIcons.travel_explore_rounded,
                 title: '人人书城站内搜索',
                 hint: '输入作者或书名（至少 2 个字），只在人人书库内查找，不聚合其它书源。',
               ),
@@ -584,7 +585,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
               child: Center(
                 child: GhostButton(
                   label: '加载失败，点击重试',
-                  icon: Icons.refresh_rounded,
+                  icon: IosIcons.refresh_rounded,
                   onTap: _loadMore,
                 ),
               ),
@@ -595,7 +596,7 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
               child: Center(
                 child: GhostButton(
                   label: '加载更多',
-                  icon: Icons.expand_more_rounded,
+                  icon: IosIcons.expand_more_rounded,
                   onTap: _loadMore,
                 ),
               ),
@@ -649,7 +650,7 @@ class _RrBookGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (books.isEmpty) {
       return const EmptyHint(
-        icon: Icons.menu_book_outlined,
+        icon: IosIcons.menu_book_outlined,
         title: '暂时没有书',
       );
     }

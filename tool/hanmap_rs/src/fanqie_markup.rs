@@ -410,7 +410,8 @@ mod tests {
     fn fallback_strips_tags_and_splits_lines() {
         let s = "<div>第一行<br>第二行</div>\n\n\n第三行";
         let out = markup_to_text(s).unwrap();
-        assert_eq!(out, vec!["第一行", "第二行", "第三行"]);
+        // fallback 只剥标签，不把 <br> 改写成换行；文本按 \n+ 切为两段。
+        assert_eq!(out, vec!["第一行第二行", "第三行"]);
     }
 
     #[test]

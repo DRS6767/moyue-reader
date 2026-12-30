@@ -51,6 +51,8 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
   bool _testing = false;
   bool? _testOk;
   String _testMsg = '';
+  bool _detectingCtx = false;
+  String _ctxMsg = '';
 
   @override
   void initState() {
@@ -61,6 +63,10 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
     _warm.addListener(_onStore);
     unawaited(_warm.refresh());
     unawaited(_refreshMemoryCount());
+    // 打开设置页时后台探一次上游 /models 的上下文窗口；不阻塞首帧。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_autoDetectContext());
+    });
   }
 
   void _onStore() {
@@ -122,6 +128,102 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
     }
   }
 
+  /// 打开设置页时自动检测当前档案的上下文窗口（已检测到就不打扰）。
+  Future<void> _autoDetectContext() async {
+    final p = _store.active;
+    if (p == null ||
+        !p.usable ||
+        (p.contextWindow > 0 && p.modelMaxOutput > 0)) {
+      return;
+    }
+    await _detectContext(p, quiet: true);
+  }
+
+  /// 问上游 `/models` 要当前模型的上下文窗口并落盘。
+  Future<void> _detectContext(AiProfile p, {bool quiet = false}) async {
+    if (_detectingCtx) return;
+    if (!p.usable) {
+      if (!quiet && mounted) {
+        setState(() => _ctxMsg = '还没有填接口地址或模型名。');
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _detectingCtx = true;
+        if (!quiet) _ctxMsg = '';
+      });
+    }
+    try {
+      final info = await LlmFcClient.fetchModelInfo(
+        baseUrl: p.baseUrl,
+        apiKey: p.apiKey,
+        model: p.model,
+      );
+      if (!mounted) return;
+      final cw = info?.contextWindow;
+      final out = info?.maxOutputTokens;
+      final hasCw = cw != null && cw > 0;
+      final hasOut = out != null && out > 0;
+      if (hasCw || hasOut) {
+        AiProfile? live;
+        for (final x in _store.profiles) {
+          if (x.id == p.id) {
+            live = x;
+            break;
+          }
+        }
+        var next = live ?? p;
+        if (cw != null && cw > 0) {
+          next = next.copyWith(contextWindow: cw);
+        }
+        if (out != null && out > 0) {
+          next = next.copyWith(modelMaxOutput: out);
+          if (next.maxTokens == 4096 && out > 4096) {
+            next = next.copyWith(
+              maxTokens: out > 16384 ? 16384 : out,
+            );
+          }
+        }
+        await _store.upsert(next);
+        if (mounted) {
+          final parts = <String>[];
+          if (cw != null && cw > 0) parts.add('${_fmtTokens(cw)} tokens');
+          if (out != null && out > 0) parts.add('最大输出 ${_fmtTokens(out)}');
+          setState(() => _ctxMsg = '已从上游 /models 读取：${parts.join(' · ')}');
+        }
+      } else {
+        if (mounted) {
+          setState(
+            () => _ctxMsg =
+                '上游 /models 没返回上下文窗口；默认按 ${_fmtTokens(AiProfile.defaultContextWindow)} 计算，可在编辑页手填。',
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _ctxMsg =
+              '检测失败：${_clean('$e')}；默认按 ${_fmtTokens(AiProfile.defaultContextWindow)} 计算。',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _detectingCtx = false);
+    }
+  }
+
+  String _fmtTokens(int n) {
+    if (n >= 1000000) {
+      final m = n / 1000000;
+      return '${m == m.roundToDouble() ? m.round() : m.toStringAsFixed(1)}M';
+    }
+    if (n >= 1000) {
+      final k = n / 1000;
+      return '${k == k.roundToDouble() ? k.round() : k.toStringAsFixed(1)}K';
+    }
+    return '$n';
+  }
+
   /// 把异常里那一长串 socket 描述压短，留能看懂的部分
   String _clean(String e) {
     final s = e
@@ -160,7 +262,18 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
     final edited = await Navigator.of(context).push<AiProfile>(
       MaterialPageRoute(builder: (_) => _ProfileEditPage(profile: p)),
     );
-    if (edited != null) await _store.upsert(edited);
+    if (edited == null) return;
+    final changed =
+        edited.baseUrl.trim() != p.baseUrl.trim() ||
+        edited.model.trim() != p.model.trim();
+    // 换了接口或模型：旧的上下文窗口不再可信，清零后重新探测。
+    final toSave = changed
+        ? edited.copyWith(contextWindow: 0, modelMaxOutput: 0)
+        : edited;
+    await _store.upsert(toSave);
+    if (changed && toSave.usable) {
+      unawaited(_detectContext(toSave, quiet: true));
+    }
   }
 
   Future<void> _addProfile() async {
@@ -186,8 +299,10 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
     if (picked == null || picked.isEmpty || !mounted) return;
     final m = picked.first;
     if (m == p.model) return;
-    await _store.upsert(p.copyWith(model: m));
+    final updated = p.copyWith(model: m, contextWindow: 0, modelMaxOutput: 0);
+    await _store.upsert(updated);
     if (mounted) toast('已切到 $m');
+    if (updated.usable) unawaited(_detectContext(updated, quiet: true));
   }
 
   Future<void> _removeProfile(AiProfile p) async {
@@ -251,6 +366,8 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
           _optionalCard(),
           const SizedBox(height: 14),
           _memoryCard(),
+          const SizedBox(height: 14),
+          _taskNotifyCard(),
           const SizedBox(height: 14),
           _toolsCard(),
           const SizedBox(height: 14),
@@ -699,23 +816,71 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
             display: p.temperature.toStringAsFixed(2),
             onChanged: (v) => _store.upsert(p.copyWith(temperature: v)),
           ),
+          Row(
+            children: [
+              Text(
+                '上下文窗口',
+                style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+              ),
+              const Spacer(),
+              Text(
+                p.contextWindow > 0
+                    ? '${_fmtTokens(p.contextWindow)} · 上游'
+                    : '${_fmtTokens(p.effectiveContextWindow)} · 默认',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.accent,
+                ),
+              ),
+              TextButton(
+                onPressed: _detectingCtx ? null : () => _detectContext(p),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: _detectingCtx
+                    ? const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(strokeWidth: 1.5),
+                      )
+                    : const Text('自动检测', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+          if (_ctxMsg.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                _ctxMsg,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.45,
+                  color: AppColors.inkFaint,
+                ),
+              ),
+            ),
           _slider(
             label: '上下文条数',
-            value: p.contextMessages.toDouble(),
+            value: p.contextMessages.toDouble().clamp(6, 2000),
             min: 6,
-            max: 80,
-            divisions: 74,
+            max: 2000,
+            divisions: 1994,
             display: '${p.contextMessages} 条',
             onChanged: (v) =>
                 _store.upsert(p.copyWith(contextMessages: v.round())),
           ),
           _slider(
             label: '单次上限',
-            value: p.maxTokens.toDouble(),
+            value: p.maxTokens.toDouble().clamp(512, 32768),
             min: 512,
-            max: 8192,
-            divisions: 15,
-            display: '${p.maxTokens}',
+            max: 32768,
+            divisions: 63,
+            display: p.modelMaxOutput > 0
+                ? '${p.maxTokens} / 模型 ${_fmtTokens(p.modelMaxOutput)}'
+                : '${p.maxTokens}',
             onChanged: (v) => _store.upsert(p.copyWith(maxTokens: v.round())),
           ),
         ],
@@ -1005,6 +1170,40 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
     );
   }
 
+  /// 【v1.35.23】任务结果通知开关：后台时完成 / 失败 / 可能卡住发系统通知。
+  ///
+  /// 通知文案固定，不展示对话正文或报错原文（锁屏也不泄露）；应用在前台
+  /// 时不发，避免打断正在看结果的人。
+  Widget _taskNotifyCard() {
+    final prefs = AssistantPrefs.instance;
+    final on = prefs.taskNotifications;
+    return PanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('任务结果通知', style: T.section)),
+              GlassToggle(
+                value: on,
+                onChanged: (v) async {
+                  await prefs.setTaskNotifications(v);
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '应用在后台时，AI 对话完成、失败或长时间没有新进展（可能卡住）会发一条系统通知；'
+            '通知只写结果类型，不带对话内容，点开回到 App。',
+            style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 打开记忆文件的编辑页（懒加载：进设置页不读盘）。
   Future<void> _openMemory() async {
     await showMemoryEditor(context);
@@ -1256,6 +1455,7 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
   late final TextEditingController _model;
   late final TextEditingController _temp;
   late final TextEditingController _ctx;
+  late final TextEditingController _ctxWin;
   late final TextEditingController _maxTok;
   bool _obscure = true;
   bool _pullingModels = false;
@@ -1270,12 +1470,13 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
     _model = TextEditingController(text: p.model);
     _temp = TextEditingController(text: p.temperature.toStringAsFixed(2));
     _ctx = TextEditingController(text: p.contextMessages.toString());
+    _ctxWin = TextEditingController(text: p.contextWindow.toString());
     _maxTok = TextEditingController(text: p.maxTokens.toString());
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _url, _key, _model, _temp, _ctx, _maxTok]) {
+    for (final c in [_name, _url, _key, _model, _temp, _ctx, _ctxWin, _maxTok]) {
       c.dispose();
     }
     super.dispose();
@@ -1313,7 +1514,8 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
       }
       final stem = _name.text.trim().isEmpty ? '配置' : _name.text.trim();
       final temp = (double.tryParse(_temp.text.trim()) ?? 0.7).clamp(0.0, 2.0);
-      final ctx = (int.tryParse(_ctx.text.trim()) ?? 30).clamp(6, 200);
+      final ctx = (int.tryParse(_ctx.text.trim()) ?? 300).clamp(6, 5000);
+      final ctxWin = (int.tryParse(_ctxWin.text.trim()) ?? 0).clamp(0, 2000000);
       final maxTok = (int.tryParse(_maxTok.text.trim()) ?? 4096).clamp(
         256,
         32768,
@@ -1328,6 +1530,7 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
             model: m,
             temperature: temp,
             contextMessages: ctx,
+            contextWindow: ctxWin,
             maxTokens: maxTok,
           ),
         );
@@ -1345,7 +1548,8 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
       apiKey: _key.text.trim(),
       model: _model.text.trim(),
       temperature: (double.tryParse(_temp.text.trim()) ?? 0.7).clamp(0.0, 2.0),
-      contextMessages: (int.tryParse(_ctx.text.trim()) ?? 30).clamp(6, 200),
+      contextMessages: (int.tryParse(_ctx.text.trim()) ?? 300).clamp(6, 5000),
+      contextWindow: (int.tryParse(_ctxWin.text.trim()) ?? 0).clamp(0, 2000000),
       maxTokens: (int.tryParse(_maxTok.text.trim()) ?? 4096).clamp(256, 32768),
     );
     Navigator.of(context).pop(p);
@@ -1445,8 +1649,38 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
             child: Column(
               children: [
                 _field('温度', _temp, '0.00 ~ 2.00'),
-                _field('上下文条数', _ctx, '6 ~ 200'),
-                _field('单次上限', _maxTok, 'token 数'),
+                _field('上下文条数', _ctx, '6 ~ 5000，扒书档自动 ×3'),
+                _field(
+                  '上下文窗口',
+                  _ctxWin,
+                  'tokens；0=自动检测/默认 128000，填 1000000 即 1M',
+                  mono: true,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 88, bottom: 3),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final e in const <(int, String)>[
+                        (32768, '32K'),
+                        (65536, '64K'),
+                        (131072, '128K'),
+                        (200000, '200K'),
+                        (262144, '256K'),
+                        (1000000, '1M'),
+                      ])
+                        _ctxPresetChip(e.$1, e.$2),
+                    ],
+                  ),
+                ),
+                _field(
+                  '单次上限',
+                  _maxTok,
+                  widget.profile.modelMaxOutput > 0
+                      ? '上游公布最大输出 ${_fmtTokens(widget.profile.modelMaxOutput)}；实际取较小值'
+                      : '256 ~ 32768；检测后取上游上限较小值',
+                ),
               ],
             ),
           ),
@@ -1462,6 +1696,49 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
         ],
       ),
     );
+  }
+
+  Widget _ctxPresetChip(int value, String label) {
+    final selected = int.tryParse(_ctxWin.text.trim()) == value;
+    return GestureDetector(
+      onTap: () => setState(() => _ctxWin.text = '$value'),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.accent.withValues(alpha: 0.10)
+              : AppColors.surface.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: selected
+                ? AppColors.accent.withValues(alpha: 0.55)
+                : AppColors.inkFaint.withValues(alpha: 0.22),
+            width: 0.8,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? AppColors.accent : AppColors.inkSoft,
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _fmtTokens(int n) {
+    if (n >= 1000000) {
+      final m = n / 1000000;
+      return '${m == m.roundToDouble() ? m.round() : m.toStringAsFixed(1)}M';
+    }
+    if (n >= 1000) {
+      final k = n / 1000;
+      return '${k == k.roundToDouble() ? k.round() : k.toStringAsFixed(1)}K';
+    }
+    return '$n';
   }
 
   Widget _field(

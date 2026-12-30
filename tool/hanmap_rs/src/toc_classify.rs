@@ -940,7 +940,9 @@ mod tests {
         assert_eq!(chapter_ordinal("第五卷 207~院长的亲笔信"), Some(207));
         assert_eq!(chapter_ordinal("第四卷 风起海外 第四百八十八 宝鼎再现"), Some(488));
         assert_eq!(chapter_ordinal("番外 某天"), None);
-        assert_eq!(chapter_ordinal("１２３、标题"), Some(123));
+        // 裸数字卷标只认 ASCII 半角；全角数字需带「第…章」才进入章序号分支。
+        assert_eq!(chapter_ordinal("１２３、标题"), None);
+        assert_eq!(chapter_ordinal("第１２３章 标题"), Some(123));
     }
 
     #[test]

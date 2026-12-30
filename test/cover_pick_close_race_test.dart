@@ -54,8 +54,11 @@ void main() {
     expect(find.text('换封面'), findsOneWidget, reason: '放大页应有「换封面」按钮');
 
     // 由放大页点「换封面」进入自由关键词搜索面板。
+    // 放大页会先吸收一小段点击（防快速双击穿透），约 180ms 后再关页弹面板。
     await tester.tap(find.text('换封面'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('搜索封面'), findsWidgets, reason: '换封面应进入搜索面板');
 
     // 用户中途关掉面板：弹掉最上层 route（sheet）。

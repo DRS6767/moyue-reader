@@ -10,6 +10,7 @@ import 'dart:io';
 import 'assistant/config/profile_store.dart';
 import 'assistant/config/ui_prefs.dart';
 import 'assistant/core/session_store.dart';
+import 'assistant/core/task_recovery.dart';
 import 'assistant/search/index_warmer.dart';
 import 'assistant/search/zlib_account.dart';
 import 'assistant/tools/tool_patch.dart' show ToolPatchBook;
@@ -256,6 +257,8 @@ Future<void> main() async {
     // 全量 list + readAsString）。
     _initStep('aiSessions', () => SessionStore.instance.prepare(dir)),
     _initStep('aiPrefs', () => AssistantPrefs.instance.load(dir)),
+    // 上次没跑完的 AI 任务标记（重启后的恢复横幅用）；读的是小文件，很快。
+    _initStep('aiRecovery', () => TaskRecovery.instance.load(dir)),
     // 【v1.26.88】工具的临时补丁（AI 改过的工具集）。必须在任何会话开跑之前读好，
     // 否则第一轮请求会按「默认工具集 + 空补丁」发出去 —— 用户刚改的东西失效一轮。
     _initStep('aiToolPatches', () => ToolPatchBook.instance.load(dir)),

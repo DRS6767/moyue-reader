@@ -301,7 +301,8 @@ mod tests {
         let names: Vec<String> = vec!["第1章 甲".into(), "第2章 乙".into()];
         assert_eq!(merge_starts(&names, &[500, 50]), vec![0]);
         let names: Vec<String> = vec!["第1章 甲".into(), "第2章 续".into()];
-        assert_eq!(merge_starts(&names, &[500, 500]), vec![0, 1]);
+        // 「续」属于续篇标记，即使原章满 500 字也并到前章（与 Dart fallback 一致）。
+        assert_eq!(merge_starts(&names, &[500, 500]), vec![0]);
         let names: Vec<String> = vec!["第1章 甲".into(), "第2章 上篇".into()];
         assert_eq!(merge_starts(&names, &[500, 500]), vec![0, 1]);
     }

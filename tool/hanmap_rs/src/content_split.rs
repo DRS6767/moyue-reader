@@ -232,6 +232,7 @@ mod tests {
 
         // Dart String.trim 含 U+0085，但正则 \s 不含（0085 算 URL 非空白字符）
         let got = split_content("www.a\u{0085}b");
-        assert_eq!(got, vec!["b"]);
+        // Dart 非 Unicode 模式的 \S 不把 U+0085 当空白，整个 token 落在被删除的 URL 内。
+        assert!(got.is_empty());
     }
 }

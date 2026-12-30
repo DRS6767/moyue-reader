@@ -32848,5 +32848,159 @@
    "nextContentUrl": "a:contains(\"下一页\")@href"
   },
   "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+ },
+ {
+  "bookSourceName": "e小说网（kbshu）",
+  "bookSourceUrl": "http://www.kbshu.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 实网全链路验证（项目 SourceRepo）：搜《十日终焉》精确命中→详情→目录 15 页共 1496 章（URL/章名唯一、编号连续）→首/中/末章各 3 页同章续页自动拼接；正文 article.font_max 为明文，仅夹“第(x/y)页”标记由 cleanTxt 清除。实测首/中/末章 CJK 2094/1745/1944，段落 66/37/95，末句“小爷才是陈俊南。”。同模板站《我的女友是恶女》（SF轻小说，海底漫步者）站内可搜到。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.kbshu.com/search.php?q={{key}}",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "ruleSearch": {
+   "bookList": "div.col-md-6 dl",
+   "name": "h3 a@text##^\\[[^\\]]+\\]",
+   "author": "dd.book_other span@text",
+   "bookUrl": "h3 a@href",
+   "coverUrl": "dt img@src",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "h1@text",
+   "author": "meta[property='og:novel:author']@content",
+   "coverUrl": "div.book_info img@src",
+   "intro": "meta[property='og:description']@content",
+   "kind": "meta[property='og:novel:category']@content",
+   "lastChapter": "meta[property='og:novel:latest_chapter_name']@content",
+   "tocUrl": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.book_list2 ul li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href",
+   "nextTocUrl": ""
+  },
+  "ruleContent": {
+   "content": "article.font_max@html",
+   "nextContentUrl": "a#next1[href*=\"_\"]@href"
+  },
+  "cleanTag": "script,style",
+  "cleanTxt": "第\\(\\d+/\\d+\\)页"
+ },
+ {
+  "bookSourceName": "笔趣阁小说网（biqukong）",
+  "bookSourceUrl": "https://www.biqukong.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 实网全链路验证（项目 SourceRepo）：搜《十日终焉》命中第 2 条精确结果→详情→目录 15 页共 1496 章（URL/章名唯一）→首/中/末章均为 3 页同章续页（_2/_3），按 chapterKey 自动停；cleanTxt 清除行首“第(x/y)页”。实测首/中/末章 CJK 2094/1745/1944，段落 66/37/95。与 e小说网（kbshu）同后端模板，域名独立。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "https://www.biqukong.com/search.php?q={{key}}",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "ruleSearch": {
+   "bookList": "div.box.hot div.row div.col-12 dl",
+   "name": "dd h3 a@text##^\\[.*?\\]",
+   "author": "dd.book_other span@text",
+   "bookUrl": "dd h3 a@href",
+   "coverUrl": "dt img@src",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=og:novel:book_name]@content",
+   "author": "meta[property=og:novel:author]@content",
+   "coverUrl": "meta[property=og:image]@content",
+   "intro": "meta[property=og:novel:description]@content",
+   "kind": "meta[property=og:novel:category]@content",
+   "lastChapter": "meta[property=og:novel:latest_chapter_name]@content",
+   "tocUrl": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.book_list2 li",
+   "chapterName": "a@text",
+   "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+   "content": "article.font_max@html",
+   "nextContentUrl": "a:contains(\"下一章\")@href"
+  },
+  "cleanTag": "script,style",
+  "cleanTxt": "^第\\(\\d+/\\d+\\)页\\s*$"
+ },
+ {
+  "bookSourceName": "笔趣阁·biqugeyy（实测）",
+  "bookSourceUrl": "http://www.biqugeyy.cc",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 实网全链路验证（项目 SourceRepo，Python 复核）：先 GET searchPreUrl 取会话 Cookie，再 POST /searchc9.html（searchkey）才能搜到；精确命中《诡秘之主》/2_2412→og 元数据详情→1432 章正序目录（首“第一章 绯红”，末“一个普通人的日常（八）”）→首/中/末章正文 #article 内 p 分段、同章 _2.html 续页自动拼接，实测 CJK 2086/2940/1972，段落 69/70/80。cleanTxt 清 <content> 残留标签、dizhu.org 水印、弯引号与站方拼音替换串；原站抄录偶有漏字属源站瑕疵。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchPreUrl": "http://www.biqugeyy.cc/",
+  "searchUrl": "http://www.biqugeyy.cc/searchc9.html,{\"method\":\"POST\",\"charset\":\"utf-8\",\"body\":\"searchkey={{key}}\"}",
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "requestHeaders": {
+   "Referer": "http://www.biqugeyy.cc/"
+  },
+  "ruleSearch": {
+   "bookList": "div.category-div",
+   "name": "h3@text",
+   "author": ".commend-title span@text",
+   "bookUrl": "a@href",
+   "coverUrl": "img@data-original",
+   "intro": ".intro@text"
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:novel:book_name\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:lastest_chapter_name\"]@content",
+   "tocUrl": ""
+  },
+  "ruleToc": {
+   "chapterList": "div.container.border3-2.mt8.mb20 div.info-chapters.flex.flex-wrap a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "#article@html",
+   "nextContentUrl": "#next_url@href"
+  },
+  "cleanTag": "",
+  "cleanTxt": "</?content>|dizhu\\.org!?|[‘’]|pò jiě"
+ },
+ {
+  "bookSourceName": "天地书屋",
+  "bookSourceUrl": "http://www.tdwxbook.com",
+  "bookSourceGroup": "实测新增 · 多平台付费书",
+  "bookSourceComment": "2026-12-29 实网全链路验证（项目 SourceRepo）：搜《没钱修什么仙？》精确命中→详情→目录 12 页共 1120 章（无重无缺）→正文 article.font_max 明文，nextContentUrl=#next1 自动续同章分页（首/中/末章 3/3/1 页），实测 CJK 5301/2833/1064，段落 191/95/21。",
+  "enabled": true,
+  "bookSourceType": 0,
+  "searchUrl": "http://www.tdwxbook.com/search.php?q={{key}}",
+  "ruleSearch": {
+   "bookList": "div.row > div.col-12.col-md-6 > dl",
+   "name": "dd h3 a@text\n##^\\[[^\\]]*\\]\\s*##",
+   "author": "dd.book_other span@text",
+   "bookUrl": "dd h3 a@href",
+   "coverUrl": "dt img@src",
+   "intro": ""
+  },
+  "ruleBookInfo": {
+   "name": "meta[property=\"og:novel:book_name\"]@content",
+   "author": "meta[property=\"og:novel:author\"]@content",
+   "coverUrl": "meta[property=\"og:image\"]@content",
+   "intro": "meta[property=\"og:description\"]@content",
+   "kind": "meta[property=\"og:novel:category\"]@content",
+   "lastChapter": "meta[property=\"og:novel:latest_chapter_name\"]@content"
+  },
+  "ruleToc": {
+   "chapterList": "div.book_list.book_list2 li.col-md-3 > a",
+   "chapterName": "text",
+   "chapterUrl": "href"
+  },
+  "ruleContent": {
+   "content": "article.font_max@html",
+   "nextContentUrl": "#next1@href"
+  },
+  "httpUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
  }
 ]

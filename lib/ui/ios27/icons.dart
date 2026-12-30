@@ -206,6 +206,18 @@ class IosIcons {
       cupertino.CupertinoIcons.hand_thumbsup_fill;
   static const IconData chat_bubble_outlined =
       cupertino.CupertinoIcons.chat_bubble;
+  // r2-test-gate：第三方书城 / 统一账号 / 七猫试读迁移到 IosIcons 所需的补充映射。
+  static const IconData auto_awesome_rounded = cupertino.CupertinoIcons.sparkles;
+  static const IconData qr_code_2_rounded = cupertino.CupertinoIcons.qrcode;
+  static const IconData qr_code_scanner_rounded = cupertino.CupertinoIcons.qrcode_viewfinder;
+  static const IconData link_rounded = cupertino.CupertinoIcons.link;
+  static const IconData local_fire_department_outlined = cupertino.CupertinoIcons.flame;
+  static const IconData manage_search_rounded = cupertino.CupertinoIcons.search_circle;
+  static const IconData manage_accounts_rounded = cupertino.CupertinoIcons.person_crop_circle;
+  static const IconData format_quote_rounded = cupertino.CupertinoIcons.quote_bubble;
+  static const IconData leaderboard_outlined = cupertino.CupertinoIcons.chart_bar;
+  static const IconData category_outlined = cupertino.CupertinoIcons.square_grid_2x2;
+
 }
 
 /// 统一笔画视觉：默认 20pt、继承图标主题色，不做夸张尺寸与投影。

@@ -72,7 +72,17 @@ class SearchResultIndex {
   }
 
   List<BookGroup> sorted(SearchSortMode mode) {
-    if (_mode == mode && _dirty.isEmpty) return _ordered;
+    // 空作者组升级为作者组后，旧组会被 mergeSearchBooks 从 _groups 删除；
+    // 这里先用存活集合清掉 _dirty 里的死组，并保证早退/归并都不会再把
+    // 已删除的旧组当成卡片返回（否则一次升级会出现「旧卡 + 新卡」两张）。
+    final alive = _groups.values.toSet();
+    _dirty.removeWhere((g) => !alive.contains(g));
+    if (_mode == mode &&
+        _dirty.isEmpty &&
+        _ordered.length == alive.length &&
+        _ordered.every(alive.contains)) {
+      return _ordered;
+    }
     int compare(BookGroup a, BookGroup b) {
       final x = _ranks[a]!;
       final y = _ranks[b]!;
@@ -87,13 +97,13 @@ class SearchResultIndex {
     }
 
     if (mode != _mode || _ordered.isEmpty) {
-      _ordered = _groups.values.toList()..sort(compare);
+      _ordered = alive.toList()..sort(compare);
     } else {
       final changes = _dirty.toList()..sort(compare);
       final merged = <BookGroup>[];
       var i = 0;
       for (final old in _ordered) {
-        if (_dirty.contains(old)) continue;
+        if (!alive.contains(old) || _dirty.contains(old)) continue;
         while (i < changes.length && compare(changes[i], old) < 0) {
           merged.add(changes[i++]);
         }

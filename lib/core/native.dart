@@ -107,6 +107,59 @@ class Native {
     } catch (_) {}
   }
 
+  /// 把 AI 长任务（扒书 / 批量抓页）抬成 Android 前台服务并持 WakeLock，
+  /// 锁屏/切后台继续跑。非 Android 或原生不可用时返回 false。
+  static Future<bool> startAiTask({
+    String title = 'AI 助手正在执行',
+    String text = '后台运行中',
+  }) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      final ok = await _ch.invokeMethod<bool>('startAiTask', {
+        'title': title,
+        'text': text,
+      });
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> updateAiTask({required String text}) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<bool>('updateAiTask', {'text': text});
+    } catch (_) {}
+  }
+
+  static Future<void> stopAiTask() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<bool>('stopAiTask');
+    } catch (_) {}
+  }
+
+  /// 发送 AI 任务结果通知。非 Android、通知被关闭或原生异常时返回 false。
+  static Future<bool> notifyAiResult({
+    required String title,
+    required String text,
+    String sessionId = '',
+    int tag = 0,
+  }) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      final ok = await _ch.invokeMethod<bool>('notifyAiResult', {
+        'title': title,
+        'text': text,
+        'sessionId': sessionId,
+        'tag': tag,
+      });
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 电池状态：是否在充电、电量百分比（-1 表示读不到）。
   ///
   /// 原生侧读的是 `ACTION_BATTERY_CHANGED` 这条**粘性广播**——不用注册

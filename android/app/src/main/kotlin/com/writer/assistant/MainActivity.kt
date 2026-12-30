@@ -193,6 +193,52 @@ class MainActivity : AudioServiceActivity() {
                         result.success(true)
                     }
 
+                    "startAiTask" -> {
+                        val title = call.argument<String>("title") ?: "AI 助手正在执行"
+                        val text = call.argument<String>("text") ?: "后台运行中"
+                        try {
+                            AiTaskService.start(applicationContext, title, text)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("AI_TASK_START_FAILED", e.message, null)
+                        }
+                    }
+
+                    "updateAiTask" -> {
+                        val text = call.argument<String>("text") ?: "后台运行中"
+                        try {
+                            AiTaskService.update(applicationContext, text)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("AI_TASK_UPDATE_FAILED", e.message, null)
+                        }
+                    }
+
+                    "stopAiTask" -> {
+                        AiTaskService.stop(applicationContext)
+                        result.success(true)
+                    }
+
+                    // AI 任务结束或有重要结果时，发送可点击回到对应会话的普通通知。
+                    "notifyAiResult" -> {
+                        val title = call.argument<String>("title") ?: ""
+                        val text = call.argument<String>("text") ?: ""
+                        val sessionId = call.argument<String>("sessionId") ?: ""
+                        val tag = call.argument<Int>("tag") ?: 0
+                        try {
+                            val notified = AiTaskService.notifyResult(
+                                applicationContext,
+                                title,
+                                text,
+                                sessionId,
+                                tag,
+                            )
+                            result.success(notified)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+
                     "shareFile" -> {
                         val path = call.argument<String>("path")
                         val mime = call.argument<String>("mime") ?: "text/plain"
@@ -732,10 +778,21 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    /// 外部 ContentProvider 可控制 DISPLAY_NAME：只允许单层普通文件名。
+    private fun safeImportName(raw: String): String {
+        val base = raw.substringAfterLast('/').substringAfterLast('\\')
+            .replace("\u0000", "").trim().trim('.')
+        val cleaned = base.replace(Regex("[^\\p{L}\\p{N}._()\\[\\]-]"), "_").take(120)
+        return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "imported.bin" else cleaned
+    }
+
     private fun copyToCache(uri: Uri, name: String): File {
         val dir = File(cacheDir, "picked")
         if (!dir.exists()) dir.mkdirs()
-        val target = File(dir, name)
+        val target = File(dir, safeImportName(name))
+        if (target.canonicalFile.parentFile != dir.canonicalFile) {
+            throw SecurityException("invalid import file name")
+        }
         val input = if (uri.scheme == "file") {
             val src = File(uri.path!!)
             // Android 10+ 分区存储下没有权限直接读 /sdcard，提前判断好给出可读的提示

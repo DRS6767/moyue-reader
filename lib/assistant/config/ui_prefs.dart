@@ -60,6 +60,10 @@ class AssistantPrefs extends ChangeNotifier {
   /// 「AI 记忆功能用户可选择是否开启」。
   bool memoryEnabled = true;
 
+  /// 【v1.35.23】任务结果通知：应用在后台时，AI 轮次完成 / 失败 / 可能卡住
+  /// 发一条系统通知（不展示对话正文，点开回 App）。默认开。
+  bool taskNotifications = true;
+
   /// 【v1.26.60】当天提问计数（按本地日期滚动）与「建议换强模型」的提示日。
   ///
   /// 高频使用是「该换更合适的模型」的可靠信号：免费档/小模型答不好时，
@@ -97,6 +101,7 @@ class AssistantPrefs extends ChangeNotifier {
           final sd = j['steer_delay'];
           if (sd is int && sd >= 3 && sd <= 60) steerDelaySeconds = sd;
           memoryEnabled = j['memory_enabled'] != false;
+          taskNotifications = j['task_notifications'] != false;
           questionDay = j['q_day']?.toString() ?? '';
           final qc = j['q_count'];
           if (qc is int && qc >= 0) questionCount = qc;
@@ -160,6 +165,14 @@ class AssistantPrefs extends ChangeNotifier {
     await _persist();
   }
 
+  /// 开关「任务结果通知」。
+  Future<void> setTaskNotifications(bool on) async {
+    if (taskNotifications == on) return;
+    taskNotifications = on;
+    notifyListeners();
+    await _persist();
+  }
+
   /// 开关「模型思考」。关掉 = 请求里 `reasoning_effort: none`，直接出结果。
   Future<void> setModelThinking(bool on) async {
     if (modelThinking == on) return;
@@ -218,6 +231,7 @@ class AssistantPrefs extends ChangeNotifier {
           'model_thinking': modelThinking,
           'steer_delay': steerDelaySeconds,
           'memory_enabled': memoryEnabled,
+          'task_notifications': taskNotifications,
           'q_day': questionDay,
           'q_count': questionCount,
           'strong_tip_day': strongTipDay,

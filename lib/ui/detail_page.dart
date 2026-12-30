@@ -714,18 +714,24 @@ class _DetailPageState extends State<DetailPage> {
                 ),
                 // 封面点一下是**放大看图**（不再是强行弹「正在搜索封面」）；
                 // 放大页顶部有「去搜索封面」，可自由改书名关键词再挑候选。
-                child: Pressable(
-                  onTap: _openCoverViewer,
-                  child: Cover(
-                    url: _book.coverUrl,
-                    title: _book.name,
-                    width: kBookDetailCoverWidth,
-                    height: 128,
-                    referer: _book.bookUrl,
-                    // 【v1.30.5】Hero 落地那一帧才第一次 build 这个 Cover，
-                    // 默认要过 `CoverFlowGate` 排队（一次只出一张），落地瞬间
-                    // 屏幕上是灰底占位；这张是独占大图，直接上屏。
-                    immediate: true,
+                child: Semantics(
+                  button: true,
+                  label: '封面，点击放大查看',
+                  child: Pressable(
+                    onTap: _openCoverViewer,
+                    child: ExcludeSemantics(
+                      child: Cover(
+                        url: _book.coverUrl,
+                        title: _book.name,
+                        width: kBookDetailCoverWidth,
+                        height: 128,
+                        referer: _book.bookUrl,
+                        // 【v1.30.5】Hero 落地那一帧才第一次 build 这个 Cover，
+                        // 默认要过 `CoverFlowGate` 排队（一次只出一张），落地瞬间
+                        // 屏幕上是灰底占位；这张是独占大图，直接上屏。
+                        immediate: true,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -742,25 +748,28 @@ class _DetailPageState extends State<DetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 2),
-                      GestureDetector(
-                        onLongPress: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: _book.name),
-                          );
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('已复制书名'),
-                                duration: Duration(seconds: 1),
-                              ),
+                      Semantics(
+                        hint: '长按复制书名',
+                        child: GestureDetector(
+                          onLongPress: () async {
+                            await Clipboard.setData(
+                              ClipboardData(text: _book.name),
                             );
-                          }
-                        },
-                        child: Text(
-                          _book.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: T.title,
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('已复制书名'),
+                                  duration: Duration(seconds: 1),
+                                ),
+                              );
+                            }
+                          },
+                          child: Text(
+                            _book.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.title,
+                          ),
                         ),
                       ),
                       SizedBox(height: 7),
@@ -1652,13 +1661,26 @@ class _DetailPageState extends State<DetailPage> {
         .showSnackBar(SnackBar(content: Text('已下载 $_cacheTotal 话')));
   }
 
-  /// 点封面 → 放大看原图；放大页顶部有「去搜索封面」。
+  /// 打完关键词搜索面板回来：把书架里最新的封面同步回详情页。
+  ///
+  /// 详情页的 `_book` 是进入时拿到的副本，换封面成功后面板只更新了书架条目；
+  /// 原来这里什么都不做，页面继续画旧地址，要退出去再进才看到新封面。
+  Future<void> _pickCover(Book b) async {
+    await showCoverPickerSheet(context, b);
+    if (!mounted) return;
+    final latest = app.shelfItemForId(b.id)?.book.coverUrl;
+    if (latest != null && latest != _book.coverUrl) {
+      setState(() => _book = _book.copyWith(coverUrl: latest));
+    }
+  }
+
+  /// 点封面 → 放大看原图；放大页底部有「保存图片 / 换封面」。
   Future<void> _openCoverViewer() async {
     final b = _book;
     final url = b.coverUrl.trim();
     if (url.isEmpty) {
       // 还没有封面：直接打开「自由改关键词搜索」面板，不弹一张空白大图。
-      await showCoverPickerSheet(context, b);
+      await _pickCover(b);
       return;
     }
     await showCoverViewerSheet(
@@ -1666,7 +1688,7 @@ class _DetailPageState extends State<DetailPage> {
       coverUrl: url,
       title: b.name,
       referer: b.bookUrl,
-      onSearchCover: () => showCoverPickerSheet(context, b),
+      onSearchCover: () => _pickCover(b),
     );
   }
 
