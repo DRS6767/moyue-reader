@@ -3,7 +3,11 @@ import '../data/source_repo.dart';
 import 'search_merge.dart';
 import 'search_sort.dart';
 
-/// 只活一轮搜索。先按时间或热度，再依次按相关性、源权重、首次到达顺序。
+/// 只活一轮搜索。按当前排序档位比较：时间 / 热度档先比时间或热度，再依次
+/// 按相关性、源权重、首次到达顺序；「相关度」档（默认）先比文本相关性
+/// （书名精确 > 前缀 > 包含 > 作者，见 `SourceRepo.relevanceWithTerms`），
+/// 同档再比源权重（番茄 > 七猫 > 人人书库 > 其它正规平台 > 聚合站），
+/// 最后更新时间新的靠前、再按首次到达顺序。
 /// 每批只重排有变化的组，旧列表仍供上一帧的网格按原下标访问。
 class SearchResultIndex {
   SearchResultIndex(String keyword, {DateTime? reference})
@@ -86,6 +90,23 @@ class SearchResultIndex {
     int compare(BookGroup a, BookGroup b) {
       final x = _ranks[a]!;
       final y = _ranks[b]!;
+      if (mode == SearchSortMode.relevance) {
+        // 相关度档：用户要的「搜『蛊真人』就蛊真人排第一，其次才是
+        // 蛊真人xxx / xxx二创」。文本相关性是主序；同档里正规平台
+        // （番茄/七猫/人人书库 > 其它正规平台 > 聚合站，见 weightOfBook）
+        // 靠前；再同分时新更新的排前面，最后按首次到达顺序兜底。
+        final relevance = y.relevance.compareTo(x.relevance);
+        if (relevance != 0) return relevance;
+        final weight = y.weight.compareTo(x.weight);
+        if (weight != 0) return weight;
+        final fresh = compareSearchKeys(
+          x.latest,
+          y.latest,
+          SearchSortMode.timeDesc,
+        );
+        if (fresh != 0) return fresh;
+        return x.order.compareTo(y.order);
+      }
       final primary = mode == SearchSortMode.hot
           ? compareSearchKeys(x.hot, y.hot, mode)
           : compareSearchKeys(x.latest, y.latest, mode);

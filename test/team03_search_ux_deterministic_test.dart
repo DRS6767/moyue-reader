@@ -167,7 +167,7 @@ void main() {
     repo.reset(_sources(10));
     final clock = _Clock();
     await _open(tester, '剑来');
-    expect(repo.started.length, 10, reason: '10 个源都在 12 并发内一次性派发');
+    expect(repo.started.length, 10, reason: '10 个源都在 24 并发内一次性派发');
 
     // t=80ms：第 0 个源返回。
     await clock.pump(tester, const Duration(milliseconds: 80));
@@ -187,7 +187,7 @@ void main() {
     final totalMs = clock.ms;
     expect(find.text('找到 10 本书 · 已查 10 个来源'), findsOneWidget);
     _record('S1_fast_first_then_all',
-        firstMs: firstMs, totalMs: totalMs, note: '10 sources, concurrency=12');
+        firstMs: firstMs, totalMs: totalMs, note: '10 sources, concurrency=24');
 
     // 统计节流计时器收尾。
     await clock.pump(tester, const Duration(seconds: 4));
@@ -263,27 +263,27 @@ void main() {
     repo.reset(_sources(30, prefix: 'https://cancel'));
     final clock = _Clock();
     await _open(tester, '剑来');
-    expect(repo.started.length, 12, reason: '12 并发第一波');
+    expect(repo.started.length, 24, reason: '24 并发第一波');
 
     for (var i = 0; i < 5; i++) {
       repo.complete(i, title: '剑来$i');
     }
     await clock.pumpFrames(tester);
-    expect(repo.started.length, 17, reason: '5 个返回后补派 5 个');
+    expect(repo.started.length, 29, reason: '5 个返回后补派 5 个');
 
     await tester.tap(find.text('停止搜索'));
     await clock.pumpFrames(tester);
     await clock.pump(tester, const Duration(milliseconds: 300));
     final dispatchedAtStop = repo.started.length;
-    expect(dispatchedAtStop, 17);
+    expect(dispatchedAtStop, 29);
     expect(find.text('找到 5 本书 · 已查 5 个来源'), findsOneWidget);
     expect(find.textContaining('25 个来源未返回'), findsOneWidget);
 
-    // 再推进 2s：排队的 13 个源不得被派发。
+    // 再推进 2s：排队的 1 个源不得被派发。
     await clock.pump(tester, const Duration(seconds: 2));
     expect(repo.started.length, dispatchedAtStop);
 
-    // 在途的 12 个源陆续结算：UI 计数与结果都不再变化（仓库级 cancelled 守卫）。
+    // 在途的 24 个源陆续结算：UI 计数与结果都不再变化（仓库级 cancelled 守卫）。
     for (var i = 5; i < dispatchedAtStop; i++) {
       if (!repo.gates[i].isCompleted) repo.complete(i, title: '迟到$i');
     }
@@ -293,7 +293,7 @@ void main() {
     expect(repo.started.length, dispatchedAtStop,
         reason: '取消后不再派发新请求；已发出的在途请求受 15s 超时/共享 Future 约束');
     _record('S4_cancel_dispatch_boundary',
-        note: 'inFlightAtStop=12, queuedNeverDispatched=13, lateSettled=12; '
+        note: 'inFlightAtStop=24, queuedNeverDispatched=1, lateSettled=24; '
             'no HTTP abort token (bounded by 15s timeout)');
 
     await clock.pump(tester, const Duration(seconds: 4));

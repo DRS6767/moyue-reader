@@ -62,6 +62,46 @@ List<BookGroup> _reference(Map<String, BookGroup> groups, SearchSortMode mode) {
   );
 }
 
+/// 相关度档的参照实现：相关性 → 源权重 → 更新时间新者靠前 → 到达顺序。
+List<BookGroup> _referenceRelevance(Map<String, BookGroup> groups) {
+  final list = groups.values.toList();
+  final terms = SourceRepo.relevanceTerms(_keyword);
+  final rel = <BookGroup, int>{
+    for (final g in list)
+      g: SourceRepo.relevanceWithTerms(
+        terms,
+        g.name,
+        g.author,
+        aliases: g.items.expand((b) => b.aliases),
+        authorMatched: g.items.any((b) => b.authorMatched),
+      ),
+  };
+  final weight = <BookGroup, int>{
+    for (final g in list) g: SourceRepo.weightOfBook(g.items.first),
+  };
+  final latest = <BookGroup, int?>{
+    for (final g in list)
+      g: g.items
+          .map((b) => parseSearchTimeMillis(b.updateTime))
+          .whereType<int>()
+          .fold<int?>(null, (a, b) => a == null || b > a ? b : a),
+  };
+  final order = List<int>.generate(list.length, (i) => i);
+  order.sort((a, b) {
+    final x = list[a], y = list[b];
+    final r = rel[y]!.compareTo(rel[x]!);
+    if (r != 0) return r;
+    final w = weight[y]!.compareTo(weight[x]!);
+    if (w != 0) return w;
+    final tx = latest[x], ty = latest[y];
+    if (tx == null && ty != null) return 1;
+    if (tx != null && ty == null) return -1;
+    if (tx != null && ty != null && tx != ty) return ty.compareTo(tx);
+    return a.compareTo(b);
+  });
+  return [for (final i in order) list[i]];
+}
+
 List<List<BookGroup>> _run(List<List<Book>> batches) {
   final index = SearchResultIndex(_keyword);
   final frames = <List<BookGroup>>[];
@@ -86,7 +126,9 @@ void main() {
       expect(index.sorted(SearchSortMode.timeAsc), same(actual));
     }
     for (final mode in SearchSortMode.values.reversed) {
-      final expected = _reference(groups, mode);
+      final expected = mode == SearchSortMode.relevance
+          ? _referenceRelevance(groups)
+          : _reference(groups, mode);
       expect(index.sorted(mode).map((g) => g.key), expected.map((g) => g.key));
     }
   });

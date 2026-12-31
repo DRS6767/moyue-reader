@@ -39,6 +39,54 @@ List<BookGroup> _reference(Map<String, BookGroup> groups, SearchSortMode mode) {
   );
 }
 
+/// 相关度档的参照实现：相关性 → 源权重 → 更新时间新者靠前 → 到达顺序。
+List<BookGroup> _referenceRelevance(
+  Map<String, BookGroup> groups, {
+  required String keyword,
+}) {
+  final list = groups.values.toList();
+  final terms = SourceRepo.relevanceTerms(keyword);
+  final rel = <BookGroup, int>{
+    for (final g in list)
+      g: SourceRepo.relevanceWithTerms(
+        terms,
+        g.name,
+        g.author,
+        aliases: g.items.expand((b) => b.aliases),
+        authorMatched: g.items.any((b) => b.authorMatched),
+      ),
+  };
+  final weight = <BookGroup, int>{
+    for (final g in list) g: SourceRepo.weightOfBook(g.items.first),
+  };
+  final latest = <BookGroup, int?>{
+    for (final g in list)
+      g: g.items
+          .map((b) => parseSearchTimeMillis(b.updateTime))
+          .whereType<int>()
+          .fold<int?>(null, (a, b) => a == null || b > a ? b : a),
+  };
+  final order = List<int>.generate(list.length, (i) => i);
+  order.sort((a, b) {
+    final x = list[a], y = list[b];
+    final r = rel[y]!.compareTo(rel[x]!);
+    if (r != 0) return r;
+    final w = weight[y]!.compareTo(weight[x]!);
+    if (w != 0) return w;
+    final tx = latest[x], ty = latest[y];
+    if (tx == null && ty != null) return 1;
+    if (tx != null && ty == null) return -1;
+    if (tx != null && ty != null && tx != ty) return ty.compareTo(tx);
+    return a.compareTo(b);
+  });
+  return [for (final i in order) list[i]];
+}
+
+List<BookGroup> _expected(Map<String, BookGroup> groups, SearchSortMode mode) =>
+    mode == SearchSortMode.relevance
+        ? _referenceRelevance(groups, keyword: _keyword)
+        : _reference(groups, mode);
+
 Book _book({
   required String name,
   required String sourceUrl,
@@ -128,7 +176,7 @@ void main() {
       for (final mode in SearchSortMode.values) {
         expect(
           index.sorted(mode).map((g) => g.key),
-          _reference(groups, mode).map((g) => g.key),
+          _expected(groups, mode).map((g) => g.key),
           reason: '批次 ${batches.indexOf(batch) + 1}，模式 $mode',
         );
       }
@@ -180,7 +228,7 @@ void main() {
     for (final mode in SearchSortMode.values) {
       expect(
         index.sorted(mode).map((g) => g.key),
-        _reference(groups, mode).map((g) => g.key),
+        _expected(groups, mode).map((g) => g.key),
         reason: '替换后模式 $mode',
       );
     }

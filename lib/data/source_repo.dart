@@ -12,6 +12,7 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../core/atomic_io.dart';
 import '../core/native.dart';
+import '../recommend/content_gate.dart' show isLegitPlatform;
 import '../assistant/search/page_pager.dart'
     show findContentNextPage, findTocPages;
 import '../assistant/search/toc_reader.dart' show fallbackTocForRule;
@@ -184,6 +185,15 @@ class SourceRepo {
   static const String renrenSourceUrl = 'https://v1.renrenapi.com';
   static const int kRenrenWeight = 1000;
 
+  /// 【v1.35.24】正规 / 官方授权平台（起点、SF 轻小说、刺猬猫、飞卢、17K、
+  /// QQ 阅读……见 `recommend/content_gate.dart` 的 [isLegitPlatform] 白名单）
+  /// 排在聚合站前面，但低于番茄 / 七猫 / 人人书库这三个内置官方源。
+  ///
+  /// 用户口径「所有书的原作一定排前面，正规源排前面」：同一本书在正规平台
+  /// 和采集站都能搜到时，卡片打头的版本用正规平台的；相关性同档时，有正规
+  /// 平台版本的书也排在只有采集站版本的书前面（见 SearchResultIndex）。
+  static const int kLegitWeight = 900;
+
   static const Map<String, int> sourceWeights = <String, int>{
     renrenSourceUrl: kRenrenWeight,
     fanqieSourceUrl: kFanqieWeight,
@@ -191,7 +201,15 @@ class SourceRepo {
   };
 
   static int weightOfSource(String url) => sourceWeights[url] ?? 0;
-  static int weightOfBook(Book book) => weightOfSource(book.sourceUrl);
+
+  /// 一本书的排序权重：内置官方源 > 其它正规平台 > 聚合站（0）。
+  static int weightOfBook(Book book) {
+    final w = weightOfSource(book.sourceUrl);
+    if (w > 0) return w;
+    return isLegitPlatform(book.sourceUrl, sourceName: book.sourceName)
+        ? kLegitWeight
+        : 0;
+  }
 
   /// 【v1.30.3】实网探活分级：`assets/source_ranks.json`，由
   /// `tool/_rank_sources.dart` 逐条真连生成。

@@ -150,8 +150,14 @@ class _SearchPageState extends State<SearchPage>
   /// 默认 null —— 用户要的「默认选择所有书源」。
   String? _onlyUrl;
 
-  /// 搜索结果排序：默认时间正序（最早在前）。
-  SearchSortMode _sort = SearchSortMode.timeAsc;
+  /// 搜索结果排序：默认按「相关度」——搜「蛊真人」时书名精确命中的正主
+  /// 排最前，其次才是「蛊真人xxx」与二创；同档正规平台靠前。
+  SearchSortMode _sort = SearchSortMode.relevance;
+
+  /// 漫画分支只认时间档（图源没有书名相关性字段）：小说/听书里选的
+  /// 「相关度」落到漫画上时按时间正序处理，不把未知档位塞给漫画排序器。
+  SearchSortMode get _mangaSort =>
+      _sort == SearchSortMode.relevance ? SearchSortMode.timeAsc : _sort;
 
   int? _mangaTimeOf(MangaBrief b) {
     if (b.updateAt <= 0) return null;
@@ -379,7 +385,7 @@ class _SearchPageState extends State<SearchPage>
   void _onMangaProgress(int gen, List<MangaBrief> list, int done, int total) {
     if (!mounted || gen != _runId || !_searching) return;
     _mangaAnchor.capture(_mangaGridKey, _mangaOrder);
-    _mangaOrder.update(list, _sort, _mangaTimeOf);
+    _mangaOrder.update(list, _mangaSort, _mangaTimeOf);
     setState(() {
       _mangaResults = list;
       _done = done;
@@ -593,9 +599,14 @@ class _SearchPageState extends State<SearchPage>
       });
     });
 
-    // 并发提到 12：几十个内置源 / 上千个可导入源时，串行 6 条会让用户等十几秒。
-    // 单源仍有 15s 单请求超时；整轮不再按 18s 截断，跑到所有 targets 都结算
-    // 为止，18s 后只是换提示语，用户可随时点「停止搜索」提前收工。
+    // 【v1.35.24】并发 12 → 24：实网逐源实测（348 个启用源、并发 12）整轮
+    // 约 98–100s，单源耗时 p50≈1.8s、p90≈8.3s，但尾部有一批 8–15s 的慢源，
+    // 整轮耗时 = 全部单源耗时之和 ÷ 并发数（实测 1066s 槽位时间 ÷ 12 ≈ 89s）。
+    // 并发 24 同机复测 85s（本机出口已出现争用，单源 p50 抬到 3.8s；32 并发
+    // 掉源更多，没取）；延迟/带宽更好的手机上收益应接近线性。
+    // 单源仍有 15s 单请求超时（就爱读等 8–15s 的慢站要靠它跑完，不能再砍）；
+    // 整轮不按 18s 截断，跑到所有 targets 都结算为止，18s 后只是换提示语，
+    // 用户可随时点「停止搜索」提前收工。
     //
     // 这里只包住「拿到流」这一段：源数据/适配层在派发前同步抛错时，旧实现会
     // 让搜索态与全部计时器一直挂着（最长等到 10 分钟硬兜底），界面停在转圈且
@@ -607,7 +618,7 @@ class _SearchPageState extends State<SearchPage>
         key,
         kind: _kind,
         onlySource: _effectiveOnlyUrl,
-        concurrency: 12,
+        concurrency: 24,
         onTargetCount: (count) => _total = count,
       );
     } catch (e) {
@@ -1280,7 +1291,7 @@ class _SearchPageState extends State<SearchPage>
       );
     }
     final cols = _mangaColumns();
-    _mangaOrder.update(_mangaResults, _sort, _mangaTimeOf);
+    _mangaOrder.update(_mangaResults, _mangaSort, _mangaTimeOf);
     final sorted = _mangaOrder.sorted;
     final keys = _mangaOrder.keys;
     final keyIndex = _mangaOrder.indexByKey;
@@ -1293,7 +1304,7 @@ class _SearchPageState extends State<SearchPage>
               summary: _searching
                   ? '已找到 ${sorted.length} 部漫画 · 已查 $_done/$_total 个图源'
                   : '找到 ${sorted.length} 部漫画 · 已查 $_done 个图源',
-              value: _sort,
+              value: _mangaSort,
               allowHot: false,
               onChanged: (m) => setState(() => _sort = m),
             ),
@@ -1630,6 +1641,8 @@ class _SearchPageState extends State<SearchPage>
             SearchResultHeader(
               summary: '找到 ${_results.length} $unit · 已查 $_done 个来源',
               value: _sort,
+              // 小说/听书：相关度（默认）+ 时间正序 + 时间倒序 + 热度评分。
+              modes: SearchSortMode.values,
               onChanged: (m) => setState(() => _sort = m),
             ),
             if (_relaxedFrom.isNotEmpty || _totalTimedOut > 0 || _failed > 0)

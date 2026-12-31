@@ -1,7 +1,8 @@
 /// 搜索结果的排序/筛选共用逻辑。
 ///
 /// 搜索页按可用字段提供以下排序：
-///  · 时间正序（默认）
+///  · 相关度（小说搜索默认：书名精确 > 前缀 > 包含 > 作者，同档再比来源权重）
+///  · 时间正序
 ///  · 时间倒序
 ///  · 热度/评分（高到低）
 ///
@@ -21,6 +22,9 @@ import 'ios27/icons.dart';
 import 'widgets.dart';
 
 enum SearchSortMode {
+  /// 与关键词的文本相关性优先（聚合小说搜索的默认档）：
+  /// 搜「蛊真人」时书名精确命中的正主排最前，其次才是「蛊真人xxx」与二创。
+  relevance('相关度'),
   timeAsc('时间正序'),
   timeDesc('时间倒序'),
   hot('热度评分');
@@ -28,6 +32,14 @@ enum SearchSortMode {
   final String label;
   const SearchSortMode(this.label);
 }
+
+/// 只支持时间 / 热度排序的页面（文献库、漫画书城）用的档位：
+/// 它们的排序入口不传 `modes` 时沿用它，「相关度」只在聚合小说搜索里提供。
+const List<SearchSortMode> kTimeBasedSortModes = <SearchSortMode>[
+  SearchSortMode.timeAsc,
+  SearchSortMode.timeDesc,
+  SearchSortMode.hot,
+];
 
 /// 把常见更新时间文案解析成毫秒时间戳；解析不了返回 null。
 int? parseSearchTimeMillis(String? raw, {DateTime? reference}) {
@@ -168,6 +180,9 @@ double? searchHotScore({String? rating, String? heat}) {
 }
 
 /// 空值始终放最后。流式搜索与整表排序共用相同的主键规则。
+///
+/// 只用于时间 / 热度键；[SearchSortMode.relevance] 由 SearchResultIndex
+/// 按文本相关性单独比较，不经过这里。
 int compareSearchKeys(num? a, num? b, SearchSortMode mode) {
   if (a == null) return b == null ? 0 : 1;
   if (b == null) return -1;
@@ -201,12 +216,17 @@ class SearchResultHeader extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.allowHot = true,
+    this.modes = kTimeBasedSortModes,
   });
 
   final String summary;
   final SearchSortMode value;
   final ValueChanged<SearchSortMode> onChanged;
   final bool allowHot;
+
+  /// 排序菜单可选的档位。默认只给时间 / 热度（文献、漫画页沿用的旧档位）；
+  /// 聚合小说搜索传 `SearchSortMode.values`，把「相关度」放到第一档。
+  final List<SearchSortMode> modes;
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +241,7 @@ class SearchResultHeader extends StatelessWidget {
           value: value,
           onChanged: onChanged,
           allowHot: allowHot,
+          modes: modes,
         ),
       ],
     );
@@ -231,13 +252,27 @@ class SearchSortButton extends StatelessWidget {
   final SearchSortMode value;
   final ValueChanged<SearchSortMode> onChanged;
   final bool allowHot;
+  final List<SearchSortMode> modes;
 
   const SearchSortButton({
     super.key,
     required this.value,
     required this.onChanged,
     this.allowHot = true,
+    this.modes = kTimeBasedSortModes,
   });
+
+  static IconData _iconOf(SearchSortMode mode) => switch (mode) {
+    SearchSortMode.hot => IosIcons.star_rounded,
+    SearchSortMode.relevance => IosIcons.auto_awesome_rounded,
+    _ => IosIcons.schedule_rounded,
+  };
+
+  /// 默认档不高亮（与旧版「时间正序」默认时不高亮一致）。
+  bool get _isDefaultMode =>
+      modes.contains(SearchSortMode.relevance)
+          ? value == SearchSortMode.relevance
+          : value == SearchSortMode.timeAsc;
 
   Future<void> _open(BuildContext context) async {
     final picked = await showIosSheet<SearchSortMode>(
@@ -254,16 +289,14 @@ class SearchSortButton extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                   child: Text('排序方式', style: T.section),
                 ),
-                for (final mode in SearchSortMode.values)
+                for (final mode in modes)
                   if (allowHot || mode != SearchSortMode.hot)
                     Padding(
                       padding: const EdgeInsets.only(
                         bottom: Ios27Spacing.tight,
                       ),
                       child: SearchOptionTile(
-                        icon: mode == SearchSortMode.hot
-                            ? IosIcons.star_rounded
-                            : IosIcons.schedule_rounded,
+                        icon: _iconOf(mode),
                         label: mode.label,
                         selected: mode == value,
                         onTap: () => Navigator.of(sheetContext).pop(mode),
@@ -280,11 +313,13 @@ class SearchSortButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SearchFilterButton(
-    icon: value == SearchSortMode.hot
-        ? IosIcons.star_rounded
-        : IosIcons.swap_vert_rounded,
+    icon: switch (value) {
+      SearchSortMode.hot => IosIcons.star_rounded,
+      SearchSortMode.relevance => IosIcons.auto_awesome_rounded,
+      _ => IosIcons.swap_vert_rounded,
+    },
     label: value.label,
-    active: value != SearchSortMode.timeAsc,
+    active: !_isDefaultMode,
     onTap: () => _open(context),
   );
 }

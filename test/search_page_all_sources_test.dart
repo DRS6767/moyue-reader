@@ -107,49 +107,43 @@ void main() {
     await SearchDisclaimer.instance.markShown();
   });
 
-  testWidgets('超过 18 秒不截断：40 个源分 4 波全部搜完', (tester) async {
+  testWidgets('超过 18 秒不截断：40 个源两波全部搜完', (tester) async {
     _repo.reset(_sources(40));
     await _open(tester);
     final repo = _repo;
-    expect(repo.started.length, 12, reason: '并发 12：第一波派发 12 个源');
+    expect(repo.started.length, 24, reason: '并发 24：第一波派发 24 个源');
     expect(find.text('停止搜索'), findsOneWidget);
 
-    // 第 1 波：t=0 派发，t=14s 回来（< 15s 单源超时）→ 立刻补派 12 个。
+    // 第 1 波：t=0 派发，t=14s 全部回来（< 15s 单源超时）→ 立刻补派剩余 16 个。
     await tester.pump(const Duration(seconds: 14));
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 24; i++) {
       repo.reply(i);
     }
     await tester.pump();
     await tester.pump();
-    expect(repo.started.length, 24);
+    expect(repo.started.length, 40, reason: '24 个空位补派剩余 16 个，40 个源全部派发');
     expect(find.text('停止搜索'), findsOneWidget);
-    expect(find.text('找到 12 本书 · 已查 12 个来源'), findsNothing);
+    expect(find.text('找到 40 本书 · 已查 40 个来源'), findsNothing);
 
-    // 第 2 波：t=14 派发，t=19s 回来 —— 已过旧版的 18s 截断点。
-    await tester.pump(const Duration(seconds: 5));
-    for (var i = 12; i < 24; i++) {
+    // 第 2 波：t=14 派发，t=16s 回来 8 个。
+    await tester.pump(const Duration(seconds: 2));
+    for (var i = 24; i < 32; i++) {
       repo.reply(i);
     }
     await tester.pump();
     await tester.pump();
-    expect(repo.started.length, 36);
+    expect(find.text('停止搜索'), findsOneWidget);
+
+    // t=19s：已过旧版的 18s 截断点，慢提示换成「仍在继续搜索剩余来源」。
+    await tester.pump(const Duration(seconds: 3));
     expect(find.text('仍在继续搜索剩余来源，结果会陆续出现'), findsOneWidget);
     expect(find.text('停止搜索'), findsOneWidget);
     expect(find.textContaining('个来源未返回'), findsNothing);
-    expect(find.text('找到 12 本书 · 已查 12 个来源'), findsNothing);
+    expect(find.text('找到 40 本书 · 已查 40 个来源'), findsNothing);
 
-    // 第 3 波：t=19 派发，t=22s 回来 → 补派最后 4 个。
-    await tester.pump(const Duration(seconds: 3));
-    for (var i = 24; i < 36; i++) {
-      repo.reply(i);
-    }
-    await tester.pump();
-    await tester.pump();
-    expect(repo.started.length, 40);
-
-    // 第 4 波：t=22 派发，t=24s 回来 → 流关闭，整轮正常结束。
+    // 第 2 波剩下的 8 个在 t=21s 回来 → 流关闭，整轮正常结束（>18s 也不截断）。
     await tester.pump(const Duration(seconds: 2));
-    for (var i = 36; i < 40; i++) {
+    for (var i = 32; i < 40; i++) {
       repo.reply(i);
     }
     await tester.pump();
@@ -167,15 +161,15 @@ void main() {
     _repo.reset(_sources(30));
     await _open(tester);
     final repo = _repo;
-    expect(repo.started.length, 12);
+    expect(repo.started.length, 24);
 
-    // 先回来 5 个源：每回来一个就补派下一个（派发数 12 → 17）。
+    // 先回来 5 个源：每回来一个就补派下一个（派发数 24 → 29）。
     for (var i = 0; i < 5; i++) {
       repo.reply(i);
     }
     await tester.pump();
     await tester.pump();
-    expect(repo.started.length, 17);
+    expect(repo.started.length, 29);
 
     await tester.tap(find.text('停止搜索'));
     await tester.pump();
@@ -183,7 +177,7 @@ void main() {
     expect(find.text('停止搜索'), findsNothing);
     expect(find.text('找到 5 本书 · 已查 5 个来源'), findsOneWidget);
     expect(find.text('25 个来源未返回'), findsOneWidget);
-    expect(repo.started.length, 17, reason: '停止后不再派发新源');
+    expect(repo.started.length, 29, reason: '停止后不再派发新源');
 
     // 还在挂起的请求后来全部返回：结果 / 计数 / 派发数都不能再变。
     final before = repo.started.length;
