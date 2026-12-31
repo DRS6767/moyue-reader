@@ -6,7 +6,6 @@ import 'dart:typed_data' show Uint8List;
 import 'package:crypto/crypto.dart' as crypto;
 
 import '../core/cipher_native.dart' as cn;
-import '../core/codec_native.dart' as codec_native;
 import 'fanqie_markup_native.dart';
 import 'fanqie_tables.dart' show FqTables;
 
@@ -68,7 +67,6 @@ class FqBytes {
       Uint8List.fromList(gzip.encode(data));
 
   static Uint8List gzipDecode(List<int> data) =>
-      codec_native.nativeGzipDecompress(data) ??
       Uint8List.fromList(gzip.decode(data));
 
   /// Standard AES-128/192/256 CBC. [pad] controls PKCS#7 padding.
@@ -183,7 +181,7 @@ class FqBytes {
   static String base64(List<int> bytes) => base64Encode(bytes);
 
   static Uint8List fromBase64(String s) =>
-      codec_native.nativeBase64Decode(s) ?? Uint8List.fromList(base64Decode(s));
+      Uint8List.fromList(base64Decode(s));
 
   static Uint8List fromHex(String s) {
     final out = <int>[];

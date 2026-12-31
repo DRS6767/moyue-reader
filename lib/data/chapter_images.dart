@@ -19,8 +19,6 @@ library;
 
 import 'dart:convert';
 
-import '../core/codec_native.dart' as codec_native;
-
 /// 图片章正文行的前缀。
 const String kImageLinePrefix = 'image://';
 
@@ -110,8 +108,6 @@ bool imageLineHoldsBase64(String line) =>
 List<int> imageLineBytes(String line) {
   if (!imageLineHoldsBase64(line)) return const [];
   final tag = imageLineTag(line);
-  final native = codec_native.nativeBase64Decode(tag);
-  if (native != null) return native;
   try {
     return base64Decode(tag);
   } catch (_) {

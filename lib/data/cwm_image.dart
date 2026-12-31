@@ -29,7 +29,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
-import '../core/codec_native.dart' as codec_native;
 import 'fanqie_crypto.dart';
 import 'go_web_channel.dart';
 
@@ -406,11 +405,7 @@ String myDecrypt(Object? content, List keys, String accessKey) {
   ];
   for (final idx in picks) {
     try {
-      final raw =
-          (current.length >= 256
-              ? codec_native.nativeBase64Decode(current)
-              : null) ??
-          base64Decode(current);
+      final raw = base64Decode(current);
       final key = base64Decode('${keys[idx]}');
       // 密文 = 16 字节 IV + 若干块密文；短于一个块说明这轮已被上一轮弄坏
       if (raw.length <= 16 || key.isEmpty) return '';

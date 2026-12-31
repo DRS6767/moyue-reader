@@ -22,7 +22,6 @@ import 'package:fast_gbk/fast_gbk.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
-import '../core/codec_native.dart' as codec_native;
 import 'biquge345_native.dart';
 import 'chapter_error.dart';
 import 'chapter_images.dart';
@@ -4630,11 +4629,7 @@ String _ciweimaoDecrypt(String content, dynamic keys, String accessKey) {
   ];
   for (final idx in picks) {
     try {
-      final raw =
-          (current.length >= 256
-              ? codec_native.nativeBase64Decode(current)
-              : null) ??
-          base64Decode(current);
+      final raw = base64Decode(current);
       final key = base64Decode('${keys[idx]}');
       if (raw.length <= 16 || key.isEmpty) return '';
       final plain = FqBytes.aesCbcDecrypt(

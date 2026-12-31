@@ -10,7 +10,6 @@ import 'package:archive/archive.dart';
 import 'package:fast_gbk/fast_gbk.dart';
 import 'package:html/parser.dart' as hp;
 
-import '../core/codec_native.dart' as codec_native;
 import '../core/native.dart';
 import 'chapter_images.dart' show imageLine;
 import 'file_kind.dart';
@@ -758,8 +757,7 @@ Uint8List? _readEpubImage(
     if (comma < 0) return null;
     try {
       final raw = s.substring(comma + 1);
-      return codec_native.nativeBase64Decode(raw) ??
-          Uint8List.fromList(base64Decode(raw));
+      return Uint8List.fromList(base64Decode(raw));
     } catch (_) {
       return null;
     }
@@ -913,22 +911,14 @@ ImportedComic parseComicArchive(PickedFile pf, Uint8List bytes) {
     );
   }
 
-  final dirKeys = groups.keys.toList();
-  final dirOrder = codec_native.nativeNaturalSort(dirKeys);
-  final dirs = dirOrder != null
-      ? [for (final i in dirOrder) dirKeys[i]]
-      : (dirKeys..sort(_naturalCompare));
+  final dirs = groups.keys.toList()..sort(_naturalCompare);
   // 单层且图片很多 → 一本一话；多层 → 每层一话
   final List<String> names;
   final List<List<Uint8List>> images;
 
   List<Uint8List> sortedImages(String dir) {
-    final list = groups[dir]!;
-    final nameOrder = codec_native.nativeNaturalSort([
-      for (final e in list) e.name,
-    ]);
-    if (nameOrder != null) return [for (final i in nameOrder) list[i].data];
-    list.sort((a, b) => _naturalCompare(a.name, b.name));
+    final list = groups[dir]!
+      ..sort((a, b) => _naturalCompare(a.name, b.name));
     return [for (final e in list) e.data];
   }
 

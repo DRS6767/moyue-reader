@@ -1,13 +1,10 @@
-//! 通用编解码原生实现：
-//!   - `han_b64_decode`：严格对齐 Dart `base64Decode`（标准/URL 两种字母表、
-//!     必须 4 字节对齐且 padding / 末尾未用位规范；空串成功返回 0 字节）。
-//!   - `han_gzip_decompress`：单 member gzip 解压（miniz_oxide 裸 deflate +
-//!     gzip 头解析 + CRC32/ISIZE 校验）；不合法/多 member/超大返回 null，
-//!     调用方回落 `dart:io` gzip.decode。
-
-use std::slice;
-
-const MAX_GZIP_OUT: usize = 128 * 1024 * 1024;
+//! 通用编解码：`decode_b64`（严格对齐 Dart `base64Decode`：标准/URL 两种
+//! 字母表、必须 4 字节对齐且 padding / 末尾未用位规范；空串成功返回 0 字节）。
+//!
+//! v1.35.25 回退：原先导出的 `han_b64_decode` / `han_gzip_decompress` 在 wasm
+//! 实测不如桌面 Dart 原生实现（128KB Base64 2.44ms vs 1.46ms；gzip 0.82ms
+//! vs 0.27ms），已删除导出，Dart 侧改回 `dart:convert` / `dart:io`。
+//! `decode_b64` 仍被 `jm.rs` / `api_content.rs` 内部复用，保留。
 
 #[inline]
 fn b64val(c: u8) -> Option<u8> {
@@ -65,160 +62,6 @@ pub(crate) fn decode_b64(input: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn alloc_return(out: &[u8], out_len: *mut usize) -> *mut u8 {
-    if out_len.is_null() {
-        return std::ptr::null_mut();
-    }
-    let cap = if out.is_empty() { 1 } else { out.len() };
-    let ptr = crate::han_alloc(cap);
-    if ptr.is_null() {
-        return std::ptr::null_mut();
-    }
-    if !out.is_empty() {
-        // SAFETY: ptr is valid for out.len() bytes.
-        unsafe {
-            std::ptr::copy_nonoverlapping(out.as_ptr(), ptr, out.len());
-        }
-    }
-    unsafe {
-        *out_len = out.len();
-    }
-    ptr
-}
-
-/// 严格 Base64 解码；非法输入返回 null（调用方回落 Dart 并保留原异常）。
-///
-/// # Safety
-/// `input_ptr`/`input_len` 描述可读字节（为空时可为 null）；`out_len` 非空可写。
-#[no_mangle]
-pub unsafe extern "C" fn han_b64_decode(
-    input_ptr: *const u8,
-    input_len: usize,
-    out_len: *mut usize,
-) -> *mut u8 {
-    if out_len.is_null() {
-        return std::ptr::null_mut();
-    }
-    if input_ptr.is_null() && input_len != 0 {
-        return std::ptr::null_mut();
-    }
-    let input = if input_len == 0 {
-        &[][..]
-    } else {
-        slice::from_raw_parts(input_ptr, input_len)
-    };
-    match decode_b64(input) {
-        Some(v) => alloc_return(&v, out_len),
-        None => std::ptr::null_mut(),
-    }
-}
-
-fn rd_u16(b: &[u8], off: usize) -> Option<u16> {
-    if off + 2 > b.len() {
-        return None;
-    }
-    Some(u16::from_le_bytes([b[off], b[off + 1]]))
-}
-
-fn rd_u32(b: &[u8], off: usize) -> Option<u32> {
-    if off + 4 > b.len() {
-        return None;
-    }
-    Some(u32::from_le_bytes([
-        b[off],
-        b[off + 1],
-        b[off + 2],
-        b[off + 3],
-    ]))
-}
-
-/// 解析 gzip 头并返回 deflate 数据起点；不合法返回 None。
-fn gzip_header_end(b: &[u8]) -> Option<usize> {
-    if b.len() < 18 || b[0] != 0x1f || b[1] != 0x8b || b[2] != 8 {
-        return None;
-    }
-    let flags = b[3];
-    if (flags & 0xe0) != 0 {
-        return None;
-    }
-    let mut p = 10usize;
-    if flags & 4 != 0 {
-        let xlen = rd_u16(b, p)? as usize;
-        p += 2 + xlen;
-    }
-    if flags & 8 != 0 {
-        while p < b.len() && b[p] != 0 {
-            p += 1;
-        }
-        if p >= b.len() {
-            return None;
-        }
-        p += 1;
-    }
-    if flags & 16 != 0 {
-        while p < b.len() && b[p] != 0 {
-            p += 1;
-        }
-        if p >= b.len() {
-            return None;
-        }
-        p += 1;
-    }
-    if flags & 2 != 0 {
-        p += 2;
-    }
-    if p + 8 > b.len() {
-        return None;
-    }
-    Some(p)
-}
-
-fn gunzip(data: &[u8]) -> Option<Vec<u8>> {
-    let start = gzip_header_end(data)?;
-    let trailer = data.len() - 8;
-    if start >= trailer {
-        return None;
-    }
-    let body = &data[start..trailer];
-    let out = miniz_oxide::inflate::decompress_to_vec_with_limit(body, MAX_GZIP_OUT).ok()?;
-    let crc = rd_u32(data, trailer)?;
-    let isize = rd_u32(data, trailer + 4)?;
-    if (out.len() as u32) != isize {
-        return None;
-    }
-    if crate::zip::crc32(&out) != crc {
-        return None;
-    }
-    Some(out)
-}
-
-/// Gzip 单 member 解压；失败返回 null（调用方回落 `dart:io` gzip.decode）。
-///
-/// # Safety
-/// `input_ptr`/`input_len` 描述可读字节；`out_len` 非空可写。
-#[no_mangle]
-pub unsafe extern "C" fn han_gzip_decompress(
-    input_ptr: *const u8,
-    input_len: usize,
-    out_len: *mut usize,
-) -> *mut u8 {
-    if out_len.is_null() {
-        return std::ptr::null_mut();
-    }
-    if input_ptr.is_null() && input_len != 0 {
-        return std::ptr::null_mut();
-    }
-    let input = if input_len == 0 {
-        &[][..]
-    } else {
-        slice::from_raw_parts(input_ptr, input_len)
-    };
-    match gunzip(input) {
-        Some(v) => alloc_return(&v, out_len),
-        None => std::ptr::null_mut(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,14 +80,5 @@ mod tests {
         assert!(decode_b64(b"AAB=").is_none());
         assert!(decode_b64(b"==== ").is_none());
         assert!(decode_b64(b"Y Q==").is_none());
-    }
-
-    #[test]
-    fn gzip_rejects_garbage() {
-        assert!(gunzip(b"").is_none());
-        assert!(gunzip(b"\x1f\x8b\x08\x00").is_none());
-        let mut bad = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3];
-        bad.extend_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]);
-        assert!(gunzip(&bad).is_none());
     }
 }

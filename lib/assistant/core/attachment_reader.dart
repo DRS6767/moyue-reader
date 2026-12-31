@@ -19,7 +19,6 @@ import 'package:archive/archive.dart';
 import '../../core/native.dart';
 import '../../data/file_kind.dart';
 import '../../data/importer.dart' show decodeText;
-import '../../data/markup_text_native.dart';
 import '../../data/zip_native.dart';
 
 /// 读取失败（不支持的类型 / 空文件 / 解不开）。
@@ -300,8 +299,6 @@ class AttachmentReader {
 
   /// 去标签 + 解常见实体。够用就好，不引 HTML 解析器。
   static String _stripHtml(String s) {
-    final native = nativeMarkupText(s);
-    if (native != null) return native;
     var t = s
         .replaceAll(_kScriptStyleRe, '')
         .replaceAll(_kBrRe, '\n')

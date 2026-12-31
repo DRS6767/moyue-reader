@@ -35,7 +35,6 @@ import 'dart:isolate' show Isolate;
 
 import 'speaker.dart';
 import 'speaker_names_native.dart' as snn;
-import 'speaker_scan_native.dart';
 import 'split.dart';
 
 // ---------------------------------------------------------------------- //
@@ -757,26 +756,19 @@ class _Scanner {
     // 下游只用 `_lexicon.keys` 遍历（分数值从不读），所以只传名字即可，
     // 后面的判定链留在 Dart 一个字节不改。拿不到就用原实现。
     final nativeNames = snn.nativeLearnNames(text);
-    final List<String> names;
     if (nativeNames != null) {
       // 构造插入有序的 Map（分数用不到，给个占位 1；keys 顺序才是关键）。
       _lexicon = <String, int>{for (final n in nativeNames) n: 1};
-      names = nativeNames;
     } else {
       _lexicon = _learnNames(text);
-      names = _lexicon.keys.toList(growable: false);
     }
 
-    // 判定链原生优先：一次 FFI 出整章全部 marks（与下面 Dart 扫描逐字段一致，
-    // 对拍见 tool/hanmap_rs/verify_speaker_scan81.mjs，583 例 mismatch=0）。
-    // 非 Android / 旧 so 无符号 / 异常 / 输出越界时返回 null，继续走 Dart 原实现。
-    final nativeMarks = SpeakerScanNative.scan(text, names);
-    if (nativeMarks != null) return nativeMarks;
-
+    // 判定链留在 Dart：批 81 的 `han_speaker_scan` 实测与 Dart 持平
+    // （0.895 vs 0.892 ms/章，残差仅 3.2ms/章），v1.35.25 已回退删除。
     return _runDart();
   }
 
-  /// 原 Dart 判定链（native 未命中时的回落路径，循环体一字未改地保留）。
+  /// 原 Dart 判定链（`han_speaker_scan` 回退后的唯一实现，循环体一字未改）。
   List<SpeakerMark> _runDart() {
     var pStart = 0;
     while (pStart <= text.length) {

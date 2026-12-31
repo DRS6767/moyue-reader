@@ -26,7 +26,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/atomic_io.dart';
 import '../../core/native.dart';
-import '../../data/text_metrics_native.dart';
 import 'llm_fc.dart';
 
 /// 一段会话的滚动摘要。
@@ -237,13 +236,8 @@ class ContextCompactor {
   /// 请求直接顶到 400。
   static int estimateTokens(String s) {
     if (s.isEmpty) return 0;
-    // 【批 129】长串（工具结果 / 章节正文 / 长历史）走 Rust 单遍码点扫描：
-    // 每轮对话压缩规划都要扫全部历史，Dart 逐码元分支在长文本上占明显
-    // 时间；短串仍留 Dart，避免 FFI 编码/拷贝的固定开销。口径逐字一致。
-    if (s.length >= kNativeTokensMinChars) {
-      final v = nativeEstimateTokens(s);
-      if (v != null) return v;
-    }
+    // 批 129 的 `han_estimate_tokens` 未留实测收益、口径与下面纯 Dart 单遍
+    // 扫描完全一致，v1.35.25 回退删除，统一走这里。
     var cjk = 0;
     var other = 0;
     // 【批 79】按 UTF-16 码元走，替代 `runes` 迭代器：上下文估算每轮都会扫
