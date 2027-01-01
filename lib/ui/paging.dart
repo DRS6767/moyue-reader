@@ -78,10 +78,13 @@ List<PageSlice> paginateSlices({
   TextScaler textScaler = TextScaler.noScaling,
   double firstPageInset = 0,
 }) {
-  if (text.trim().isEmpty) return [PageSlice(text, 0)];
   final w = size.width;
   final h = size.height;
   if (w <= 0 || h <= 0) return [PageSlice(text, 0)];
+
+  // 只去右侧空白就能判空，避免因段首缩进而复制整章。排版仍用原文。
+  final tail = text.trimRight();
+  if (tail.isEmpty) return [PageSlice(text, 0)];
 
   // O(N)：全文只排一次版
   final tp = TextPainter(
@@ -101,9 +104,8 @@ List<PageSlice> paginateSlices({
 
   // 不足一页直接返回
   if (tp.height <= firstH) {
-    final tail = text.trimRight();
     tp.dispose();
-    return [if (tail.trim().isNotEmpty) PageSlice(tail, 0)];
+    return [PageSlice(tail, 0)];
   }
 
   final metrics = tp.computeLineMetrics();
@@ -126,6 +128,7 @@ List<PageSlice> paginateSlices({
 
   final pages = <PageSlice>[];
   var line = 0;
+  int? cachedStart;
   var guard = 0;
 
   // 墨迹安全边：字形实际画出的范围比 ascent/descent 深，手写体尤甚。
@@ -143,17 +146,21 @@ List<PageSlice> paginateSlices({
         bottomOf(last + 1) + inkSafe <= limit + 0.01) {
       last++;
     }
-    final start = startOfLine(line);
+    // 页尾就是下一页的行首，复用裁掉尾部空白前的原文偏移，空白页也要推进。
+    final start = cachedStart ?? startOfLine(line);
     var end = last + 1 < metrics.length ? startOfLine(last + 1) : text.length;
     if (end <= start) {
-      // 度量异常（浮点对齐问题）：至少前进一行，绝不死循环
+      // 度量异常时只前进一行，兜底的 end 不是真实行首，下轮重新查。
       end = start + 1;
       last = line;
+      cachedStart = null;
+    } else {
+      cachedStart = end;
     }
     if (end > text.length) end = text.length;
 
     final page = text.substring(start, end).trimRight();
-    if (page.trim().isNotEmpty) pages.add(PageSlice(page, start));
+    if (page.isNotEmpty) pages.add(PageSlice(page, start));
     line = last + 1;
   }
 

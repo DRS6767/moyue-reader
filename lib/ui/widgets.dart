@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../core/ios27.dart';
+import '../core/layout.dart';
 import '../core/theme.dart';
 import '../data/cover_store.dart';
 import '../data/cover_thumb_native.dart';
@@ -543,9 +544,7 @@ Widget heroFlightCover(
   //
   // 现在：往下钻到真正的 `Cover`（中间允许隔着 Pressable / IosPressable /
   // ClipRRect / SizedBox / Padding / Center / Align / DecoratedBox 这些
-  // 纯容器），拿到它的 url 和尺寸后，飞行期间画一张**不带 cacheWidth** 的
-  // `Image.memory` —— 同一份字节 -> 同一 imageCache 条目 -> 只解一次，
-  // 两侧共用，落地那一帧没有空窗。
+  // 纯容器），拿到它的 url 和尺寸后，按目标封面的解码档位绘制。
   final Widget child = hero.child;
   BorderRadius? clip;
   Cover? found;
@@ -595,7 +594,21 @@ Widget heroFlightCover(
 
   final cover = found;
   if (cover == null) return occluded(hero.child);
-  final bytes = CoverStore.instance.peek(cover.url.trim());
+  // 返回书架小格时 width 是 infinity。沿用落地 Cover 的格宽和字节，
+  // 避免转场单独解一张原尺寸图；大图和未知格宽保持原路径。
+  final cw = cover.cellWidth;
+  var decodeWidth = cover.width;
+  Uint8List? bytes;
+  if (flightDirection == HeroFlightDirection.pop &&
+      !cover.immediate &&
+      cover.width == double.infinity &&
+      cw != null &&
+      cw > 0 &&
+      cw <= Layout.bookCellMaxWidth) {
+    decodeWidth = cw;
+    bytes = CoverStore.instance.peekThumb(cover.url);
+  }
+  bytes ??= CoverStore.instance.peek(cover.url);
   if (bytes == null) {
     return occluded(hero.child); // 没有现成字节：交给它自己按档位取
   }
@@ -608,7 +621,7 @@ Widget heroFlightCover(
   // 「落地后」。现在这里按**目标侧 Cover 的同一档位**取宽，飞行末尾画的那张
   // 就是落地后要画的那张，纹理直接复用，一帧都不重解。
   final dpr = MediaQuery.devicePixelRatioOf(context);
-  final px = cover.width.isFinite ? coverDecodeWidth(cover.width, dpr) : null;
+  final px = decodeWidth.isFinite ? coverDecodeWidth(decodeWidth, dpr) : null;
   final img = Image.memory(
     bytes,
     fit: BoxFit.cover,
@@ -676,12 +689,15 @@ class BookRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (heroTag == null) cover else Hero(
-              tag: heroTag!,
-              flightShuttleBuilder: heroFlightCover,
-              createRectTween: heroCoverRectTween(heroTag!),
-              child: cover,
-            ),
+            if (heroTag == null)
+              cover
+            else
+              Hero(
+                tag: heroTag!,
+                flightShuttleBuilder: heroFlightCover,
+                createRectTween: heroCoverRectTween(heroTag!),
+                child: cover,
+              ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

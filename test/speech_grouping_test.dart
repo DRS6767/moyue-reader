@@ -20,8 +20,10 @@ void main() {
         expect(s.length, lessThanOrEqualTo(kSpeechMaxChars + 2));
       }
       // 拼回去不能丢正文（只丢首尾空白）
-      expect(segs.join().replaceAll(RegExp(r'\s'), ''),
-          text.replaceAll(RegExp(r'\s'), ''));
+      expect(
+        segs.join().replaceAll(RegExp(r'\s'), ''),
+        text.replaceAll(RegExp(r'\s'), ''),
+      );
     });
 
     test('超长无标点文本按 180 字硬切', () {
@@ -58,6 +60,48 @@ void main() {
       expect(segs[1].startsWith('」'), isFalse);
     });
 
+    test('到下限后保留完整对白、连续标点和嵌套引号，位置对应原文', () {
+      final first = '${'风' * 98}「等等……你听见『回来？！』」';
+      const second = '“听见了。”';
+      final text = '  $first\n $second  ';
+      expect(splitForSpeech(text), [first, second]);
+      expect(speechRanges(text), [
+        (2, 2 + first.length),
+        (4 + first.length, text.length - 2),
+      ]);
+    });
+
+    test('短对白跨上限时退到开引号前，不拆对白', () {
+      final lead = '风' * 22;
+      const quote = '“你听！外面好像有人。”';
+      final text = '$lead$quote';
+      expect(speechRanges(text, minimum: 20, maximum: 30), [
+        (0, lead.length),
+        (lead.length, text.length),
+      ]);
+    });
+
+    test('长句优先在逗号或双破折号停，不在顿号、时间和千分位停', () {
+      for (final pause in ['，', '——']) {
+        final lead = '${'甲' * 110}$pause';
+        final rest = '清晨、傍晚分别在08:30和18:30清点1,200件${'乙' * 80}。';
+        expect(splitForSpeech('$lead$rest'), [lead, rest]);
+      }
+    });
+
+    test('硬边界不超长、不拆句尾标点或 UTF-16 代理对', () {
+      final lead = '甲' * 179;
+      for (final tail in ['啊？！”', '𠮷']) {
+        final text = '$lead$tail';
+        expect(splitForSpeech(text), [lead, tail]);
+        expect(speechRanges(text), [(0, 179), (179, text.length)]);
+      }
+    });
+
+    test('切换语种时复合标点与闭引号仍属于原句', () {
+      expect(splitForSpeech('他说。 “Wait?!”然后转身。'), ['他说。', '“Wait?!”', '然后转身。']);
+    });
+
     test('空白不产生空段，区间与文本严格一一对应', () {
       const text = '  \n  第一句。  \n\n  第二句！  ';
       final ranges = speechRanges(text);
@@ -87,7 +131,8 @@ void main() {
   group('speechRanges 语种切分（整句换音色）', () {
     test('中英混排：英文整句独立成段，前后中文不混进去', () {
       final zh1 = '他推开那扇门，外面是一片漆黑的风雨。' * 4;
-      final en = 'She opened the door and looked outside. The street was empty.';
+      final en =
+          'She opened the door and looked outside. The street was empty.';
       final zh2 = '他愣在门口，久久没有说话。' * 4;
       final segs = splitForSpeech('$zh1$en$zh2');
       expect(segs.length, 3);
@@ -97,7 +142,8 @@ void main() {
     });
 
     test('连续英文句按字数合并，不退化成一句一段', () {
-      final sentence = 'He walked down the old street and looked at the windows.';
+      final sentence =
+          'He walked down the old street and looked at the windows.';
       final en = List.generate(6, (_) => sentence).join(' ');
       final segs = splitForSpeech(en);
       // 6 句合并成 2~3 段，而不是 6 段
@@ -129,8 +175,10 @@ void main() {
       for (final r in ranges) {
         expect(text.substring(r.$1, r.$2).trim(), isNotEmpty);
       }
-      expect(ranges.any((r) => text.substring(r.$1, r.$2).contains('English')),
-          isTrue);
+      expect(
+        ranges.any((r) => text.substring(r.$1, r.$2).contains('English')),
+        isTrue,
+      );
     });
   });
 
@@ -139,11 +187,11 @@ void main() {
       final queue = SerialTaskQueue();
       final log = <String>[];
       Future<int> job(int id) => queue.run(() async {
-            log.add('start$id');
-            await Future<void>.delayed(const Duration(milliseconds: 15));
-            log.add('end$id');
-            return id;
-          });
+        log.add('start$id');
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+        log.add('end$id');
+        return id;
+      });
 
       final results = await Future.wait([job(1), job(2), job(3)]);
       expect(results, [1, 2, 3]);
@@ -181,14 +229,17 @@ void main() {
     test('纯英文整章产出朗读段，不再报「没有可朗读的内容」', () {
       final text = List.generate(
         12,
-        (i) => 'Chapter $i. He opened the door and looked outside. '
+        (i) =>
+            'Chapter $i. He opened the door and looked outside. '
             'Nothing was there, but the wind kept blowing through the '
             'old house on the hill.',
       ).join('\n');
       final segs = splitForSpeech(text);
       expect(segs, isNotEmpty);
-      expect(segs.join().replaceAll(RegExp(r'\s'), ''),
-          text.replaceAll(RegExp(r'\s'), ''));
+      expect(
+        segs.join().replaceAll(RegExp(r'\s'), ''),
+        text.replaceAll(RegExp(r'\s'), ''),
+      );
     });
 
     test('英文标题作为首段插入', () {

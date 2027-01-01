@@ -1,21 +1,18 @@
-///
-/// 对标番茄小说的听书页：封面 + 章节名、可拖动的进度条、上一章/下一章、
-/// ±15 秒、倍速、音色、定时关闭。区别是这里的音频由我们自己合成：
-/// 第一次听要先「把整章合成成一个文件」，所以有进度提示；之后直接读缓存。
+/// 听书面板：播放控制常驻首屏，快捷入口只展开对应的一组设置。
 library;
 
 import 'dart:async';
 
-import 'package:moyue_reader/core/ios27.dart';
-import 'package:moyue_reader/ui/ios27/icons.dart';
-
 import 'package:flutter/material.dart';
 
+import '../core/ios27.dart';
 import '../core/theme.dart';
 import '../core/tts.dart';
 import '../tts/rom_guard.dart';
 import '../tts/speech_params.dart';
 import 'glass/glass_components.dart';
+import 'ios27/components.dart' show IosCell, IosIconTile, IosSurface;
+import 'ios27/icons.dart';
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
 import 'sleep_timer.dart';
@@ -52,8 +49,7 @@ class ListenPanel extends StatefulWidget {
   /// 下载本章音频（离线）
   final VoidCallback onDownload;
 
-  /// 收起面板（不停止朗读）。以前 ✕ 绑的是 onToggle，
-  /// 结果点「关闭」只会暂停/恢复播放，面板根本关不掉。
+  /// 收起面板（不停止朗读）。
   final VoidCallback? onClose;
 
   final VoidCallback onToggle;
@@ -95,10 +91,18 @@ class ListenPanel extends StatefulWidget {
   State<ListenPanel> createState() => _ListenPanelState();
 }
 
+enum _ListenSection { rate, voice, sleep, more }
+
 class _ListenPanelState extends State<ListenPanel> {
-  // 快捷倍速档统一取自 SpeechRange，含 3.5× / 4× 极速档（横向可滚）。
+  static const _gap = Ios27Spacing.tight;
+  static const _inset = Ios27Spacing.cell;
+  static const _hit = Ios27Sizes.touchTarget;
+  static const _playSize = Ios27Sizes.dockInner;
   static const _rates = SpeechRange.ratePresets;
-  bool _more = false;
+  final _shortcutsKey = GlobalKey();
+  _ListenSection? _section;
+  int? _sleepDraft;
+
   double? _dragging;
 
   /// 松手后到音频真正装载完成之间，先把这个位置钉在滑块上。
@@ -106,40 +110,75 @@ class _ListenPanelState extends State<ListenPanel> {
   /// 滑块会瞬间弹回原处，看起来就像「拖不动、没反应」。
   double? _pendingSeekMs;
   Timer? _seekGuard;
+  late (String, int) _track;
+  late int _panelChapter;
 
   @override
   void initState() {
     super.initState();
-    // showSheet 的 builder 直接返回传入的 child：父页面 setState 不会重建这个面板。
-    // 所以播放位置、合成进度、错误提示都必须由面板自己订阅。
-    widget.tts.addListener(_onTtsChanged);
-    if (widget.tts.voices.isEmpty) {
-      widget.tts.loadVoices().then((_) {
-        if (mounted) setState(() {});
-      });
+    _subscribe();
+  }
+
+  void _subscribe() {
+    // showSheet 不会随阅读页重建，位置、自动换章和错误由面板自己订阅。
+    final t = widget.tts;
+    _track = (t.bookId, t.activeChapterIndex);
+    _panelChapter = widget.chapterIndex;
+    t.addListener(_onTtsChanged);
+    if (t.voices.isEmpty) t.loadVoices().ignore();
+  }
+
+  @override
+  void didUpdateWidget(covariant ListenPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tts != widget.tts) {
+      oldWidget.tts.removeListener(_onTtsChanged);
+      _resetSeek();
+      _subscribe();
+    } else if (oldWidget.bookId != widget.bookId ||
+        oldWidget.chapterIndex != widget.chapterIndex) {
+      _panelChapter = widget.chapterIndex;
+      _resetSeek();
     }
+  }
+
+  void _resetSeek() {
+    _seekGuard?.cancel();
+    _seekGuard = null;
+    _pendingSeekMs = null;
+    _dragging = null;
   }
 
   void _onTtsChanged() {
     if (!mounted) return;
-    _clearPendingSeekIfReached();
+    final t = widget.tts;
+    final track = (t.bookId, t.activeChapterIndex);
+    if (track != _track) {
+      // 只跟随已接管的这本书。打开时就停在别章，仍由阅读页启动本章。
+      if (_track == (widget.bookId, _panelChapter) &&
+          t.bookId == widget.bookId) {
+        _panelChapter = t.activeChapterIndex;
+      }
+      _track = track;
+      _resetSeek();
+    }
+    final target = _pendingSeekMs;
+    // 换到目标句时文件可能还没装载，位置真正到达后才能撤掉 pending。
+    if (target != null && (t.position.inMilliseconds - target).abs() <= 1500) {
+      _resetSeek();
+    }
     setState(() {});
   }
 
-  void _clearPendingSeekIfReached() {
-    final target = _pendingSeekMs;
-    if (target == null) return;
-    final t = widget.tts;
-    // 不能只看 activeSegment 变了就撤 pending：seekToSegment 会先把
-    // _segmentIndex 改到目标句，再现场合成/装载文件；那一瞬间 position
-    // 还是旧句的位置，撤掉 pending 会让滑块立刻弹回原处，看起来仍是
-    // 「拖不动」。只认「播放位置真的落到目标附近」。
-    final reached = (t.position.inMilliseconds - target).abs() <= 1500;
-    if (reached) {
-      _pendingSeekMs = null;
-      _seekGuard?.cancel();
-      _seekGuard = null;
-    }
+  Future<void> _seek(double ms) async {
+    setState(() {
+      _resetSeek();
+      _pendingSeekMs = ms;
+      _seekGuard = Timer(const Duration(seconds: 12), () {
+        if (mounted) setState(_resetSeek);
+      });
+    });
+    await widget.tts.seekTo(Duration(milliseconds: ms.round()));
   }
 
   @override
@@ -160,36 +199,38 @@ class _ListenPanelState extends State<ListenPanel> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  String _spokenTime(Duration d) => [
+    if (d.inHours > 0) '${d.inHours}小时',
+    if (d.inMinutes % 60 != 0) '${d.inMinutes % 60}分',
+    '${d.inSeconds % 60}秒',
+  ].join();
+
+  // 不能把 0.75、1.25 等档位在快捷条上四舍五入成 0.8、1.3。
+  static final _trailingZeros = RegExp(r'\.?0+$');
+
+  String _rateText(double rate) =>
+      rate.toStringAsFixed(2).replaceFirst(_trailingZeros, '');
+
   @override
   Widget build(BuildContext context) {
     ThemeScope.watch(context);
     final t = widget.tts;
     final online = t.source == SpeechSource.edge;
-    final hasTrack = t.duration > Duration.zero;
-    final building = t.building;
-    final running = t.playing;
-    final totalMs = t.duration.inMilliseconds;
-    final posMs =
-        (_dragging ??
-                _pendingSeekMs ??
-                (t.position.inMilliseconds.clamp(
-                  0,
-                  totalMs == 0 ? 1 : totalMs,
-                )))
-            .toDouble();
-    // 章节名/章号跟着播放器走：读完一章会自动接下一章，
-    // 用打开面板时传进来的旧值会一直显示上一章。
-    final title = t.chapterName.isEmpty ? widget.chapterName : t.chapterName;
-    final chapterNo = t.chapterName.isEmpty
-        ? widget.chapterNo
-        : '${t.activeChapterIndex + 1}';
+    final mine = t.bookId == widget.bookId;
+    final hasTrack = mine && t.duration.inMilliseconds > 0;
+    final building = mine && t.building && !t.stopped;
+    final running = mine && t.playing;
+    final canToggle = hasTrack && t.activeChapterIndex == _panelChapter;
+    final preparing =
+        building && !running && t.buildDone == 0 && t.lastError == null;
+    String status() {
+      if (running) return '正在朗读';
+      if (preparing) return '正在合成第一段音频';
+      if (!hasTrack) return '点播放开始朗读';
+      return t.stopped ? '已停止' : '已暂停';
+    }
 
-    // 面板内容比以前长（音色、音调、倍速、睡眠定时都在下面），
-    // 必须给滚动视图一个有限高度：否则外层 Column 是 minSize，
-    // SingleChildScrollView 拿到的是无穷高，永远滚不动，只能拖整个 sheet。
-    // 上下滑到顶/底直接停住：BouncingScrollPhysics 在 Android 上会在边界
-    // 继续回弹再弹回，手指一松整页跳一下，体感很卡；这里统一用夹紧物理 +
-    // 关掉 overscroll 指示器，到极限位置就是静止。
+    // 有限高度只留一条纵向滚动路径；横屏、大字以及长角色列表都能滚到底。
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context)
           .copyWith(overscroll: false, physics: const ClampingScrollPhysics()),
@@ -200,753 +241,791 @@ class _ListenPanelState extends State<ListenPanel> {
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            20,
-            10,
-            20,
-            MediaQuery.of(context).padding.bottom + 14,
+            _inset,
+            _gap,
+            _inset,
+            MediaQuery.paddingOf(context).bottom + _inset,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!widget.available && !online) ...[
+              StaggerItem(
+                index: 0,
+                group: 'listen-panel',
+                track: false,
+                child: _header(
+                  t,
+                  mine: mine,
+                  online: online,
+                  status: status(),
+                  canStop: (hasTrack || building) && !t.stopped,
+                ),
+              ),
+              if (hasTrack)
+                _progress(t)
+              else if (building && t.lastError == null) ...[
+                const SizedBox(height: _inset),
+                LinearProgressIndicator(
+                  value:
+                      t.buildRatio == 0 &&
+                          !MediaQuery.disableAnimationsOf(context)
+                      ? null
+                      : t.buildRatio,
+                  semanticsLabel: '音频合成进度',
+                  backgroundColor: AppColors.line,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(height: _gap),
+                Text(
+                  '已合成 ${t.buildDone} / ${t.buildTotal > 0 ? t.buildTotal : '?'} 段',
+                  style: T.caption,
+                ),
+              ],
+              const SizedBox(height: _inset),
+              StaggerItem(
+                index: 1,
+                group: 'listen-panel',
+                track: false,
+                child: _controls(
+                  t,
+                  hasTrack: hasTrack,
+                  canToggle: canToggle,
+                  preparing: preparing,
+                  running: running,
+                ),
+              ),
+              const SizedBox(height: _inset),
+              StaggerItem(
+                key: _shortcutsKey,
+                index: 2,
+                group: 'listen-panel',
+                track: false,
+                child: _shortcuts(t, online),
+              ),
+              if (t.sleepMinutes > 0)
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: _gap,
+                  children: [
+                    Text(
+                      '${sleepTimerLabel(t.sleepMinutes)}后停止',
+                      style: T.caption,
+                    ),
+                    _button(
+                      '取消定时关闭',
+                      () => widget.onSleep(0),
+                      child: Text(
+                        '取消定时',
+                        style: T.label.copyWith(color: AppColors.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              if (!widget.available && !online && !t.ready)
                 _noticeCard(
                   '这台设备还没有启用语音引擎。',
                   action: '去开启 / 安装语音引擎',
                   onTap: RomGuard.openTtsSettings,
                 ),
-                const SizedBox(height: 12),
-              ],
-
-              // ---- 封面 + 标题 ----
-              // 【v1.32.0 错峰入场】面板里的四块（封面 / 进度 / 控制键 / 快捷条）
-              // 依次落位；每开一次面板播一次。
-              StaggerItem(
-                index: 0,
-                group: 'listen-panel',
-                track: false,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _cover(t),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 2),
-                          Text(
-                            title.isEmpty ? '未命名章节' : title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              height: 1.35,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _statusLine(building, running, hasTrack),
-                            style: T.caption,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '第 $chapterNo 章 · ${online ? '在线语音' : '系统语音'}',
-                            style: T.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (hasTrack && widget.onStop != null)
-                      Pressable(
-                        onTap: widget.onStop!,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            IosIcons.stop_circle_outlined,
-                            size: 19,
-                            color: AppColors.inkSoft,
-                          ),
-                        ),
-                      ),
-                    Pressable(
-                      onTap: widget.onClose ?? widget.onToggle,
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          IosIcons.close_rounded,
-                          size: 18,
-                          color: AppColors.inkSoft,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              if (t.lastError != null) ...[
-                const SizedBox(height: 12),
+              if (t.lastError != null)
                 _noticeCard(
                   t.lastError!,
-                  action: online ? '换系统源' : '去装语音包',
+                  action: online ? '换系统语音' : '去装语音包',
                   onTap: online
                       ? () => widget.onSource(SpeechSource.system)
-                      : () => t.openSystemSpeechSettings(),
-                ),
-              ] else if (t.sourceIssue != null &&
-                  (widget.available || online)) ...[
-                const SizedBox(height: 12),
+                      : t.openSystemSpeechSettings,
+                )
+              else if (t.sourceIssue != null &&
+                  (widget.available || online || t.ready))
                 _noticeCard(
                   t.sourceIssue!,
                   action: online ? '换系统语音' : '去语音设置',
                   onTap: online
                       ? () => widget.onSource(SpeechSource.system)
-                      : () => t.openSystemSpeechSettings(),
-                ),
-              ] else if (t.suggestSystemVoice) ...[
-                const SizedBox(height: 12),
+                      : t.openSystemSpeechSettings,
+                )
+              else if (t.suggestSystemVoice)
                 _noticeCard(
-                  '当前为在线语音',
+                  '在线语音缓冲较慢',
                   action: '换系统语音',
                   onTap: () => widget.onSource(SpeechSource.system),
                 ),
-              ],
-
-              const SizedBox(height: 14),
-
-              // ---- 进度 ----
-              // 现在首块合成完就能播，所以进度条从一开始就是整章长度；
-              // 未合成的部分用字数估算，合成后自动校正。下面那条细线是「已缓冲」。
-              if (!hasTrack) ...[
-                ClipRRect(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.xs),
-                  child: LinearProgressIndicator(
-                    value: t.buildRatio == 0 ? null : t.buildRatio,
-                    minHeight: 6,
-                    backgroundColor: AppColors.line,
-                    valueColor: AlwaysStoppedAnimation(AppColors.accent),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    if (building) ...[
-                      // 【v1.32.0 数字滚动】合成进度逐位滚。
-                      Text('正在合成第一段音频 ', style: T.caption),
-                      RollingNumber(value: t.buildDone, style: T.caption),
-                      Text('/', style: T.caption),
-                      if (t.buildTotal <= 0)
-                        Text('?', style: T.caption)
-                      else
-                        RollingNumber(value: t.buildTotal, style: T.caption),
-                    ],
-                    const Spacer(),
-                  ],
-                ),
-              ] else ...[
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 8,
-                    ),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 18,
-                    ),
-                  ),
-                  child: Slider(
-                    value: totalMs == 0
-                        ? 0
-                        : posMs.clamp(0, totalMs.toDouble()),
-                    max: totalMs == 0 ? 1 : totalMs.toDouble(),
-                    activeColor: AppColors.accent,
-                    inactiveColor: AppColors.line,
-                    onChangeStart: totalMs == 0
-                        ? null
-                        : (v) {
-                            _seekGuard?.cancel();
-                            _seekGuard = null;
-                            _pendingSeekMs = null;
-                            setState(() => _dragging = v);
-                          },
-                    onChanged: totalMs == 0
-                        ? null
-                        : (v) => setState(() => _dragging = v),
-                    onChangeEnd: totalMs == 0
-                        ? null
-                        : (v) async {
-                            final t = widget.tts;
-                            setState(() {
-                              _dragging = null;
-                              _pendingSeekMs = v;
-                            });
-                            // 目标句要现场合成时可能等几秒；先用 pending 位置
-                            // 顶住 UI，等 TTS 的 position 真到了再撤。
-                            _seekGuard?.cancel();
-                            _seekGuard = Timer(const Duration(seconds: 12), () {
-                              if (!mounted) return;
-                              setState(() {
-                                _pendingSeekMs = null;
-                              });
-                            });
-                            await t.seekTo(Duration(milliseconds: v.round()));
-                            if (mounted) setState(() {});
-                          },
-                  ),
-                ),
-                // 已缓冲段：一眼看出「能拖到哪儿」和「还有多少在合成」
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    children: [
-                      Text(
-                        _fmt(Duration(milliseconds: posMs.round())),
-                        style: T.caption,
-                      ),
-                      if (t.planEstimate) ...[
-                        const SizedBox(width: 4),
-                        Text('（预计）', style: T.caption),
-                      ],
-                      const Spacer(),
-                      Text(_fmt(t.duration), style: T.caption),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, top: 2),
-                  child: Row(
-                    children: [
-                      Text('第 ', style: T.caption),
-                      RollingNumber(
-                        value: (t.activeSegment + 1).clamp(
-                          1,
-                          t.totalSegments <= 0 ? 1 : t.totalSegments,
-                        ),
-                        style: T.caption,
-                      ),
-                      Text(' / ', style: T.caption),
-                      RollingNumber(value: t.totalSegments, style: T.caption),
-                      Text(' 句', style: T.caption),
-                    ],
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 6),
-
-              // ---- 主控制键 ----
-              StaggerItem(
-                index: 1,
-                group: 'listen-panel',
-                track: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _ctrl(
-                      IosIcons.skip_previous_rounded,
-                      '上一章',
-                      () => t.skipToPrevious(),
-                    ),
-                    _ctrl(
-                      IosIcons.replay_10_rounded,
-                      '−15 秒',
-                      () => t.seekBy(-15),
-                      size: 26,
-                    ),
-                    Pressable(
-                      onTap: () async {
-                        // 有本章的音轨：这个键就是暂停/继续。
-                        // 没有（或会话停在别的章）：交给阅读页「开始听本章」。
-                        if (hasTrack &&
-                            t.bookId == widget.bookId &&
-                            t.activeChapterIndex == widget.chapterIndex) {
-                          await t.togglePlay();
-                          return;
-                        }
-                        widget.onToggle();
-                      },
-                      scale: 0.93,
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: widget.available || online
-                              ? AppColors.accent
-                              : AppColors.line,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          // 只看「有没有在播」。以前还要求「这一章都合成完了」，
-                          // 结果边听边补的时候永远显示成三角形，点一下反而暂停。
-                          running
-                              ? IosIcons.pause_solid_rounded
-                              : IosIcons.play_solid_rounded,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                      ),
-                    ),
-                    _ctrl(
-                      IosIcons.forward_10_rounded,
-                      '+15 秒',
-                      () => t.seekBy(15),
-                      size: 26,
-                    ),
-                    _ctrl(
-                      IosIcons.skip_next_rounded,
-                      '下一章',
-                      () => t.skipToNext(),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // ---- 快捷条 ----
-              StaggerItem(
-                index: 2,
-                group: 'listen-panel',
-                track: false,
-                child: Row(
-                  children: [
-                    _pill(
-                      '${t.rate.toStringAsFixed(t.rate == t.rate.round() ? 0 : 1)}×',
-                      true,
-                      () => setState(() => _more = !_more),
-                    ),
-                    const SizedBox(width: _gapItem),
-                    _pill(
-                      online ? '在线' : '系统',
-                      false,
-                      () => setState(() => _more = !_more),
-                    ),
-                    const SizedBox(width: _gapItem),
-                    if (t.sleepMinutes > 0)
-                      // 快捷条位置窄，只写分钟数（最长 1440 分钟，不会溢出）
-                      _pill('${t.sleepMinutes} 分钟', true, () {
-                        widget.onSleep(0);
-                      }),
-                    const Spacer(),
-                    Pressable(
-                      onTap: () => setState(() => _more = !_more),
-                      child: Row(
-                        children: [
-                          Text(_more ? '收起设置' : '更多设置', style: T.caption),
-                          Icon(
-                            _more
-                                ? IosIcons.keyboard_arrow_down_rounded
-                                : IosIcons.keyboard_arrow_up_rounded,
-                            size: 16,
-                            color: AppColors.inkSoft,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              if (_more) ...[
-                const SizedBox(height: 16),
-                StaggerItem(
-                  index: 3,
-                  group: 'listen-panel',
-                  track: false,
-                  child: _moreSettings(online, t),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _statusLine(bool building, bool running, bool hasTrack) {
-    if (!hasTrack) {
-      return building ? '正在合成第一段音频…' : '点播放开始朗读';
-    }
-    // 后台补块是「隐形」的：用户只关心在不在读，不关心缓冲进度
-    return running ? '正在朗读' : '已暂停';
-  }
-
-  Widget _cover(TtsService t) {
-    final uri = t.cover;
-    return ClipPath(
-      clipper: Ios27Radii.clipper(AppleSquircle.radiusFor(74)),
-      child: SizedBox(
-        width: 74,
-        height: 74,
-        child: uri == null
-            ? Container(
-                color: AppColors.accentSoft,
-                child: Icon(
-                  IosIcons.headphones_rounded,
-                  color: AppColors.accent,
-                  size: 28,
-                ),
-              )
-            : Image.network(
-                uri.toString(),
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppColors.accentSoft,
-                  child: Icon(
-                    IosIcons.headphones_rounded,
-                    color: AppColors.accent,
-                    size: 28,
-                  ),
-                ),
-              ),
-      ),
-    );
-  }
-
-  /// 设置区的统一纵向节奏。
-  ///
-  /// 【为什么要定成常量】旧版这里 8 / 12 / 16 三种间距混着写：倍速前是 8，
-  /// 音色前是 8，音调前是 16，开关行前干脆没有。眼看着就是「间隔忽大忽小」。
-  static const double _gapGroup = 18;
-  static const double _gapRow = 10;
-
-  /// 同一组内**重复列表项**之间的间距（角色行、并排按钮）。
-  ///
-  /// 它比 `_gapRow` 小 2px 是故意的：18 是「换一组了」的信号，10 是
-  /// 「换一行了」，8 是「同一件事的第 2、3、4 项」。三层节奏各自成体系，
-  /// 但如果这里裸写 8，下一处再裸写 8.5 就散了 —— 收进常量才算真统一。
-  static const double _gapItem = 8;
-  static const double _pillRowH = 32;
-
-  /// 设置区的一行：标题 + 右侧值/开关，说明文字另起一行。
-  ///
-  /// 【为什么说明不能横排在右边】旧写法是
-  /// `标题 + Spacer + 说明 + Toggle` 一路横排。「切过去秒开，会多占一点空间」
-  /// 14 个字在 13 号字下约 182px，加上 15 号标题的 ~90px、6px 间隙、64px 的
-  /// Toggle，合计 342px —— 而 360dp 机器上面板内容区只有 320px（左右各 20
-  /// 内边距）。Row 撑爆后溢出绘制，黄黑条之外那部分直接压在下一行上，
-  /// 看着就是「两个开关重叠错位」。
-  ///
-  /// 现在改成：**开关永远和标题在同一行的最右端**，说明降到第二行。
-  /// 于是所有开关的右边缘都落在面板内容区右边界、y 都落在各行标题基线上，
-  /// 天然对齐；说明再长也只是往下换行，不会去挤开关。
-  Widget _settingRow(
-    String label, {
-    String? hint,
-    String? value,
-    Widget? trailing,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: T.label,
-              ),
-            ),
-            if (value != null) ...[
-              const SizedBox(width: 10),
-              Text(value, style: T.caption),
-            ],
-            if (trailing != null) ...[const SizedBox(width: 10), trailing],
-          ],
-        ),
-        if (hint != null && hint.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(hint, style: T.caption),
-        ],
-      ],
-    );
-  }
-
-  Widget _moreSettings(bool online, TtsService t) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _settingRow('语音来源', value: online ? '需联网' : '离线 · 需设备语音包'),
-        const SizedBox(height: _gapRow),
-        // 【必须和倍速 / 音色那两行同高】`_pill` 的实际高度是
-        // `6+6 padding + 12.2 号字 × 1.06 ≈ 25`，装进 32 的槽里要靠外层
-        // SizedBox 撑。旧版这一行没撑高度，于是「语音来源」组比「倍速」组
-        // 矮 4px —— 实测标题间距 76 vs 80，肉眼就是「这一格间隔小一点」。
-        SizedBox(
-          height: _pillRowH,
-          child: Row(
-            children: [
-              _pill(
-                '系统语音（推荐）',
-                !online,
-                () => widget.onSource(SpeechSource.system),
-              ),
-              const SizedBox(width: _gapItem),
-              _pill('在线语音', online, () => widget.onSource(SpeechSource.edge)),
-            ],
-          ),
-        ),
-        const SizedBox(height: _gapGroup),
-
-        _settingRow('倍速', value: '${t.rate.toStringAsFixed(2)}×'),
-        const SizedBox(height: _gapRow),
-        SizedBox(
-          height: _pillRowH,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _rates.length,
-            separatorBuilder: (_, __) => const SizedBox(width: _gapItem),
-            itemBuilder: (context, i) {
-              final r = _rates[i];
-              return _pill(
-                '${r == r.roundToDouble() ? r.toInt() : r}×',
-                (t.rate - r).abs() < 0.01,
-                () => widget.onRate(r),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: _gapGroup),
-
-        _settingRow('音色', value: '${t.voices.length} 个可用'),
-        const SizedBox(height: _gapRow),
-        SizedBox(
-          height: _pillRowH,
-          child: t.voices.isEmpty
-              ? Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    online ? '在线音色列表暂时不可用，已用内置中文音色' : '没有可选音色，可安装中文语音包',
-                    style: T.caption,
-                  ),
-                )
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: t.voices.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: _gapItem),
-                  itemBuilder: (context, i) {
-                    final v = t.voices[i];
-                    return _pill(
-                      v.label,
-                      t.currentVoice == v.name,
-                      () => widget.onVoice(v.name),
-                    );
+              if (_section case final section?) ...[
+                const SizedBox(height: _gap),
+                IosSurface(
+                  padding: const EdgeInsets.all(_inset),
+                  child: switch (section) {
+                    _ListenSection.rate => _rateSettings(t),
+                    _ListenSection.voice => _voiceSettings(t, online),
+                    _ListenSection.sleep => _sleepSettings(t.sleepMinutes),
+                    _ListenSection.more => _moreSettings(t, online),
                   },
                 ),
-        ),
-        const SizedBox(height: _gapGroup),
-
-        _settingRow('音调', value: online ? t.pitch.toStringAsFixed(2) : null),
-        // Slider 内部自带约 12px 的轨道内缩（留给拇指圆），直接放会比
-        // 上面的标题、下面的开关各向内收一点，看着就是「没对齐」。
-        // 这里用 SliderTheme 把轨道铺满，不改内缩常量 —— 负 padding 在
-        // RenderPadding 里有断言，不能用来抵消。
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            trackShape: const RoundedRectSliderTrackShape(),
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-          ),
-          child: Slider(
-            value: SpeechRange.clampPitch(t.pitch),
-            min: SpeechRange.minPitch,
-            max: SpeechRange.maxPitch,
-            divisions: SpeechRange.pitchDivisions,
-            activeColor: AppColors.accent,
-            inactiveColor: AppColors.line,
-            onChanged: online ? widget.onPitch : null,
-          ),
-        ),
-        const SizedBox(height: _gapGroup),
-
-        _settingRow(
-          '预合成下一章',
-          trailing: GlassToggle(
-            value: widget.prefetch,
-            onChanged: widget.onPrefetch,
-          ),
-        ),
-        if (online) ...[
-          const SizedBox(height: _gapRow),
-          _settingRow(
-            '中英混排自动换音色',
-            // 面板上直接给判据，用户能对上「这句为什么用英文音色」
-            trailing: GlassToggle(
-              value: t.langAdaptive,
-              onChanged: widget.onLangAdaptive,
-            ),
-          ),
-        ],
-        const SizedBox(height: _gapGroup),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: widget.onDownload,
-                icon: const Icon(IosIcons.download_rounded, size: 17),
-                label: const Text('下载本章', style: TextStyle(fontSize: 13)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  backgroundColor: AppColors.surfaceAlt,
-                  side: BorderSide.none,
-                  elevation: 0,
-                  shape: Ios27Radii.shape(Ios27Radii.pill),
-                ),
-              ),
-            ),
-            const SizedBox(width: _gapItem),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: widget.onOpenStudio,
-                icon: const Icon(IosIcons.record_voice_over_rounded, size: 17),
-                label: const Text('文字转语音', style: TextStyle(fontSize: 13)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.ink,
-                  backgroundColor: AppColors.surfaceAlt,
-                  side: BorderSide.none,
-                  elevation: 0,
-                  shape: Ios27Radii.shape(Ios27Radii.pill),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: _gapGroup),
-        // 多角色朗读：识别到几个角色 + 给每个角色挑音色
-        _speakerSection(t),
-        const SizedBox(height: _gapGroup),
-        // 定时关闭：与「设置 → 朗读 → 定时关闭」是同一个控件、同一把定时器
-        SleepTimerControl(
-          minutes: t.sleepMinutes,
-          onChanged: widget.onSleep,
-          compact: true,
-        ),
-      ],
-    );
-  }
-
-  Widget _speakerSection(TtsService t) {
-    final speakers = t.speakers;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _settingRow(
-          '多角色朗读',
-          hint: !t.speakerMode
-              ? '关闭'
-              : (speakers.isEmpty
-                    ? '已开启 · 本章未认出角色'
-                    : '已识别 ${speakers.length} 个角色'),
-          trailing: GlassToggle(
-            value: t.speakerMode,
-            onChanged: (v) async {
-              await t.setSpeakerMode(v);
-              if (mounted) setState(() {});
-            },
-          ),
-        ),
-        if (t.speakerMode && speakers.isNotEmpty) ...[
-          const SizedBox(height: _gapRow),
-          Row(
-            children: [
-              // 让用户能对上「为什么这个角色是这个声音」：先给判据，再给设置
-              const Spacer(),
-              Pressable(
-                onTap: () async {
-                  await t.autoAssignSpeakerVoices();
-                  if (mounted) setState(() {});
-                },
-                child: Text('自动分配', style: T.caption),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: _gapRow),
-          for (final s in speakers)
-            Padding(
-              padding: const EdgeInsets.only(bottom: _gapItem),
-              child: Row(
-                children: [
-                  // 角色名固定 84px 会让「费尔特（12 句）」这类长名截断，
-                  // 而右边音色条是可滚的，不一定需要那么宽。改成按内容占，
-                  // 上限 108px —— 超过就省略，音色条仍有足够空间。
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 108),
-                    child: Text(
-                      '${s.name}（${s.lines} 句）',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.caption,
-                    ),
-                  ),
-                  const SizedBox(width: _gapItem),
-                  Expanded(
-                    child: SizedBox(
-                      height: _pillRowH - 2,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: t.voices.length + 1,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(width: 6), // 角色行更密：3 颗 pill 挤一行
-                        itemBuilder: (context, i) {
-                          if (i == 0) {
-                            return _pill(
-                              '默认',
-                              (t.speakerVoices[s.id] ?? '').isEmpty,
-                              () => _pickSpeakerVoice(t, s.id, ''),
-                            );
-                          }
-                          final v = t.voices[i - 1];
-                          final sel = t.speakerVoices[s.id] == v.name;
-                          return _pill(
-                            v.label,
-                            sel,
-                            () => _pickSpeakerVoice(t, s.id, v.name),
-                          );
-                        },
+        ),
+      ),
+    );
+  }
+
+  Widget _header(
+    TtsService t, {
+    required bool mine,
+    required bool online,
+    required String status,
+    required bool canStop,
+  }) {
+    final useSession = mine && t.chapterName.isNotEmpty;
+    final title = useSession ? t.chapterName : widget.chapterName;
+    final chapterNo = useSession
+        ? '${t.activeChapterIndex + 1}'
+        : widget.chapterNo;
+    final info = '第 $chapterNo 章 · ${online ? '在线语音' : '系统语音'}';
+    final uri = mine ? t.cover : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact =
+            box.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context)
+                    .scale(Ios27Type.headline.fontSize!) >
+                21;
+        final side = compact ? _hit : _playSize;
+        final details = Text(info, style: T.caption);
+        final state = Semantics(
+          liveRegion: true,
+          child: Text(status, style: T.caption),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: uri == null
+                      ? IosIconTile(
+                          IosIcons.headphones_rounded,
+                          boxSize: side,
+                          iconSize: Ios27Sizes.iconDock,
+                          tint: AppColors.accentSoft,
+                        )
+                      : Cover(
+                          url: uri.toString(),
+                          title: title,
+                          width: side,
+                          height: side,
+                          radius: AppleSquircle.radiusFor(side),
+                          immediate: true,
+                        ),
+                ),
+                const SizedBox(width: _gap),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title.isEmpty ? '未命名章节' : title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Ios27Type.headline.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (!compact) ...[
+                        const SizedBox(height: Ios27Spacing.unit),
+                        details,
+                        state,
+                      ],
+                    ],
                   ),
-                ],
+                ),
+                if (canStop && widget.onStop != null)
+                  _iconButton(
+                    IosIcons.stop_circle_outlined,
+                    '停止朗读',
+                    widget.onStop,
+                  ),
+                _iconButton(
+                  IosIcons.keyboard_arrow_down_rounded,
+                  '收起听书面板',
+                  widget.onClose ?? () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
+            if (compact) ...[
+              const SizedBox(height: _gap),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: _gap,
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [details, state],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _progress(TtsService t) {
+    final duration = t.duration;
+    final max = duration.inMilliseconds.toDouble();
+    final pos =
+        (_dragging ?? _pendingSeekMs ?? t.position.inMilliseconds.toDouble())
+            .clamp(0.0, max);
+    final total = t.totalSegments;
+    final estimate = t.planEstimate ? '预计' : '';
+    final style = T.caption.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 4,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
+          ),
+          child: Slider(
+            key: ValueKey(_track),
+            value: pos,
+            max: max,
+            activeColor: AppColors.accent,
+            inactiveColor: AppColors.line,
+            semanticFormatterCallback: (v) =>
+                '播放进度，${_spokenTime(Duration(milliseconds: v.round()))}，'
+                '${estimate}共${_spokenTime(duration)}',
+            onChangeStart: (v) => setState(() {
+              _resetSeek();
+              _dragging = v;
+            }),
+            onChanged: (v) => setState(() => _dragging = v),
+            onChangeEnd: _seek,
+          ),
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: _gap,
+          children: [
+            ExcludeSemantics(
+              child: Text(
+                _fmt(Duration(milliseconds: pos.round())),
+                style: style,
               ),
             ),
-        ],
+            if (total > 0)
+              Text(
+                '第 ${(t.activeSegment + 1).clamp(1, total)} / $total 句',
+                style: style,
+              ),
+            ExcludeSemantics(
+              child: Text('$estimate${_fmt(duration)}', style: style),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Future<void> _pickSpeakerVoice(
-    TtsService t,
-    String speakerId,
-    String voice,
-  ) async {
-    await t.setSpeakerVoice(speakerId, voice);
-    if (mounted) setState(() {});
+  Widget _controls(
+    TtsService t, {
+    required bool hasTrack,
+    required bool canToggle,
+    required bool preparing,
+    required bool running,
+  }) {
+    final pause = canToggle && running;
+    final playLabel = pause
+        ? '暂停朗读'
+        : canToggle
+        ? '继续朗读'
+        : '播放本章';
+    final canPlay = canToggle || !preparing;
+    final play = _button(
+      playLabel,
+      !canPlay
+          ? null
+          : canToggle
+          ? t.togglePlay
+          : widget.onToggle,
+      child: Container(
+        width: _playSize,
+        height: _playSize,
+        decoration: ShapeDecoration(
+          color: canPlay ? AppColors.accent : AppColors.surfaceAlt,
+          shape: Ios27Radii.shape(Ios27Radii.pill),
+        ),
+        child: Icon(
+          pause ? IosIcons.pause_solid_rounded : IosIcons.play_solid_rounded,
+          color: canPlay
+              ? Theme.of(context).colorScheme.onPrimary
+              : AppColors.inkSoft,
+          size: 30,
+        ),
+      ),
+    );
+    final previous = _iconButton(
+      IosIcons.skip_previous_rounded,
+      hasTrack && t.position.inSeconds > 3 ? '回到本章开头，再按切换上一章' : '上一章',
+      hasTrack ? t.skipToPrevious : null,
+    );
+    final next = _iconButton(
+      IosIcons.skip_next_rounded,
+      '下一章',
+      hasTrack ? t.skipToNext : null,
+    );
+    // 图标库只有带「10」的快进/退图标。直接写秒数，避免和实际跳转量冲突。
+    Widget jump(int seconds) => _button(
+      seconds < 0 ? '快退 15 秒' : '快进 15 秒',
+      hasTrack ? () => t.seekBy(seconds) : null,
+      child: Text(
+        seconds < 0 ? '−15 秒' : '+15 秒',
+        textAlign: TextAlign.center,
+        style: T.label.copyWith(
+          color: hasTrack ? AppColors.ink : AppColors.inkFaint,
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final text = MediaQuery.textScalerOf(context).scale(T.label.fontSize!);
+        final split =
+            box.maxWidth <
+            _playSize +
+                2 * _hit +
+                2 * (text * 3.5).clamp(_hit, double.infinity);
+        return Column(
+          children: [
+            Row(
+              children: [
+                if (!split) previous,
+                Expanded(child: jump(-15)),
+                play,
+                Expanded(child: jump(15)),
+                if (!split) next,
+              ],
+            ),
+            if (split)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [previous, next],
+              ),
+          ],
+        );
+      },
+    );
   }
 
-  Widget _ctrl(
-    IconData icon,
-    String tip,
-    VoidCallback onTap, {
-    double size = 24,
-  }) {
-    return Pressable(
-      onTap: onTap,
-      scale: 0.92,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: size, color: AppColors.ink),
-            const SizedBox(height: 2),
-            Text(
-              tip,
-              style: TextStyle(fontSize: 9.5, color: AppColors.inkSoft),
+  void _toggleSection(_ListenSection section) {
+    setState(() {
+      _section = _section == section ? null : section;
+      _sleepDraft = null;
+    });
+    if (_section == null) return;
+    // 短屏展开时把快捷条连同选项带进视口，不让用户猜下面还有一页。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final anchor = _shortcutsKey.currentContext;
+      if (anchor == null || _section != section) return;
+      Scrollable.ensureVisible(
+        anchor,
+        duration: MediaQuery.disableAnimationsOf(anchor)
+            ? Duration.zero
+            : Ios27Motion.fast,
+        curve: Ios27Motion.easeOut,
+      );
+    });
+  }
+
+  Widget _shortcuts(TtsService t, bool online) {
+    final rate = _rateText(t.rate);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final text = MediaQuery.textScalerOf(context).scale(T.label.fontSize!);
+        final columns = box.maxWidth >= 4 * (text * 3.2 + _gap) + 3 * _gap
+            ? 4
+            : 2;
+        final width = (box.maxWidth - (columns - 1) * _gap) / columns;
+        Widget shortcut(
+          _ListenSection section,
+          String label,
+          IconData? icon, {
+          String? value,
+        }) {
+          final open = section == _section;
+          return SizedBox(
+            width: width,
+            child: _button(
+              label,
+              () => _toggleSection(section),
+              value: value,
+              expanded: open,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: _gap),
+                decoration: ShapeDecoration(
+                  color: open ? AppColors.accentSoft : AppColors.surfaceAlt,
+                  shape: Ios27Radii.shape(Ios27Radii.md),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon == null)
+                      RollingText(
+                        '$rate×',
+                        style: T.label.copyWith(color: AppColors.ink),
+                      )
+                    else
+                      Icon(icon, size: Ios27Sizes.iconLg, color: AppColors.ink),
+                    const SizedBox(height: Ios27Spacing.unit),
+                    Text(
+                      label,
+                      style: T.caption.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: open ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+          );
+        }
+
+        return Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [
+            shortcut(_ListenSection.rate, '倍速', null, value: '$rate 倍'),
+            shortcut(
+              _ListenSection.voice,
+              '音色',
+              IosIcons.graphic_eq_rounded,
+              value: online ? '在线语音' : '系统语音',
+            ),
+            shortcut(
+              _ListenSection.sleep,
+              '定时',
+              IosIcons.timer_outlined,
+              value: sleepTimerLabel(t.sleepMinutes),
+            ),
+            shortcut(_ListenSection.more, '更多', IosIcons.tune_rounded),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _heading(String label, {String? value}) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: _gap,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(label, style: T.label.copyWith(color: AppColors.ink)),
+      ),
+      if (value != null) Text(value, style: T.caption),
+    ],
+  );
+
+  Widget _rateSettings(TtsService t) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _heading('播放倍速', value: '${_rateText(t.rate)}×'),
+      const SizedBox(height: _gap),
+      Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [
+          for (final r in _rates)
+            _choice(
+              '${_rateText(r)}×',
+              (t.rate - r).abs() < 0.01,
+              () => widget.onRate(r),
+              semantics: '${_rateText(r)} 倍速',
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _voiceSettings(TtsService t, bool online) {
+    final current = online ? t.edgeVoice : t.currentVoice;
+    final voice = t.voices.where((v) => v.name == current).firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _heading('语音来源', value: online ? '需联网' : '离线 · 需设备语音包'),
+        const SizedBox(height: _gap),
+        Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [
+            _choice(
+              '系统语音（推荐）',
+              !online,
+              () => widget.onSource(SpeechSource.system),
+            ),
+            _choice('在线语音', online, () => widget.onSource(SpeechSource.edge)),
+          ],
+        ),
+        const SizedBox(height: _inset),
+        _heading('音色', value: '${t.voices.length} 个可用'),
+        if (voice != null) Text('当前：${voice.label}', style: T.caption),
+        const SizedBox(height: _gap),
+        if (t.voices.isEmpty)
+          Text(
+            online ? '在线音色列表暂时不可用，已用内置中文音色' : '没有可选音色，可安装中文语音包',
+            style: T.caption,
+          )
+        else
+          _voices(t, current, widget.onVoice),
+        const SizedBox(height: _inset),
+        _heading('音调', value: online ? t.pitch.toStringAsFixed(2) : '仅在线语音可调'),
+        Slider(
+          value: SpeechRange.clampPitch(t.pitch),
+          min: SpeechRange.minPitch,
+          max: SpeechRange.maxPitch,
+          divisions: SpeechRange.pitchDivisions,
+          activeColor: AppColors.accent,
+          inactiveColor: AppColors.line,
+          semanticFormatterCallback: (v) => '音调 ${v.toStringAsFixed(2)}',
+          onChanged: online ? widget.onPitch : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _voices(
+    TtsService t,
+    String? current,
+    ValueChanged<String> onPick, {
+    String? speaker,
+  }) {
+    // 在线音色可能有数百种，保留横向惰性列表。高度随系统字号增长。
+    final style = T.caption;
+    final height =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+            style.height! +
+        _gap * 2;
+    return SizedBox(
+      height: height < _hit ? _hit : height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: t.voices.length + (speaker == null ? 0 : 1),
+        separatorBuilder: (_, _) => const SizedBox(width: _gap),
+        itemBuilder: (context, i) {
+          if (speaker != null && i == 0) {
+            return _choice(
+              '默认',
+              current == null || current.isEmpty,
+              () => onPick(''),
+              semantics: '$speaker，默认音色',
+            );
+          }
+          final voice = t.voices[speaker == null ? i : i - 1];
+          return _choice(
+            voice.label,
+            current == voice.name,
+            () => onPick(voice.name),
+            semantics: speaker == null
+                ? voice.label
+                : '$speaker，${voice.label}',
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _sleepSettings(int minutes) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _heading(
+          '定时关闭',
+          value: minutes == 0 ? '未设置' : sleepTimerLabel(minutes),
+        ),
+        const SizedBox(height: _gap),
+        LayoutBuilder(
+          builder: (context, box) {
+            // 共用控件的分钟微调行不可折行。宽度不足或使用读屏时，把步进和
+            // 档位拆成可换行的大按钮，仍用同一套档位、上限和服务端定时器。
+            final stepWidth =
+                72 + MediaQuery.textScalerOf(context).scale(11.5) * 19;
+            if (box.maxWidth >= stepWidth &&
+                !MediaQuery.accessibleNavigationOf(context)) {
+              return SleepTimerControl(
+                minutes: minutes,
+                onChanged: widget.onSleep,
+                showTitle: false,
+                compact: true,
+              );
+            }
+            final draft =
+                _sleepDraft ?? (minutes > 0 ? minutes : kSleepPresets.first);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Slider(
+                  min: 1,
+                  max: kSleepMaxMinutes.toDouble(),
+                  value: draft.toDouble(),
+                  semanticFormatterCallback: (v) =>
+                      '定时关闭，${sleepTimerLabel(v.round())}',
+                  onChanged: (v) => setState(() => _sleepDraft = v.round()),
+                  onChangeEnd: (v) {
+                    setState(() => _sleepDraft = null);
+                    widget.onSleep(v.round());
+                  },
+                ),
+                Wrap(
+                  alignment: WrapAlignment.spaceEvenly,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _iconButton(
+                      IosIcons.remove_rounded,
+                      '减少 1 分钟',
+                      draft > 1 ? () => widget.onSleep(draft - 1) : null,
+                    ),
+                    Text(
+                      sleepTimerLabel(draft),
+                      style: T.label.copyWith(color: AppColors.ink),
+                    ),
+                    _iconButton(
+                      IosIcons.add_rounded,
+                      '增加 1 分钟',
+                      draft < kSleepMaxMinutes
+                          ? () => widget.onSleep(draft + 1)
+                          : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: _gap),
+                Wrap(
+                  spacing: _gap,
+                  runSpacing: _gap,
+                  children: [
+                    for (final m in [0, ...kSleepPresets])
+                      _choice(
+                        sleepTimerLabel(m),
+                        minutes == m,
+                        () => widget.onSleep(m),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _moreSettings(TtsService t, bool online) {
+    final speakers = t.speakers;
+    final voices = t.speakerVoices;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _switchRow('预合成下一章', widget.prefetch, widget.onPrefetch),
+        if (online)
+          _switchRow('中英混排自动换音色', t.langAdaptive, widget.onLangAdaptive),
+        _switchRow(
+          '多角色朗读',
+          t.speakerMode,
+          t.setSpeakerMode,
+          hint: !t.speakerMode
+              ? null
+              : speakers.isEmpty
+              ? '本章未认出角色'
+              : '已识别 ${speakers.length} 个角色',
+        ),
+        if (t.speakerMode && speakers.isNotEmpty) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: _button(
+              '自动分配角色音色',
+              t.autoAssignSpeakerVoices,
+              child: Text(
+                '自动分配',
+                style: T.label.copyWith(color: AppColors.ink),
+              ),
+            ),
+          ),
+          for (final s in speakers) ...[
+            Text('${s.name}（${s.lines} 句）', style: T.caption),
+            const SizedBox(height: Ios27Spacing.unit),
+            _voices(
+              t,
+              voices[s.id],
+              (name) => t.setSpeakerVoice(s.id, name),
+              speaker: s.name,
+            ),
+            const SizedBox(height: _gap),
+          ],
+        ],
+        const SizedBox(height: _gap),
+        Semantics(
+          button: true,
+          child: IosCell(
+            icon: IosIcons.download_rounded,
+            title: '下载本章',
+            onTap: widget.onDownload,
+          ),
+        ),
+        Semantics(
+          button: true,
+          child: IosCell(
+            icon: IosIcons.record_voice_over_rounded,
+            title: '文字转语音',
+            onTap: widget.onOpenStudio,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _switchRow(
+    String label,
+    bool value,
+    ValueChanged<bool> onChanged, {
+    String? hint,
+  }) {
+    void toggle() => onChanged(!value);
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: label,
+      hint: hint,
+      toggled: value,
+      onTap: toggle,
+      child: Pressable(
+        onTap: toggle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _hit),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: T.label.copyWith(color: AppColors.ink)),
+                    if (hint != null) Text(hint, style: T.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(width: _gap),
+              GlassToggle(value: value, onChanged: onChanged),
+            ],
+          ),
         ),
       ),
     );
@@ -957,57 +1036,115 @@ class _ListenPanelState extends State<ListenPanel> {
     required String action,
     required VoidCallback onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: ShapeDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(top: _gap),
+      child: IosSurface(
         color: AppColors.accentSoft,
-        shape: Ios27Radii.shape(Ios27Radii.sm),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: AppColors.inkSoft,
+        radius: Ios27Radii.md,
+        padding: const EdgeInsets.symmetric(horizontal: _inset, vertical: _gap),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: _gap,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                text,
+                style: T.caption.copyWith(color: AppColors.ink),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Pressable(
-            onTap: onTap,
-            child: Text(
+            _button(
               action,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accent,
+              onTap,
+              child: Text(
+                action,
+                style: T.label.copyWith(color: AppColors.ink),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _pill(String label, bool active, VoidCallback onTap) {
-    return Pressable(
-      onTap: onTap,
+  Widget _choice(
+    String label,
+    bool active,
+    VoidCallback onTap, {
+    String? semantics,
+  }) {
+    return _button(
+      semantics ?? label,
+      onTap,
+      selected: active,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        constraints: const BoxConstraints(minWidth: _hit, minHeight: _hit),
+        padding: const EdgeInsets.symmetric(horizontal: _gap),
         decoration: ShapeDecoration(
-          shape: Ios27Radii.shape(Ios27Radii.pill),
-          color: active ? AppColors.accent : AppColors.surfaceAlt,
-        ),
-        child: RollingText(
-          label,
-          style: Ios27Type.label.copyWith(
-            fontSize: 12.2,
-            color: active ? Colors.white : AppColors.inkSoft,
+          color: active ? AppColors.accentSoft : AppColors.surfaceAlt,
+          shape: Ios27Radii.shape(Ios27Radii.pill).copyWith(
+            side: active
+                ? BorderSide(color: AppColors.accent)
+                : BorderSide.none,
           ),
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: T.caption.copyWith(
+              color: AppColors.ink,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconButton(IconData icon, String label, VoidCallback? onTap) =>
+      Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: _button(
+          label,
+          onTap,
+          child: Icon(
+            icon,
+            size: Ios27Sizes.iconDock,
+            color: onTap == null ? AppColors.inkFaint : AppColors.ink,
+          ),
+        ),
+      );
+
+  // 按压反馈仍交给 Pressable；读屏只聚焦一次，并保留真正可执行的点击动作。
+  Widget _button(
+    String label,
+    VoidCallback? onTap, {
+    required Widget child,
+    String? value,
+    bool? selected,
+    bool? expanded,
+  }) {
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      value: value,
+      selected: selected,
+      expanded: expanded,
+      onTap: onTap,
+      child: Pressable(
+        scale: 0.95,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _hit, minWidth: _hit),
+          child: Center(widthFactor: 1, heightFactor: 1, child: child),
         ),
       ),
     );

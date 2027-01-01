@@ -1,8 +1,4 @@
-/// 设计系统：iOS 27 系统色、HarmonyOS Sans 排版、连续曲率、轻薄材质与系统动效。
-///
-/// 对外仍保持原来的 `AppColors` / `T` / `Motion` 三个静态入口，
-/// 所有 16k 行 UI 代码无需改动引用即可整体换肤；数值集中在 `ios27.dart`。
-/// 分层靠透明度、模糊与留白，不靠描边、大阴影或高饱和色。
+/// 将 `ios27.dart` 的色板、字阶、间距与动效映射到 Material 和自绘组件。
 library;
 
 import 'package:flutter/material.dart';
@@ -108,51 +104,20 @@ class AppColors {
   }
 }
 
-/// 顶部系统栏（Android 状态栏）/ 底部导航栏的图标样式。
-///
-/// 【用户口径 · v1.26.5】
-/// 状态栏**不铺任何底色**（既没有黑底也没有白底），文字与图标直接叠在页面
-/// 自己的材质上 —— 也就是那条渐进模糊带（`PageChrome` 的 `frostBand` /
-/// 阅读页顶栏的模糊带）。仅图标明暗按**当前页面实际底色**反向：
-/// - 页面浅 → 黑色文字图标；
-/// - 页面深 → 白色文字图标。
-/// 阅读正文区同样遵守（跟随当前纸张底色，而不是系统暗黑模式）。
-///
-/// 【为什么底色必须透明】targetSdk 36（Android 15/16）强制 edge-to-edge，
-/// 系统会忽略 `statusBarColor` 只透出后面的页面；v1.26.3 曾因此在状态栏
-/// 区域自绘一条黑/白实心条兜底。用户明确不要那条实心条：观感应是 iOS 那种
-/// 「内容（含模糊）一直铺到屏幕顶，只有字和图标浮在上面」。所以这里统一
-/// 透明，底下是什么就是什么；浅色页有 `PageChrome` 的模糊带，深色页同理，
-/// 每一页都自带可读的背景。
+/// 系统栏透明，透出页面的模糊带；图标按实际底色反相，阅读时以纸张为准。
 class SystemBars {
   SystemBars._();
 
-  /// 一档图标的完整设定：透明底 + 对应的图标/文字亮度。
-  ///
-  /// 只动**顶部**状态栏；底部导航栏同样保持透明（跟随页面），手势条图标
-  /// 随页面明暗取反，避免压到悬浮 Dock 的观感。
   static SystemUiOverlayStyle barFor({required bool darkPage}) {
-    if (darkPage) {
-      // 深色页面 → 透明底 + 白色文字图标。
-      return const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light, // Android：白色图标
-        statusBarBrightness: Brightness.dark, // iOS：深底 → 白字
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.light,
-        systemStatusBarContrastEnforced: false,
-        systemNavigationBarContrastEnforced: false,
-      );
-    }
-    // 浅色页面 → 透明底 + 黑色文字图标。
-    return const SystemUiOverlayStyle(
+    final icons = iconBrightnessFor(darkPage: darkPage);
+    return SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark, // Android：黑色图标
-      statusBarBrightness: Brightness.light, // iOS：浅底 → 黑字
+      statusBarIconBrightness: icons,
+      // iOS 接收的是底色亮度，Android 接收的是图标亮度。
+      statusBarBrightness: darkPage ? Brightness.dark : Brightness.light,
       systemNavigationBarColor: Colors.transparent,
       systemNavigationBarDividerColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarIconBrightness: icons,
       systemStatusBarContrastEnforced: false,
       systemNavigationBarContrastEnforced: false,
     );
@@ -202,83 +167,136 @@ class Motion {
 }
 
 class AppTheme {
+  // 运行期切换字族、色板后重新取值。正文、紧凑行文、说明分别用 17/22、15/20、13/18。
+  static TextTheme _textTheme() {
+    TextStyle primary(TextStyle style) => style.copyWith(color: AppColors.ink);
+    final title = primary(T.title);
+    final section = primary(T.section);
+    final headline = primary(Ios27Type.headline);
+    final label = primary(T.label);
+    return TextTheme(
+      displayLarge: primary(T.display),
+      displayMedium: title,
+      displaySmall: title,
+      headlineLarge: title,
+      headlineMedium: section,
+      headlineSmall: section,
+      titleLarge: headline,
+      titleMedium: headline,
+      titleSmall: label,
+      bodyLarge: primary(T.body),
+      bodyMedium: label.copyWith(fontWeight: T.body.fontWeight),
+      bodySmall: T.caption,
+      labelLarge: primary(Ios27Type.button),
+      labelMedium: label,
+      labelSmall: Ios27Type.micro.copyWith(color: AppColors.inkSoft),
+    );
+  }
+
+  // 页面底、分组面、内嵌填充与自绘组件共用三档，不让 M3 再叠一层种子色。
+  static ColorScheme _colors(bool dark) => ColorScheme.fromSeed(
+    seedColor: AppColors.accent,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    primary: AppColors.accent,
+    onPrimary: Colors.white,
+    primaryContainer: AppColors.accentSoft,
+    onPrimaryContainer: AppColors.ink,
+    surface: AppColors.surface,
+    surfaceContainerLowest: AppColors.bg,
+    surfaceContainerLow: AppColors.surface,
+    surfaceContainer: AppColors.surface,
+    surfaceContainerHigh: AppColors.surfaceAlt,
+    surfaceContainerHighest: AppColors.surfaceAlt,
+    surfaceTint: Colors.transparent,
+    onSurface: AppColors.ink,
+    onSurfaceVariant: AppColors.inkSoft,
+    outline: AppColors.line,
+    outlineVariant: AppColors.line,
+    error: AppColors.danger,
+  );
+
   static ThemeData build() {
     final dark = AppColors.isDark;
-    final shape = Ios27Radii.shape(Ios27Radii.pill);
-    final sheetShape = Ios27Radii.shape(Ios27Radii.xl, topOnly: true);
-
-    final textTheme = TextTheme(
-      displayLarge: Ios27Type.largeTitle,
-      displayMedium: Ios27Type.title,
-      displaySmall: Ios27Type.title,
-      headlineLarge: Ios27Type.title,
-      headlineMedium: Ios27Type.section,
-      headlineSmall: Ios27Type.section,
-      titleLarge: Ios27Type.section,
-      titleMedium: Ios27Type.headline,
-      titleSmall: Ios27Type.label,
-      bodyLarge: Ios27Type.body,
-      bodyMedium: Ios27Type.body,
-      bodySmall: Ios27Type.caption,
-      labelLarge: Ios27Type.button,
-      labelMedium: Ios27Type.label,
-      labelSmall: Ios27Type.micro,
-    ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
+    final colors = _colors(dark);
+    final text = _textTheme();
+    final pill = Ios27Radii.shape(Ios27Radii.pill);
+    final barrier = dark ? const Color(0x77000000) : const Color(0x35000000);
+    const cellPadding = EdgeInsets.symmetric(horizontal: Ios27Spacing.cell);
+    final button = ButtonStyle(
+      shape: WidgetStatePropertyAll(pill),
+      textStyle: WidgetStatePropertyAll(Ios27Type.button),
+      minimumSize: const WidgetStatePropertyAll(Size(0, Ios27Sizes.button)),
+      foregroundColor: ButtonStyleButton.defaultColor(
+        colors.primary,
+        AppColors.inkFaint,
+      ),
+    );
+    final fieldHint = T.body.copyWith(color: AppColors.inkSoft);
+    final field = ShapedInputBorder(
+      shape: Ios27Radii.shape(Ios27Radii.sm),
+      borderSide: BorderSide.none,
+    );
 
     final base = ThemeData(
       useMaterial3: true,
-      brightness: dark ? Brightness.dark : Brightness.light,
       scaffoldBackgroundColor: AppColors.bg,
-      colorScheme:
-          ColorScheme.fromSeed(
-            seedColor: AppColors.accent,
-            brightness: dark ? Brightness.dark : Brightness.light,
-            surface: AppColors.bg,
-          ).copyWith(
-            primary: AppColors.accent,
-            onPrimary: Colors.white,
-            surface: AppColors.surface,
-            onSurface: AppColors.ink,
-            outline: AppColors.line,
-          ),
-      // 安卓老式水波纹关掉；自绘组件用 IosPressable 的按下即时弹簧反馈，
-      // Material 按钮只留一层 5% 的系统色按下高亮（极轻、无水波扩散）。
+      colorScheme: colors,
+      disabledColor: AppColors.inkFaint,
       splashFactory: NoSplash.splashFactory,
       highlightColor: AppColors.accent.withValues(alpha: 0.05),
       splashColor: Colors.transparent,
       hoverColor: Colors.transparent,
     );
 
+    // 直接替换字阶，避免 ThemeData 构造器给系统字体模式的 null 字族补回默认值。
     return base.copyWith(
-      textTheme: textTheme,
-      primaryTextTheme: textTheme,
-      // 页面切换：iOS 侧向滑入 + 可中断手势返回（MaterialPageRoute 保持不变）
-      //
-      // 【v1.32.0】换成 [ApplePageTransitionsBuilder]：默认路径**原样委托**给
-      // CupertinoPageTransitionsBuilder（一百多个 MaterialPageRoute 的观感、
-      // 时长、手势一个字节都不变），只有被 `SharedOrigin.mark` 点名的路由
-      // 才走 iOS 18 的 zoom 转场（整页从被点的那一块里长出来）。
-      pageTransitionsTheme: PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: const ApplePageTransitionsBuilder(),
-          TargetPlatform.iOS: const ApplePageTransitionsBuilder(),
-          TargetPlatform.fuchsia: const ApplePageTransitionsBuilder(),
+      textTheme: text,
+      primaryTextTheme: text,
+      // 默认手势返回；仅 SharedOrigin 标记的路由使用缩放转场。
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ApplePageTransitionsBuilder(),
+          TargetPlatform.iOS: ApplePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: ApplePageTransitionsBuilder(),
         },
       ),
-      appBarTheme: AppBarTheme(
+      // 标题沿用 titleLarge，让深底封面页能用自己的 foregroundColor。
+      appBarTheme: const AppBarThemeData(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: Ios27Type.headline.copyWith(
-          fontSize: 17,
-          color: AppColors.ink,
-        ),
-        iconTheme: IconThemeData(color: AppColors.inkSoft, size: 20),
-        actionsIconTheme: IconThemeData(color: AppColors.inkSoft, size: 20),
+        centerTitle: true,
+        titleSpacing: Ios27Spacing.gutter,
       ),
-      iconTheme: IconThemeData(color: AppColors.inkSoft, size: 20),
+      iconTheme: IconThemeData(
+        color: AppColors.inkSoft,
+        size: Ios27Sizes.iconLg,
+      ),
+      // 只在组外留白和裁圆角，行本身透明，保留父级的选中底色和玻璃材质。
+      cardTheme: CardThemeData(
+        color: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: Ios27Radii.shape(Ios27Radii.lg),
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.symmetric(
+          horizontal: Ios27Spacing.gutter,
+          vertical: Ios27Spacing.tight,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: cellPadding,
+        minLeadingWidth: Ios27Sizes.iconLg,
+        horizontalTitleGap: Ios27Spacing.cell,
+        minVerticalPadding: Ios27Spacing.tight,
+        minTileHeight: Ios27Sizes.touchTarget,
+        titleTextStyle: text.titleMedium,
+        subtitleTextStyle: text.bodySmall,
+        leadingAndTrailingTextStyle: text.bodySmall,
+        iconColor: AppColors.inkSoft,
+        selectedColor: AppColors.accent,
+      ),
       dividerTheme: DividerThemeData(
         color: AppColors.line,
         thickness: 0.5,
@@ -294,100 +312,82 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         modalElevation: 0,
-        modalBarrierColor: dark
-            ? const Color(0x77000000)
-            : const Color(0x35000000),
-        shape: sheetShape,
+        modalBarrierColor: barrier,
+        shape: Ios27Radii.shape(Ios27Radii.xl, topOnly: true),
         clipBehavior: Clip.antiAlias,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: Ios27Radii.shape(Ios27Radii.menu),
-        // 与校园跑 / iOS 27 原生 alert 同款遮罩：浅色 0x35、深色 0x77。
-        barrierColor: dark
-            ? const Color(0x77000000)
-            : const Color(0x35000000),
-        titleTextStyle: Ios27Type.section.copyWith(color: AppColors.ink),
-        contentTextStyle: Ios27Type.body.copyWith(color: AppColors.inkSoft),
+        shape: Ios27Radii.shape(Ios27Radii.alert),
+        barrierColor: barrier,
+        titleTextStyle: text.headlineSmall,
+        contentTextStyle: text.bodyMedium!.copyWith(color: AppColors.inkSoft),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
+        elevation: 4,
+        shadowColor: Ios27Shadow.floating(dark).color,
         shape: Ios27Radii.shape(Ios27Radii.menu),
-        textStyle: Ios27Type.body.copyWith(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          color: AppColors.ink,
-        ),
-        labelTextStyle: WidgetStateProperty.all(
-          Ios27Type.body.copyWith(fontSize: 15, color: AppColors.ink),
-        ),
+        menuPadding: const EdgeInsets.symmetric(vertical: Ios27Spacing.tight),
+        labelTextStyle: WidgetStateProperty<TextStyle>.fromMap({
+          WidgetState.disabled: text.bodyMedium!.copyWith(
+            color: AppColors.inkFaint,
+          ),
+          WidgetState.any: text.bodyMedium!,
+        }),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surface,
         elevation: 0,
         behavior: SnackBarBehavior.floating,
         shape: Ios27Radii.shape(Ios27Radii.md),
-        contentTextStyle: Ios27Type.body.copyWith(color: AppColors.ink),
+        contentTextStyle: text.bodyMedium,
+        actionTextColor: AppColors.accent,
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.all(AppColors.accent),
-          foregroundColor: WidgetStateProperty.all(Colors.white),
-          elevation: WidgetStateProperty.all(0),
-          shadowColor: WidgetStateProperty.all(Colors.transparent),
-          shape: WidgetStateProperty.all(shape),
-          padding: WidgetStateProperty.all(
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        style: button.copyWith(
+          backgroundColor: ButtonStyleButton.defaultColor(
+            colors.primary,
+            AppColors.surfaceAlt,
           ),
-          minimumSize: WidgetStateProperty.all(
-            const Size(0, Ios27Sizes.button),
+          foregroundColor: ButtonStyleButton.defaultColor(
+            colors.onPrimary,
+            AppColors.inkFaint,
           ),
-          textStyle: WidgetStateProperty.all(
-            Ios27Type.button.copyWith(color: Colors.white),
-          ),
+          elevation: const WidgetStatePropertyAll(0),
+          padding: const WidgetStatePropertyAll(cellPadding),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.all(AppColors.accent),
-          overlayColor: WidgetStateProperty.all(Colors.transparent),
-          shape: WidgetStateProperty.all(shape),
-          textStyle: WidgetStateProperty.all(Ios27Type.button),
-        ),
-      ),
+      textButtonTheme: TextButtonThemeData(style: button),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.all(AppColors.accent),
-          side: WidgetStateProperty.all(BorderSide.none),
-          shape: WidgetStateProperty.all(shape),
-          textStyle: WidgetStateProperty.all(Ios27Type.button),
+        style: button.copyWith(
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          padding: const WidgetStatePropertyAll(cellPadding),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.all(AppColors.inkSoft),
-          overlayColor: WidgetStateProperty.all(Colors.transparent),
-          shape: WidgetStateProperty.all(shape),
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.inkSoft,
+          disabledForegroundColor: AppColors.inkFaint,
+          minimumSize: const Size.square(Ios27Sizes.touchTarget),
+          shape: pill,
         ),
       ),
-      // iOS 开关：Glasmio 63×28 轨道、37×24 拇指、打开固定系统绿
+      // 固定系统绿，解析状态时不再读取可能已切换的全局色板。
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(Colors.white),
-        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
-          return states.contains(WidgetState.selected)
-              ? (AppColors.isDark
-                    ? Ios27Colors.switchGreenDark
-                    : Ios27Colors.switchGreenLight)
-              : AppColors.surfaceAlt;
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty<Color>.fromMap({
+          WidgetState.selected: dark
+              ? Ios27Colors.switchGreenDark
+              : Ios27Colors.switchGreenLight,
+          WidgetState.any: AppColors.surfaceAlt,
         }),
-        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-        trackOutlineWidth: WidgetStateProperty.all(0),
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        trackOutlineWidth: const WidgetStatePropertyAll(0),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 6,
@@ -403,36 +403,38 @@ class AppTheme {
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
         trackShape: const RoundedRectSliderTrackShape(),
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surfaceAlt,
-        hintStyle: Ios27Type.body.copyWith(color: AppColors.inkFaint),
-        labelStyle: Ios27Type.body.copyWith(color: AppColors.inkSoft),
+        hintStyle: fieldHint,
+        labelStyle: fieldHint,
+        helperStyle: text.bodySmall,
+        errorStyle: T.caption.copyWith(color: AppColors.danger),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
+          horizontal: Ios27Spacing.cell,
+          vertical: Ios27Spacing.tight + Ios27Spacing.unit,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Ios27Radii.sm),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Ios27Radii.sm),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Ios27Radii.sm),
-          borderSide: BorderSide.none,
-        ),
+        border: field,
+        enabledBorder: field,
+        focusedBorder: field,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceAlt,
         selectedColor: AppColors.accent,
         disabledColor: AppColors.surfaceAlt,
-        labelStyle: Ios27Type.label.copyWith(color: AppColors.ink),
-        secondaryLabelStyle: Ios27Type.label.copyWith(color: Colors.white),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        shape: Ios27Radii.shape(Ios27Radii.pill),
+        labelStyle: T.label.copyWith(
+          color: WidgetStateColor.fromMap({
+            WidgetState.disabled: AppColors.inkFaint,
+            WidgetState.selected: colors.onPrimary,
+            WidgetState.any: AppColors.ink,
+          }),
+        ),
+        secondaryLabelStyle: T.label.copyWith(color: colors.onPrimary),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Ios27Spacing.tight,
+          vertical: Ios27Spacing.unit,
+        ),
+        shape: pill,
         side: BorderSide.none,
         showCheckmark: false,
         elevation: 0,

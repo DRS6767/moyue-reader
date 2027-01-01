@@ -230,13 +230,7 @@ class _ShelfPageState extends State<ShelfPage> {
       return cached;
     }
     final out = arrangeShelf(
-      all
-          .where(
-            (it) =>
-                shelfKindOf(it) == _kind &&
-                (_group.isEmpty || it.group == _group),
-          )
-          .toList(),
+      _candidates(all),
       sort: sort,
       query: _query,
       filter: _filter,
@@ -287,9 +281,10 @@ class _ShelfPageState extends State<ShelfPage> {
   Size _pageCacheSize = Size.zero;
   EdgeInsets _pageCachePad = EdgeInsets.zero;
 
-  /// 筛选面板打开时的候选基数（只算一次，面板里每点一下都用它）。
-  List<ShelfItem> _baseForKind() =>
-      app.shelf.where((it) => shelfKindOf(it) == _kind).toList(growable: false);
+  /// 预览计数和应用筛选必须限定在同一分类、同一分组内。
+  Iterable<ShelfItem> _candidates(List<ShelfItem> all) => all.where(
+    (it) => shelfKindOf(it) == _kind && (_group.isEmpty || it.group == _group),
+  );
 
   /// 当前网格的列数（与 [shelfGridDelegate] 的取值规则一致）。
   int _shelfColumns() {
@@ -678,61 +673,38 @@ class _ShelfPageState extends State<ShelfPage> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                if (!_selecting)
-                                  IosPressable(
-                                    onTap: _beginSelect,
-                                    child: SizedBox(
-                                      height: 44,
-                                      child: Center(
-                                        child: Text(
-                                          '多选',
-                                          style: Ios27Type.label.copyWith(
-                                            color: AppColors.inkSoft,
-                                          ),
-                                        ),
+                                IosPressable(
+                                  onTap: _selecting ? _endSelect : _beginSelect,
+                                  child: Container(
+                                    height: Ios27Sizes.button,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Ios27Spacing.tight,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _selecting ? '完成' : '多选',
+                                      style: Ios27Type.label.copyWith(
+                                        color: _selecting
+                                            ? AppColors.accent
+                                            : AppColors.inkSoft,
                                       ),
                                     ),
                                   ),
-                                if (_selecting)
-                                  IosPressable(
-                                    onTap: _endSelect,
-                                    child: SizedBox(
-                                      height: 44,
-                                      child: Center(
-                                        child: Text(
-                                          '完成',
-                                          style: Ios27Type.label.copyWith(
-                                            color: AppColors.accent,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                ),
+                                const SizedBox(width: Ios27Spacing.tight),
                                 IosPressable(
                                   onTap: _openReadingQueue,
                                   child: SizedBox(
-                                    height: 44,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          IosIcons.history_rounded,
-                                          size: 16,
-                                          color: AppColors.accent,
+                                    height: Ios27Sizes.button,
+                                    child: Center(
+                                      child: Text(
+                                        '阅读清单',
+                                        style: Ios27Type.label.copyWith(
+                                          color: _selecting
+                                              ? AppColors.inkSoft
+                                              : AppColors.accent,
                                         ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          '阅读清单',
-                                          style: Ios27Type.label.copyWith(
-                                            color: AppColors.accent,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 3),
-                                        Icon(
-                                          IosIcons.chevron_right_rounded,
-                                          size: 12,
-                                          color: AppColors.accent,
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1279,18 +1251,19 @@ class _ShelfPageState extends State<ShelfPage> {
   /// 面板里改的是 [draft]，点「确定(N)本」才落到页面上——用户可以随便点着
   /// 看 N 怎么变，不想要直接下拉关掉，筛选条件不会被动过。
   Future<void> _openFilter() async {
-    // 候选基数只在打开面板时取一次；面板里每点一下都用它算「确定(N)本」，
-    // 不去碰会原地变的 `app.shelf`。
-    final base = _baseForKind();
+    // 分类、分组、关键词在面板打开期间不变。只做一次快照，点选时只计数，
+    // 不再为了取 length 重排整批书或重复匹配关键词。
+    final base = matchingShelf(
+      _candidates(app.shelf),
+      query: _query,
+    ).toList(growable: false);
     var draft = _filter;
     final picked = await showSheet<ShelfFilter>(
       context,
       StatefulBuilder(
         builder: (context, setSheet) {
-          int countOf(ShelfFilter f) => arrangeShelf(
+          int countOf(ShelfFilter f) => matchingShelf(
             base,
-            sort: shelfSortOf(app.shelfSort),
-            query: _query,
             filter: f,
             fallbackWan: (it) => app.wordFallbackWan(it.book),
           ).length;
@@ -1404,13 +1377,6 @@ class _ShelfPageState extends State<ShelfPage> {
                     decoration: ShapeDecoration(
                       color: AppColors.accent,
                       shape: const StadiumBorder(),
-                      shadows: [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.24),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
                     ),
                     child: Text(
                       '确定(${countOf(draft)})本',
@@ -2302,8 +2268,8 @@ class _ShelfCell extends StatelessWidget {
                         ),
                       ),
                     ),
-                  // 有更新：右上角红点「新」，一直挂到用户读完最新一章
-                  if (item.hasFresh)
+                  // 与勾选共用右上角，取消勾选后恢复「新」，不修改阅读状态。
+                  if (item.hasFresh && !selected)
                     const Positioned(right: 6, top: 6, child: _FreshBadge()),
                   // 连载 / 完结 / 断更
                   if (run != null)

@@ -20,6 +20,7 @@ import '../data/book_search.dart';
 import '../data/models.dart';
 import '../data/toc_search_coordinator.dart';
 import '../main.dart';
+import 'ios27/components.dart' show IosScrollbar, IosSegmented;
 import 'ios27/icons.dart';
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
@@ -135,64 +136,129 @@ class _TocSearchPaneState extends State<TocSearchPane> {
       );
     }
 
-    final titles = r.titleHits;
-    final bodies = r.bodyHits;
-    final rows = <Widget>[];
-    // 【v1.32.0 错峰入场】每搜一次整表换一批，按命中顺序逐条落位。
-    var order = 0;
-    if (titles.isNotEmpty) {
-      rows.add(_GroupLabel('章节名 · ${titles.length}'));
-      for (final h in titles) {
-        rows.add(
-          StaggerItem.maybe(
-            index: order++,
-            group: 'toc-search',
-            track: false,
-            child: _HitTile(
-              hit: h,
-              active: h.chapterIndex == widget.activeChapter,
-              onTap: () =>
-                  widget.onOpen(h.chapterIndex, h.lineIndex, h.charInLine),
-            ),
-          ),
-        );
-      }
-    }
-    if (bodies.isNotEmpty) {
-      rows.add(_GroupLabel('正文 · ${bodies.length}'));
-      for (final h in bodies) {
-        rows.add(
-          StaggerItem.maybe(
-            index: order++,
-            group: 'toc-search',
-            track: false,
-            child: _HitTile(
-              hit: h,
-              active: h.chapterIndex == widget.activeChapter,
-              onTap: () =>
-                  widget.onOpen(h.chapterIndex, h.lineIndex, h.charInLine),
-            ),
-          ),
-        );
-      }
-    }
-    if (r.truncated || r.narrowed || (r.total > r.cached)) {
-      rows.add(
-        _FootNote(
-          r.truncated
-              ? '结果只收了前 ${r.hits.length} 条，加个更具体的词能缩小范围'
-              : r.narrowed
-              ? '这一轮只在上次命中的 ${_c.scanTotal} 章里继续找，没有重扫全书'
-              : '已翻 ${r.cached} 章正文，另有 ${r.total - r.cached} 章没下载，没参与搜索',
-        ),
-      );
-    }
+    return _Results(
+      // 新一轮或当前章变化时重置筛选；键盘、光标等引起的重建复用分组。
+      key: ValueKey((r, widget.activeChapter)),
+      hits: r.hits,
+      activeChapter: widget.activeChapter,
+      onOpen: widget.onOpen,
+      note: r.truncated
+          ? '结果只收了前 ${r.hits.length} 条，加个更具体的词能缩小范围'
+          : r.narrowed
+          ? '这一轮只在上次命中的 ${_c.scanTotal} 章里继续找，没有重扫全书'
+          : r.total > r.cached
+          ? '已翻 ${r.cached} 章正文，另有 ${r.total - r.cached} 章没下载，没参与搜索'
+          : null,
+    );
+  }
+}
 
-    // 键盘避让由 showSheet（showIosSheet）统一处理：整张 sheet 会跟着键盘
-    // 抬起，这里再补一份 viewInsets 会多出一整块空白。只留列表自身留白。
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 12),
-      children: rows,
+class _Results extends StatefulWidget {
+  const _Results({
+    super.key,
+    required this.hits,
+    required this.activeChapter,
+    required this.onOpen,
+    required this.note,
+  });
+
+  final List<BookSearchHit> hits;
+  final int? activeChapter;
+  final void Function(int, int, int) onOpen;
+  final String? note;
+
+  @override
+  State<_Results> createState() => _ResultsState();
+}
+
+class _ResultsState extends State<_Results> {
+  final _scroll = ScrollController(keepScrollOffset: false);
+  final _titles = <BookSearchHit>[];
+  final _bodies = <BookSearchHit>[];
+  final _currentTitles = <BookSearchHit>[];
+  final _currentBodies = <BookSearchHit>[];
+  bool _currentOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 仅分组本轮已返回的命中，不重搜正文、不改变原始顺序和跳转坐标。
+    for (final h in widget.hits) {
+      (h.inTitle ? _titles : _bodies).add(h);
+      if (h.chapterIndex == widget.activeChapter) {
+        (h.inTitle ? _currentTitles : _currentBodies).add(h);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget _hitList(List<BookSearchHit> hits, int offset) {
+    return SliverList.builder(
+      itemCount: hits.length,
+      itemBuilder: (context, index) {
+        final h = hits[index];
+        return StaggerItem.maybe(
+          index: offset + index,
+          group: _currentOnly ? 'toc-current' : 'toc-search',
+          child: _HitTile(
+            hit: h,
+            active: h.chapterIndex == widget.activeChapter,
+            onTap: () =>
+                widget.onOpen(h.chapterIndex, h.lineIndex, h.charInLine),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentCount = _currentTitles.length + _currentBodies.length;
+    final titles = _currentOnly ? _currentTitles : _titles;
+    final bodies = _currentOnly ? _currentBodies : _bodies;
+    final note = widget.note;
+    final list = StaggerHost(
+      child: IosScrollbar(
+        controller: _scroll,
+        child: CustomScrollView(
+          key: ValueKey(_currentOnly),
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            if (titles.isNotEmpty) ...[
+              SliverToBoxAdapter(child: _GroupLabel('章节名 · ${titles.length}')),
+              _hitList(titles, 0),
+            ],
+            if (bodies.isNotEmpty) ...[
+              SliverToBoxAdapter(child: _GroupLabel('正文 · ${bodies.length}')),
+              _hitList(bodies, titles.length),
+            ],
+            if (note != null) SliverToBoxAdapter(child: _FootNote(note)),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          ],
+        ),
+      ),
+    );
+    if (currentCount == 0 || currentCount == widget.hits.length) return list;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: IosSegmented<bool>(
+            values: const [false, true],
+            groupValue: _currentOnly,
+            label: (current) =>
+                current ? '当前章 · $currentCount' : '全部 · ${widget.hits.length}',
+            onChanged: (current) => setState(() => _currentOnly = current),
+          ),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 }

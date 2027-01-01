@@ -60,15 +60,47 @@ void main() {
     expect(byTime.last, isNot('蛊真人'));
   });
 
+  test('完整书名优先于书名前缀叠加作者命中，同为精确命中仍按来源权重', () {
+    for (final query in ['山海', ' 《山　海》 ', '山 海']) {
+      final index = SearchResultIndex(query);
+      index.add([
+        _book(
+          name: '山海外传',
+          author: '山海',
+          sourceUrl: SourceRepo.fanqieSourceUrl,
+          updateTime: '2026-01-01',
+        ),
+        _book(name: '《山 海》', author: '甲', sourceUrl: 'https://a.test'),
+      ]);
+      final first = index.sorted(SearchSortMode.relevance);
+      expect(first.first.author, '甲', reason: query);
+
+      index.add([
+        _book(name: '山海', author: '乙', sourceUrl: SourceRepo.fanqieSourceUrl),
+      ]);
+      final sorted = index.sorted(SearchSortMode.relevance);
+      expect(sorted.map((g) => g.author), ['乙', '甲', '山海'], reason: query);
+      expect(index.sorted(SearchSortMode.relevance), same(sorted));
+      expect(first, hasLength(2));
+      expect(index.sorted(SearchSortMode.timeDesc).first.name, '山海外传');
+    }
+  });
+
+  test('书名与作者混搜仍逐词计分，不把所有空格都当作书名分隔符', () {
+    final index = SearchResultIndex('《山 海》 青石');
+    index.add([
+      _book(name: '山海', author: '乙', sourceUrl: SourceRepo.fanqieSourceUrl),
+      _book(name: '山海', author: '作者：青石', sourceUrl: 'https://a.test'),
+      _book(name: '山海青石', author: '丙', sourceUrl: 'https://b.test'),
+    ]);
+    expect(index.sorted(SearchSortMode.relevance).first.author, '青石');
+  });
+
   test('相关度同档时正规平台排在聚合站前：番茄 > 其它正规平台 > 采集站', () {
     final index = SearchResultIndex('蛊真人', reference: DateTime(2026));
     index.add([
       _book(name: '蛊真人', author: '甲', sourceUrl: 'https://biquge.test'),
-      _book(
-        name: '蛊真人',
-        author: '乙',
-        sourceUrl: SourceRepo.fanqieSourceUrl,
-      ),
+      _book(name: '蛊真人', author: '乙', sourceUrl: SourceRepo.fanqieSourceUrl),
       _book(
         name: '蛊真人',
         author: '丙',
@@ -116,10 +148,16 @@ void main() {
       SourceRepo.weightOfBook(
         _book(name: 'x', sourceUrl: 'https://book.sfacg.com'),
       ),
-      greaterThan(SourceRepo.weightOfBook(_book(name: 'x', sourceUrl: 'https://biquge.test'))),
+      greaterThan(
+        SourceRepo.weightOfBook(
+          _book(name: 'x', sourceUrl: 'https://biquge.test'),
+        ),
+      ),
     );
     expect(
-      SourceRepo.weightOfBook(_book(name: 'x', sourceUrl: 'https://biquge.test')),
+      SourceRepo.weightOfBook(
+        _book(name: 'x', sourceUrl: 'https://biquge.test'),
+      ),
       0,
     );
   });

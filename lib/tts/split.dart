@@ -27,10 +27,47 @@ const int kSpeechMinChars = 100;
 /// 硬上限：到了这个字数必须切（在窗口内挑最后一个自然断点）。
 const int kSpeechMaxChars = 180;
 
-const String _sentenceEnd = '。！？；…!?;\n';
-const String _clauseEnd = '，,：:、';
-// 句末标点后面常跟着收尾引号/括号，一并归进本段，避免下一段以「」开头。
+const String _endMarks = '。！？；…!?;';
+const String _sentenceEnd = '$_endMarks\n';
+const String _clauseEnd = '，,：:';
 const String _closingQuotes = '」』”’）】〉》';
+const String _openingQuotes = '「『“‘（【〈《';
+final _dialogue = RegExp(r'“[^“”\n]*”|‘[^‘’\n]*’|「[^「」\n]*」|『[^『』\n]*』');
+final _numberSeparator = RegExp(r'\d[,:：]\d');
+// 原生库尚未合并连续句末，也不识别扩展区汉字。
+final _needsDart = RegExp(
+  '[$_sentenceEnd.$_closingQuotes][$_sentenceEnd]| [$_closingQuotes$_endMarks]'
+  r'|[\u{20000}-\u{2FA1F}]',
+  unicode: true,
+);
+
+// 长度切分与换语种共用，避免把「……？！」拆成多个句子，闭引号也归前句。
+int _sentenceTail(String text, int cut, int end) {
+  while (cut < end &&
+      (_sentenceEnd.contains(text[cut]) ||
+          _closingQuotes.contains(text[cut]) ||
+          text[cut] == ' ')) {
+    cut++;
+  }
+  return cut;
+}
+
+// 上限正落在「字？！」中间时，把字和标点一起留给下一段，不向后越界。
+int _hardLimit(String text, int from, int maximum) {
+  final end = from + maximum;
+  if (end >= text.length) return text.length;
+  var cut = end;
+  while (cut > from &&
+      (_openingQuotes.contains(text[cut - 1]) ||
+          _closingQuotes.contains(text[cut]) ||
+          '$_endMarks$_clauseEnd、'.contains(text[cut]) ||
+          (text[cut] == '—' && text[cut - 1] == '—'))) {
+    cut--;
+  }
+  // UTF-16 下标不能切在生僻字的代理对中间。
+  if (cut > from && (text.codeUnitAt(cut) & 0xfc00) == 0xdc00) cut--;
+  return cut > from ? cut : end; // 整窗都是符号也要向前推进。
+}
 
 /// 把 [text] 切成朗读语段，返回**原始字符区间** `[start, end)`。
 ///
@@ -41,14 +78,18 @@ List<(int, int)> speechRanges(
   int minimum = kSpeechMinChars,
   int maximum = kSpeechMaxChars,
 }) {
-  // Android 上走 Rust 原生：同一套「字数 + 语种」下标算法，直接回传 UTF-16
-  // 区间，免掉整章反复 substring/runes/trim。不可用或失败回落原 Dart 实现。
-  final native = SpeechRangesNative.ranges(
-    text,
-    minimum: minimum,
-    maximum: maximum,
-  );
-  if (native != null) return native;
+  // 原生库仍按单个标点切。普通行沿用原生缓存；复合句末、跨句对白和
+  // 可能触发硬切的长行统一走 Dart，保证 Android 上也使用相同边界。
+  if (text.length < maximum &&
+      !_needsDart.hasMatch(text) &&
+      (text.length < minimum || !_dialogue.hasMatch(text))) {
+    final native = SpeechRangesNative.ranges(
+      text,
+      minimum: minimum,
+      maximum: maximum,
+    );
+    if (native != null) return native;
+  }
   return _speechRangesDart(text, minimum: minimum, maximum: maximum);
 }
 
@@ -110,56 +151,47 @@ List<(int, int)> _lengthRanges(
     from = to;
   }
 
-  /// 在 [from, end) 里找最后一个句末断点（中文标点或英文句号），
-  /// 且该断点之前至少留 [minLen] 字。
-  int? lastSentenceBreak(int end, int minLen) {
-    for (var i = end - 1; i >= from; i--) {
-      if ((i + 1 - from) >= minLen && _isSentenceEndAt(text, i, n)) {
-        return i + 1;
+  final minPart = (minimum * 0.6).round();
+  final quotes = _dialogue.allMatches(text).iterator;
+  var quote = quotes.moveNext() ? quotes.current : null;
+  while (from < n) {
+    final limit = _hardLimit(text, from, maximum);
+    // 只有超长句才回看下限前的候选；逗号和破折号比并列词间的顿号更适合换段。
+    int? sentence, clause, listPause;
+    for (var i = from + (limit < n ? minPart : minimum) - 1; i < limit; i++) {
+      final ch = text[i];
+      if (_isSentenceEndAt(text, i, n)) {
+        sentence = i + 1;
+        if (sentence - from >= minimum) break;
+      } else if (limit < n) {
+        if ((_clauseEnd.contains(ch) &&
+                _numberSeparator.matchAsPrefix(text, i - 1) == null) ||
+            (ch == '—' && text[i - 1] == '—')) {
+          clause = i + 1;
+        } else if (ch == '、') {
+          listPause = i + 1;
+        }
       }
     }
-    return null;
-  }
-
-  int? lastClauseBreak(int end, int minLen) {
-    for (var i = end - 1; i >= from; i--) {
-      if (_clauseEnd.contains(text[i]) && (i + 1 - from) >= minLen) {
-        return i + 1;
+    final pause = sentence ?? clause ?? listPause ?? limit;
+    var cut = _sentenceTail(text, pause, limit);
+    // 能容纳整句对白就等到闭引号；否则尽量在开引号前换段。缺引号不阻塞。
+    while (quote != null && quote.end <= cut) {
+      quote = quotes.moveNext() ? quotes.current : null;
+    }
+    if (quote != null && quote.start < cut) {
+      if (quote.end <= limit) {
+        cut = _sentenceTail(text, quote.end, limit);
+      } else if (quote.start - from >= minPart &&
+          quote.end - quote.start <= maximum) {
+        cut = quote.start;
       }
     }
-    return null;
-  }
-
-  int consumeQuotes(int cut) {
-    while (cut < n &&
-        (_closingQuotes.contains(text[cut]) ||
-            (text[cut] == ' ' || text[cut] == '\n'))) {
+    while (cut < n && (text[cut] == ' ' || text[cut] == '\n')) {
       cut++;
     }
-    return cut;
+    push(cut);
   }
-
-  final minPart = (minimum * 0.6).round();
-  for (var i = 0; i < n; i++) {
-    final len = i + 1 - from;
-    if (len >= maximum) {
-      // 到了硬上限：优先句末（中英都要算），其次逗号/顿号，最后才硬切。
-      final cut = consumeQuotes(
-        lastSentenceBreak(i + 1, minPart) ??
-            lastClauseBreak(i + 1, minPart) ??
-            i + 1,
-      );
-      push(cut > from ? cut : i + 1);
-      i = (cut > from ? cut : i + 1) - 1;
-      continue;
-    }
-    if (len >= minimum && _isSentenceEndAt(text, i, n)) {
-      final cut = consumeQuotes(i + 1);
-      push(cut);
-      i = cut - 1;
-    }
-  }
-  if (from < n) push(n);
   return out;
 }
 
@@ -228,34 +260,16 @@ List<({int start, int end, SpeechLang lang})> _languageRanges(
 /// 句末切点。中文标点沿用 [_sentenceEnd]；英文的 `.` 要避开小数
 /// （`3.14`）和缩写（`Mr.`、`U.S.`），否则会把一个词切成两段。
 List<(int, int)> _sentenceSlices(String text, int from, int end) {
-  final cuts = <int>[];
-  for (var i = from; i < end; i++) {
-    final ch = text[i];
-    if (_sentenceEnd.contains(ch)) {
-      var cut = i + 1;
-      while (cut < end && _closingQuotes.contains(text[cut])) {
-        cut++;
-      }
-      cuts.add(cut);
-      i = cut - 1;
-    } else if (ch == '.' && _isEnglishPeriod(text, i, text.length)) {
-      var cut = i + 1;
-      while (cut < end &&
-          (_closingQuotes.contains(text[cut]) ||
-              (text[cut] == ' ' || text[cut] == '\n'))) {
-        cut++;
-      }
-      cuts.add(cut);
-      i = cut - 1;
-    }
-  }
-  if (cuts.isEmpty || cuts.last != end) cuts.add(end);
   final out = <(int, int)>[];
   var start = from;
-  for (final cut in cuts) {
-    if (cut > start) out.add((start, cut));
+  for (var i = from; i < end; i++) {
+    if (!_isSentenceEndAt(text, i, text.length)) continue;
+    final cut = _sentenceTail(text, i + 1, end);
+    out.add((start, cut));
     start = cut;
+    i = cut - 1;
   }
+  if (start < end) out.add((start, end));
   return out;
 }
 
@@ -317,6 +331,7 @@ bool _isLetterRune(int r) {
   if (r >= 0x3400 && r <= 0x9FFF) return true; // CJK
   if (r >= 0xAC00 && r <= 0xD7AF) return true; // 韩文谚文
   if (r >= 0xF900 && r <= 0xFAFF) return true; // CJK 兼容
+  if (r >= 0x20000 && r <= 0x2FA1F) return true; // 与 detectSpeechLang 一致
   return false;
 }
 

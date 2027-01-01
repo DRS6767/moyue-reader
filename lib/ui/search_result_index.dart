@@ -1,7 +1,25 @@
+import '../data/book_query.dart';
 import '../data/models.dart';
+import '../data/search_compat.dart';
 import '../data/source_repo.dart';
 import 'search_merge.dart';
 import 'search_sort.dart';
+
+final _quotedTitle = RegExp(r'《([^《》]+)》');
+
+/// 《》内按完整书名打分，外面的作者等关键词仍逐词匹配。
+/// 没有书名号时只用连写形式判定精确书名，不改变多词召回。
+({String title, List<String> terms}) _parseQuery(String keyword) {
+  final text = cleanSearchText(keyword);
+  final match = _quotedTitle.firstMatch(text);
+  final title = match == null ? '' : normalizeBookText(match[1]!);
+  final terms = SourceRepo.relevanceTerms(
+    match == null
+        ? text
+        : text.replaceRange(match.start, match.end, ' $title '),
+  );
+  return (title: title.isEmpty ? terms.join() : title, terms: terms);
+}
 
 /// 只活一轮搜索。按当前排序档位比较：时间 / 热度档先比时间或热度，再依次
 /// 按相关性、源权重、首次到达顺序；「相关度」档（默认）先比文本相关性
@@ -11,10 +29,10 @@ import 'search_sort.dart';
 /// 每批只重排有变化的组，旧列表仍供上一帧的网格按原下标访问。
 class SearchResultIndex {
   SearchResultIndex(String keyword, {DateTime? reference})
-    : _terms = SourceRepo.relevanceTerms(keyword),
+    : _query = _parseQuery(keyword),
       _reference = reference ?? DateTime.now();
 
-  final List<String> _terms;
+  final ({String title, List<String> terms}) _query;
   final DateTime _reference;
   final _groups = <String, BookGroup>{};
   final _ranks = <BookGroup, _Rank>{};
@@ -26,7 +44,7 @@ class SearchResultIndex {
   bool get isNotEmpty => _groups.isNotEmpty;
 
   int _relevanceOf(Book b) => SourceRepo.relevanceWithTerms(
-    _terms,
+    _query.terms,
     b.name,
     b.author,
     aliases: b.aliases,
@@ -44,8 +62,10 @@ class SearchResultIndex {
           group,
           () => _Rank(
             _ranks.length,
+            _query.title.isNotEmpty &&
+                normalizeBookText(group.name) == _query.title,
             SourceRepo.relevanceWithTerms(
-              _terms,
+              _query.terms,
               group.name,
               group.author,
               aliases: group.items.expand((b) => b.aliases),
@@ -91,10 +111,8 @@ class SearchResultIndex {
       final x = _ranks[a]!;
       final y = _ranks[b]!;
       if (mode == SearchSortMode.relevance) {
-        // 相关度档：用户要的「搜『蛊真人』就蛊真人排第一，其次才是
-        // 蛊真人xxx / xxx二创」。文本相关性是主序；同档里正规平台
-        // （番茄/七猫/人人书库 > 其它正规平台 > 聚合站，见 weightOfBook）
-        // 靠前；再同分时新更新的排前面，最后按首次到达顺序兜底。
+        // 书名前缀和作者分可叠加，不能让总分反超完整书名。
+        if (x.exactTitle != y.exactTitle) return x.exactTitle ? -1 : 1;
         final relevance = y.relevance.compareTo(x.relevance);
         if (relevance != 0) return relevance;
         final weight = y.weight.compareTo(x.weight);
@@ -140,8 +158,9 @@ class SearchResultIndex {
 }
 
 class _Rank {
-  _Rank(this.order, this.relevance);
+  _Rank(this.order, this.exactTitle, this.relevance);
   final int order;
+  final bool exactTitle;
   int relevance;
   int weight = 0;
   int? latest;
@@ -152,8 +171,9 @@ class _Rank {
       book.updateTime,
       reference: reference,
     );
-    if (updated != null && (latest == null || updated > latest!))
+    if (updated != null && (latest == null || updated > latest!)) {
       latest = updated;
+    }
     final score = searchHotScore(rating: book.rating, heat: book.heat);
     if (score != null && (hot == null || score > hot!)) hot = score;
   }

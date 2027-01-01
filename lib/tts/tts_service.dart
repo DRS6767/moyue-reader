@@ -466,13 +466,33 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   // 初始化 / 音色
   // ------------------------------------------------------------------ //
 
-  Future<bool> init() async {
-    if (_ready) return true;
+  // 首播和面板可同时请求初始化 / 音色。只复用同一轮的请求；切源再切回来时，
+  // 旧列表即使来源相同，也不能覆盖新选择或清掉新请求。
+  int _sourceEpoch = 0;
+  Future<bool>? _initializing;
+  Future<void>? _loadingVoices;
+
+  void _invalidateSourceRequests() {
+    _sourceEpoch++;
+    _initializing = null;
+    _loadingVoices = null;
+  }
+
+  Future<bool> init() {
+    if (_ready) return Future<bool>.value(true);
+    final epoch = _sourceEpoch;
+    return _initializing ??= _initialize(epoch).whenComplete(() {
+      if (epoch == _sourceEpoch) _initializing = null;
+    });
+  }
+
+  Future<bool> _initialize(int epoch) async {
     _sourceIssue = null;
     try {
       await handler.ensureEngine();
+      if (epoch != _sourceEpoch) return false;
       final hasZh = await handler.hasChineseVoice();
-      _ready = true;
+      if (epoch != _sourceEpoch) return false;
       if (source == SpeechSource.edge) {
         _lastNotice = '在线语音由服务端合成，需要联网；不需要设备语音引擎。';
       } else if (!hasZh) {
@@ -480,8 +500,22 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
         _sourceIssue = _lastNotice;
       }
       await applySettings();
-      await loadVoices();
+      if (epoch != _sourceEpoch) return false;
+      if (source == SpeechSource.edge &&
+          kEdgeVoices.any((v) => v.id == edgeVoice)) {
+        // 合成已有内置音色和语种映射，不必等在线列表。系统音色仍须核对安装
+        // 状态；用户保存的非内置音色也要先按完整列表校验，不能误换成默认音色。
+        currentVoice = edgeVoice;
+        if (voices.isEmpty) voices = builtInEdgeVoices;
+        // 这次刷新只补列表，失败仍可用内置音色，不能重载已经起播的章节。
+        _requestVoices(refreshOnly: true).ignore();
+      } else {
+        await loadVoices();
+        if (epoch != _sourceEpoch) return false;
+      }
+      _ready = true;
     } catch (e) {
+      if (epoch != _sourceEpoch) return false;
       _ready = false;
       _lastNotice = source == SpeechSource.edge
           ? '在线语音初始化失败，请检查网络，或切换到系统语音。'
@@ -495,7 +529,10 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setSource(SpeechSource value) async {
     if (source == value) return;
+    _invalidateSourceRequests();
+    final epoch = _sourceEpoch;
     await handler.setSource(value);
+    if (epoch != _sourceEpoch) return;
     _ready = false;
     _lastError = null;
     _lastNotice = null;
@@ -503,7 +540,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     currentVoice = value == SpeechSource.edge ? edgeVoice : null;
     voices = const [];
     await init();
-    notifyListeners();
+    if (epoch == _sourceEpoch) notifyListeners();
   }
 
   String? _lastNotice;
@@ -589,16 +626,33 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<({String id, String name})>> systemEngines() =>
       handler.systemEngines();
 
-  Future<void> loadVoices() async {
+  Future<void> loadVoices() => _requestVoices(refreshOnly: false);
+
+  Future<void> _requestVoices({required bool refreshOnly}) {
+    final epoch = _sourceEpoch;
+    return _loadingVoices ??= _loadVoices(epoch, refreshOnly).whenComplete(() {
+      if (epoch == _sourceEpoch) _loadingVoices = null;
+    });
+  }
+
+  Future<void> _loadVoices(int epoch, bool refreshOnly) async {
     final list = await handler.voices();
+    if (epoch != _sourceEpoch) return;
+    if (refreshOnly && list.isEmpty) return;
     voices = [
       for (final v in list)
         TtsVoice(v.name, v.label, v.locale, installed: v.installed),
     ];
-    if (source == SpeechSource.edge) {
+    if (refreshOnly) {
+      // 请求期间用户可能已经换了音色；不要用较早的列表触发 setVoice 重播。
+      if (!voices.any((v) => v.name == edgeVoice)) {
+        voices.addAll(builtInEdgeVoices.where((v) => v.name == edgeVoice));
+      }
+    } else if (source == SpeechSource.edge) {
       if (voices.isNotEmpty && !voices.any((v) => v.name == edgeVoice)) {
         edgeVoice = voices.first.name;
         await handler.setVoice(edgeVoice);
+        if (epoch != _sourceEpoch) return;
       }
       currentVoice = edgeVoice;
     } else {
@@ -611,7 +665,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
         if (currentVoice != null) await handler.setVoice(currentVoice!);
       }
     }
-    notifyListeners();
+    if (epoch == _sourceEpoch) notifyListeners();
   }
 
   /// 按【指定来源】列出音色，给「文字转语音」工具箱用。
@@ -632,11 +686,8 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   ];
 
   Future<void> setVoice(String name) async {
-    if (source == SpeechSource.edge) {
-      edgeVoice = name;
-    } else {
-      currentVoice = name;
-    }
+    if (source == SpeechSource.edge) edgeVoice = name;
+    currentVoice = name;
     await handler.setVoice(name);
     notifyListeners();
   }
@@ -654,8 +705,11 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> applySettings() async {
+    final epoch = _sourceEpoch;
     await handler.setRate(rate);
+    if (epoch != _sourceEpoch) return;
     await handler.setPitch(pitch);
+    if (epoch != _sourceEpoch) return;
     if (source == SpeechSource.edge) {
       await handler.setVoice(edgeVoice);
     } else if (currentVoice != null) {
@@ -671,6 +725,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     String? edgeVoice,
     bool langAdaptive = true,
   }) async {
+    _invalidateSourceRequests();
     this.rate = SpeechRange.clampRate(rate);
     this.pitch = SpeechRange.clampPitch(pitch);
     currentVoice = voice;
@@ -972,6 +1027,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _invalidateSourceRequests();
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _ticker = null;

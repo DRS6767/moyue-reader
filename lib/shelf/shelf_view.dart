@@ -24,16 +24,15 @@ enum ReadingQueue {
       it.updatedAt > it.addedAt;
 
   List<ShelfItem> select(List<ShelfItem> shelf) {
-    final rows = shelf
-        .where(
-          (it) => switch (this) {
-            recent => started(it),
-            fresh => it.hasFresh,
-            waiting => !started(it),
-          },
-        )
-        .toList();
-    if (this == recent) return arrangeShelf(rows);
+    final matches = shelf.where(
+      (it) => switch (this) {
+        recent => started(it),
+        fresh => it.hasFresh,
+        waiting => !started(it),
+      },
+    );
+    if (this == recent) return arrangeShelf(matches);
+    final rows = matches.toList();
     int stamp(ShelfItem it) => this == fresh ? it.freshAt : it.addedAt;
     rows.sort((a, b) => stamp(b).compareTo(stamp(a)));
     return rows;
@@ -95,10 +94,25 @@ bool _hitWith(String q, ShelfItem it) {
       b.sourceName.toLowerCase().contains(q);
 }
 
+/// 面板计数和正式排序共用同一套匹配规则。只取 length 时无需构造结果列表。
+Iterable<ShelfItem> matchingShelf(
+  Iterable<ShelfItem> items, {
+  String query = '',
+  ShelfFilter filter = ShelfFilter.none,
+  DateTime? now,
+  double? Function(ShelfItem it)? fallbackWan,
+}) {
+  final q = normQuery(query);
+  final matches = q.isEmpty ? items : items.where((it) => _hitWith(q, it));
+  if (!filter.active) return matches;
+  final at = now ?? DateTime.now();
+  return matches.where((it) => filter.hit(it, now: at, lookupWan: fallbackWan));
+}
+
 /// 排序 + 筛选。返回新列表，不动入参（`app.shelf` 是全局状态，
 /// 就地排序会让「最近阅读置顶」的逻辑和用户选的排序互相打脸）。
 List<ShelfItem> arrangeShelf(
-  List<ShelfItem> items, {
+  Iterable<ShelfItem> items, {
   ShelfSort sort = ShelfSort.recent,
   String query = '',
   ShelfFilter filter = ShelfFilter.none,
@@ -106,30 +120,24 @@ List<ShelfItem> arrangeShelf(
   double? Function(ShelfItem it)? fallbackWan,
 }) {
   final at = now ?? DateTime.now();
-
-  /// 归一化是一次 trim + toLowerCase，但原来它写在 `shelfHit` 里 —— 每本书
-  /// 都算一遍。几百本书、每次重建、搜索框每敲一个字都走这条路。
-  final q = normQuery(query);
-  // 没有筛选条件时整条 `filter.hit` 都不用跑（四个维度全空 = 恒真）。
-  // 更要紧的是字数兜底：`fallbackWan` 原来在实参里无条件 `call(it)`，而它
-  // 内部是 `_wordFallbackWan[b.id]`——`b.id` 又是 `'$sourceUrl|$bookUrl'`
-  // 的拼串 getter。没开字数筛选时这些全是白做（实测 400 本一屏烧约 100µs，
-  // 其中拼串占 56µs）。现在只在 `wordBucket != null` 时才求值。
-  final noFilter = !filter.active;
-  final needsWord = filter.wordBucket != null;
-  final out = <ShelfItem>[
-    for (final it in items)
-      if (_hitWith(q, it) &&
-          (noFilter ||
-              filter.hit(
-                it,
-                now: at,
-                fallbackWan: needsWord ? fallbackWan?.call(it) : null,
-              )))
-        it,
-  ];
+  final out = matchingShelf(
+    items,
+    query: query,
+    filter: filter,
+    now: at,
+    fallbackWan: fallbackWan,
+  ).toList();
   final n = out.length;
   if (n <= 1) return out;
+  // AppState.touch 已把刚读的书移到首位。筛选也不改变相对顺序，
+  // 常见的时间倒序只需线性确认，不用分配下标表再排序。相同时间保留原序。
+  if (sort == ShelfSort.recent) {
+    var i = 1;
+    while (i < n && out[i - 1].updatedAt >= out[i].updatedAt) {
+      i++;
+    }
+    if (i == n) return _pinnedFirst(out);
+  }
   // 排序一律在**位置下标**上做，而不是拿 `book.id` 当字典键。
   // 因为 `Book.id => '$sourceUrl|$bookUrl'` 是个每次取都要拼一次字符串的
   // getter，而比较器会被调 O(n log n) 次：400 本书一次排序上万次
@@ -160,9 +168,10 @@ List<ShelfItem> arrangeShelf(
       });
     case ShelfSort.progress:
       // 百分比倒序：5/10 章（50%）排在 1/100（1%）前面。
-      // 没有目录的书按 0 处理，沉底。
+      // 每本只算一次章节比例，避免在比较器里重复除法和截断。
+      final ratios = List<double>.generate(n, (i) => _ratio(out[i]));
       order.sort((a, b) {
-        final d = _ratio(out[b]) - _ratio(out[a]);
+        final d = ratios[b] - ratios[a];
         if (d != 0) return d > 0 ? 1 : -1;
         return out[b].updatedAt - out[a].updatedAt;
       });
@@ -180,13 +189,19 @@ List<ShelfItem> arrangeShelf(
         return out[b].updatedAt - out[a].updatedAt;
       });
   }
-  final ordered = [for (final i in order) out[i]];
-  // 置顶：先按用户选的排序排完，再把置顶的书**稳定**提到最前。
-  // 不做这件事的话，「置顶」就只是又一个排序方式，和「最近阅读」打架。
-  final pinned = [for (final it in ordered) if (it.pinned) it];
-  if (pinned.isEmpty) return ordered;
+  return _pinnedFirst([for (final i in order) out[i]]);
+}
+
+/// 已排好序的新列表：仅当置顶书散落在普通书之后，才需要稳定分区。
+List<ShelfItem> _pinnedFirst(List<ShelfItem> ordered) {
+  final firstNormal = ordered.indexWhere((it) => !it.pinned);
+  if (firstNormal < 0 ||
+      ordered.indexWhere((it) => it.pinned, firstNormal + 1) < 0) {
+    return ordered;
+  }
   return [
-    ...pinned,
+    for (final it in ordered)
+      if (it.pinned) it,
     for (final it in ordered)
       if (!it.pinned) it,
   ];
@@ -445,7 +460,12 @@ class ShelfFilter {
     addedDays: identical(addedDays, _keep) ? this.addedDays : addedDays as int?,
   );
 
-  bool hit(ShelfItem it, {DateTime? now, double? fallbackWan}) {
+  bool hit(
+    ShelfItem it, {
+    DateTime? now,
+    double? fallbackWan,
+    double? Function(ShelfItem it)? lookupWan,
+  }) {
     final at = now ?? DateTime.now();
     if (status != null && shelfRunStatusOf(it, now: at) != status) {
       return false;
@@ -459,7 +479,9 @@ class ShelfFilter {
     if (wordBucket != null) {
       // 书源没给字数时用「已下载章节统计出来的字数」兜底，
       // 两处都没有才认作「不知道」，按不命中处理。
-      final w = shelfWordWan(it.book.wordCount) ?? fallbackWan;
+      // 查估算会拼 book.id；已知字数、未按字数筛选时都不需要查。
+      final w =
+          shelfWordWan(it.book.wordCount) ?? fallbackWan ?? lookupWan?.call(it);
       if (w == null) return false;
       final b = kShelfWordBuckets[wordBucket!];
       if (b.min != null && w < b.min!) return false;

@@ -164,14 +164,20 @@ class StaggerItem extends StatefulWidget {
 class _StaggerItemState extends State<StaggerItem>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
-  Animation<double>? _curved;
   bool _decided = false;
-  bool _playing = false;
+  double _progress = 1.0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_decided) return;
+    if (_decided) {
+      // 等待或入场中打开「减弱动态效果」时直接落位，关闭后不补播。
+      if (_progress < 1 && AppleMotion.reduceMotionOf(context)) {
+        _controller?.stop();
+        _progress = 1.0;
+      }
+      return;
+    }
     _decided = true;
 
     if (!widget.enabled) return;
@@ -190,56 +196,41 @@ class _StaggerItemState extends State<StaggerItem>
     final begin = total.inMicroseconds == 0
         ? 0.0
         : delay.inMicroseconds / total.inMicroseconds;
+    final interval = Interval(begin, 1.0, curve: AppleMotion.enter);
     final controller = AnimationController(vsync: this, duration: total);
-    controller.addStatusListener(_onStatus);
     _controller = controller;
-    _curved = CurvedAnimation(
-      parent: controller,
-      curve: Interval(begin, 1.0, curve: AppleMotion.enter),
-    );
-    _playing = true;
+    _progress = 0.0;
+    controller.addListener(() {
+      // 延迟期间控制器仍逐帧通知，但进度一直为 0，不必重建包装层。
+      final next = interval.transform(controller.value).clamp(0.0, 1.0);
+      if (next == _progress) return;
+      setState(() => _progress = next);
+    });
     controller.forward();
-  }
-
-  /// 播完拆包装层：之后这一项就是 `child` 本身，零额外 RenderObject。
-  void _onStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    final c = _controller;
-    if (c != null) c.removeStatusListener(_onStatus);
-    if (!mounted || !_playing) return;
-    setState(() => _playing = false);
   }
 
   @override
   void dispose() {
-    final c = _controller;
-    if (c != null) {
-      c.removeStatusListener(_onStatus);
-      c.dispose();
-    }
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final curved = _curved;
-    if (!_playing || curved == null) return widget.child;
+    final v = _progress;
+    if (v == 1.0) return widget.child;
 
     final rise = widget.rise ?? AppleMotion.staggerRise;
     final from = widget.scaleFrom ?? AppleMotion.staggerScaleFrom;
-    return AnimatedBuilder(
-      animation: curved,
-      child: widget.child,
-      builder: (context, child) {
-        final v = curved.value.clamp(0.0, 1.0);
-        return Opacity(
-          opacity: v,
-          child: Transform.translate(
-            offset: Offset(0, rise * (1 - v)),
-            child: Transform.scale(scale: from + (1 - from) * v, child: child),
-          ),
-        );
-      },
+    return Opacity(
+      opacity: v,
+      child: Transform.translate(
+        offset: Offset(0, rise * (1 - v)),
+        child: Transform.scale(
+          scale: from + (1 - from) * v,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }
