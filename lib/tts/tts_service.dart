@@ -81,6 +81,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   StreamSubscription<PlaybackState>? _stateSub;
   Timer? _ticker;
   bool _playingNow = false;
+  bool _disposed = false;
 
   /// 是否在前台。只有「前台且正在播放」才需要 250ms 心跳刷新进度；
   /// 退后台听书时停掉心跳，避免持续唤醒 Dart 主线程。
@@ -107,6 +108,8 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void notifyListeners() {
+    // 迟到的设置回调也不能在销毁后重开心跳。
+    if (_disposed) return;
     _syncTicker();
     super.notifyListeners();
   }
@@ -141,7 +144,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   String? currentVoice;
   String edgeVoice = kDefaultEdgeVoice;
 
-  SpeechSource get source => handler.source;
+  SpeechSource get source => _targetSource ?? handler.source;
 
   /// 中英（日韩）混排时自动切音色。关掉就一律用当前音色。
   bool get langAdaptive => handler.langAdaptive;
@@ -191,7 +194,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// 打开时会**就地**对当前这一章的语段做识别与重切，并从当前位置续读 ——
   /// 不重新从第一章开始，用户不会因为点了一下开关就丢掉进度。
   Future<void> setSpeakerMode(bool on) {
-    if (_speakerMode == on) return Future<void>.value();
+    if (_disposed || _speakerMode == on) return Future<void>.value();
     _speakerMode = on;
     final run = _speakerChain.then((_) => _applySpeakerMode(on));
     _speakerChain = run.then((_) {}, onError: (_) {});
@@ -199,6 +202,8 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _applySpeakerMode(bool on) async {
+    if (_disposed) return;
+    final epoch = _sourceEpoch;
     if (!on) {
       _book = SpeakerBook.empty;
       await _restoreSegments();
@@ -212,6 +217,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
         : handler.currentSegments;
     if (segments.isNotEmpty) {
       final layout = await _layoutFor(segments);
+      if (epoch != _sourceEpoch) return;
       if (layout != null) {
         _lastNotice = _book.isEmpty ? '这一章没认出角色（可能整章都是旁白）' : null;
         // 语段被重切了：先把新语段与对照表交给 handler，再让它从同一句续读。
@@ -221,10 +227,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
     }
-    notifyListeners();
-    await handler.setVoiceBySegment(_voiceBySegmentMap());
-    await handler.reloadForSpeakers();
-    notifyListeners();
+    if (epoch == _sourceEpoch) await _reloadSpeakerVoices();
   }
 
   /// 把一批**原始**语段按多角色偏好处理成「真正要装载的那一批」。
@@ -236,26 +239,42 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// 【为什么用 Async 版】识别本身是纯 CPU（正则 + 逐字扫描），一章 ~3000 字
   /// 要 100~170ms。以前同步跑在这里，开多角色 / 切章那一下主 isolate 直接卡住
   /// 一个帧以上。现在扔到后台 isolate，界面照常响应；判据完全不变，结果一致。
-  Future<SpeakerLayout?> _layoutFor(List<String> segments) async {
-    _origSegments = segments;
-    if (!_speakerMode || segments.isEmpty) return null;
+  Future<SpeakerLayout?> _layoutFor(
+    List<String> segments, {
+    int? playEpoch,
+  }) async {
+    final sourceEpoch = _sourceEpoch;
+    bool stale() =>
+        _disposed ||
+        sourceEpoch != _sourceEpoch ||
+        (playEpoch != null && playEpoch != _playEpoch);
+    if (stale()) return null;
+    if (!_speakerMode || segments.isEmpty) {
+      _origSegments = segments;
+      return null;
+    }
     final layout = await assignSpeakersToSegmentsAsync(segments, resplit: true);
+    if (stale() || !_speakerMode) return null;
+    await handler.setVoiceBySegment(layout.book.voiceBySegment(_speakerVoices));
+    if (stale() || !_speakerMode) return null;
+    _origSegments = segments;
     _book = layout.book;
     _segMap = layout.segMap;
-    await handler.setVoiceBySegment(_voiceBySegmentMap());
     return layout;
   }
 
   /// 关闭多角色：把语段还原成界面那一份，再从当前句续读。
   Future<void> _restoreSegments() async {
+    final epoch = _sourceEpoch;
     final original = _origSegments;
     _segMap = const [];
     _book = SpeakerBook.empty;
     await handler.setVoiceBySegment(const {});
+    if (epoch != _sourceEpoch) return;
     if (original.isNotEmpty) {
       await handler.setSegments(original, segMap: const []);
     }
-    await handler.reloadForSpeakers();
+    if (epoch == _sourceEpoch) await handler.reloadForSpeakers();
   }
 
   /// 给某个角色单独指定音色（传空串 = 恢复成用全局音色）。
@@ -276,14 +295,18 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
       ],
       assignment: _book.assignment,
     );
-    notifyListeners();
-    if (!_speakerMode) return;
-    await handler.setVoiceBySegment(_voiceBySegmentMap());
-    await handler.reloadForSpeakers();
-    notifyListeners();
+    await _reloadSpeakerVoices();
   }
 
-  Map<int, String> _voiceBySegmentMap() => _book.voiceBySegment(_speakerVoices);
+  Future<void> _reloadSpeakerVoices() async {
+    final epoch = _sourceEpoch;
+    notifyListeners();
+    if (_disposed || !_speakerMode || epoch != _sourceEpoch) return;
+    await handler.setVoiceBySegment(_book.voiceBySegment(_speakerVoices));
+    if (epoch != _sourceEpoch) return;
+    await handler.reloadForSpeakers();
+    if (epoch == _sourceEpoch) notifyListeners();
+  }
 
   /// 给本章所有角色**自动**分一副音色（同角色每次都一样，互不撞车）。
   ///
@@ -312,11 +335,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
       ],
       assignment: _book.assignment,
     );
-    notifyListeners();
-    if (!_speakerMode) return;
-    await handler.setVoiceBySegment(_voiceBySegmentMap());
-    await handler.reloadForSpeakers();
-    notifyListeners();
+    await _reloadSpeakerVoices();
   }
 
   /// 当前这一章有哪些角色、各自几句 —— 面板直接渲染这张表。
@@ -439,6 +458,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// 自动连播的下一章也必须同样重切，否则「换了一章，声音又变回一个人」。
   /// 这里顺便把 `segMap` 塞进 [TtsChapterData]，handler 才能把下标换算回界面坐标。
   set chapterLoader(TtsChapterLoader? loader) {
+    if (_disposed) return;
     _rawLoader = loader;
     handler.chapterLoader = loader == null ? null : _chaptersForSpeakers;
   }
@@ -447,9 +467,11 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// 包装后的取章回调：原始章数据 → （必要时）重切 + 分派。
   Future<TtsChapterData?> _chaptersForSpeakers(int delta) async {
+    final epoch = _sourceEpoch;
     final raw = await _rawLoader?.call(delta);
-    if (raw == null) return null;
+    if (raw == null || epoch != _sourceEpoch) return null;
     final layout = await _layoutFor(raw.segments);
+    if (epoch != _sourceEpoch) return null;
     if (layout == null) return raw;
     return TtsChapterData(
       chapterIndex: raw.chapterIndex,
@@ -469,16 +491,29 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   // 首播和面板可同时请求初始化 / 音色。只复用同一轮的请求；切源再切回来时，
   // 旧列表即使来源相同，也不能覆盖新选择或清掉新请求。
   int _sourceEpoch = 0;
+  // 手选音色不能作废共享的初始化；只禁止旧列表替用户回退音色。
+  int _voiceEpoch = 0;
+  // 等待初始化、角色识别时还没进入 handler，暂停/停止也必须能撤销起播。
+  int _playEpoch = 0;
+  int? _startingEpoch;
+  Future<void>? _stopping;
+  Completer<void>? _stopAck;
   Future<bool>? _initializing;
   Future<void>? _loadingVoices;
+  SpeechSource? _targetSource;
+  Future<void>? _changingSource;
 
   void _invalidateSourceRequests() {
     _sourceEpoch++;
+    _voiceEpoch++;
+    _playEpoch++;
+    _ready = false;
     _initializing = null;
     _loadingVoices = null;
   }
 
   Future<bool> init() {
+    if (_disposed) return Future<bool>.value(false);
     if (_ready) return Future<bool>.value(true);
     final epoch = _sourceEpoch;
     return _initializing ??= _initialize(epoch).whenComplete(() {
@@ -486,9 +521,17 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  bool get _usesBuiltInVoice =>
+      source == SpeechSource.edge && kEdgeVoices.any((v) => v.id == edgeVoice);
+
   Future<bool> _initialize(int epoch) async {
     _sourceIssue = null;
     try {
+      final change = _changingSource;
+      if (change != null) {
+        await change;
+        if (epoch != _sourceEpoch) return false;
+      }
       await handler.ensureEngine();
       if (epoch != _sourceEpoch) return false;
       final hasZh = await handler.hasChineseVoice();
@@ -501,8 +544,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
       }
       await applySettings();
       if (epoch != _sourceEpoch) return false;
-      if (source == SpeechSource.edge &&
-          kEdgeVoices.any((v) => v.id == edgeVoice)) {
+      if (_usesBuiltInVoice) {
         // 合成已有内置音色和语种映射，不必等在线列表。系统音色仍须核对安装
         // 状态；用户保存的非内置音色也要先按完整列表校验，不能误换成默认音色。
         currentVoice = edgeVoice;
@@ -510,7 +552,7 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
         // 这次刷新只补列表，失败仍可用内置音色，不能重载已经起播的章节。
         _requestVoices(refreshOnly: true).ignore();
       } else {
-        await loadVoices();
+        await _requestVoices(refreshOnly: false);
         if (epoch != _sourceEpoch) return false;
       }
       _ready = true;
@@ -527,20 +569,49 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     return _ready;
   }
 
-  Future<void> setSource(SpeechSource value) async {
-    if (source == value) return;
+  // handler 在 await _halt() 之后才真正换源。这个窗口内不能借用旧的 ready，
+  // 也不能按旧源查音色。只串行化实际换源，不等上一轮的初始化或在线列表。
+  void _beginSourceChange(SpeechSource value, Future<void> Function() apply) {
+    final previous = _changingSource;
     _invalidateSourceRequests();
     final epoch = _sourceEpoch;
-    await handler.setSource(value);
-    if (epoch != _sourceEpoch) return;
-    _ready = false;
+    _targetSource = value;
     _lastError = null;
     _lastNotice = null;
     _sourceIssue = null;
-    currentVoice = value == SpeechSource.edge ? edgeVoice : null;
     voices = const [];
+
+    Future<void> change() async {
+      if (previous != null) {
+        try {
+          await previous;
+        } catch (_) {
+          // 前一个源失败不妨碍用户换到可用的源。
+        }
+        if (epoch != _sourceEpoch) return;
+      }
+      await apply();
+    }
+
+    _changingSource = change().whenComplete(() {
+      if (epoch != _sourceEpoch) return;
+      _targetSource = null;
+      _changingSource = null;
+      _playingNow = handler.isPlaying;
+      _syncTicker();
+    });
+  }
+
+  Future<void> setSource(SpeechSource value) async {
+    if (_disposed) return;
+    if (source == value) {
+      await (_initializing ?? _changingSource);
+      return;
+    }
+    currentVoice = value == SpeechSource.edge ? edgeVoice : null;
+    _beginSourceChange(value, () => handler.setSource(value));
+    // init 接管换源 Future，失败也走统一的 sourceIssue 提示。
     await init();
-    if (epoch == _sourceEpoch) notifyListeners();
   }
 
   String? _lastNotice;
@@ -626,7 +697,23 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<({String id, String name})>> systemEngines() =>
       handler.systemEngines();
 
-  Future<void> loadVoices() => _requestVoices(refreshOnly: false);
+  Future<void> loadVoices() async {
+    if (_disposed) return;
+    final epoch = _sourceEpoch;
+    final initializing = _initializing;
+    if (initializing != null && !_ready) {
+      // 面板先于引擎就绪：初始化会发起列表请求，不要在旧源上抢跑。
+      await initializing;
+      if (epoch == _sourceEpoch) await _loadingVoices;
+      return;
+    }
+    final change = _changingSource;
+    if (change != null) {
+      await change;
+      if (epoch != _sourceEpoch) return;
+    }
+    await _requestVoices(refreshOnly: !_ready && _usesBuiltInVoice);
+  }
 
   Future<void> _requestVoices({required bool refreshOnly}) {
     final epoch = _sourceEpoch;
@@ -636,16 +723,19 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _loadVoices(int epoch, bool refreshOnly) async {
+    final voiceEpoch = _voiceEpoch;
     final list = await handler.voices();
     if (epoch != _sourceEpoch) return;
-    if (refreshOnly && list.isEmpty) return;
+    // 普通列表请求也可能比手选音色更早发出，此时只能补列表，不能触发重载。
+    final listOnly = refreshOnly || voiceEpoch != _voiceEpoch;
+    if (listOnly && list.isEmpty) return;
     voices = [
       for (final v in list)
         TtsVoice(v.name, v.label, v.locale, installed: v.installed),
     ];
-    if (refreshOnly) {
-      // 请求期间用户可能已经换了音色；不要用较早的列表触发 setVoice 重播。
-      if (!voices.any((v) => v.name == edgeVoice)) {
+    if (listOnly) {
+      if (source == SpeechSource.edge &&
+          !voices.any((v) => v.name == edgeVoice)) {
         voices.addAll(builtInEdgeVoices.where((v) => v.name == edgeVoice));
       }
     } else if (source == SpeechSource.edge) {
@@ -686,10 +776,17 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   ];
 
   Future<void> setVoice(String name) async {
+    if (_disposed) return;
+    final epoch = ++_voiceEpoch;
+    final change = _changingSource;
+    if (change != null) {
+      await change;
+      if (epoch != _voiceEpoch) return;
+    }
     if (source == SpeechSource.edge) edgeVoice = name;
     currentVoice = name;
     await handler.setVoice(name);
-    notifyListeners();
+    if (epoch == _voiceEpoch) notifyListeners();
   }
 
   Future<void> setRate(double v) async {
@@ -725,21 +822,52 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     String? edgeVoice,
     bool langAdaptive = true,
   }) async {
-    _invalidateSourceRequests();
+    if (_disposed) return;
+    final wasReady = _ready;
     this.rate = SpeechRange.clampRate(rate);
     this.pitch = SpeechRange.clampPitch(pitch);
-    currentVoice = voice;
     this.edgeVoice = edgeVoice ?? kDefaultEdgeVoice;
-    handler.configureSource(source, voice: this.edgeVoice);
-    // 语言自适应要趁 configureSource 之后设：它会触发一次重载，
-    // 启动期还没有章节，重载是空操作。
-    await handler.setLangAdaptive(langAdaptive);
-    if (_ready) await applySettings();
+    currentVoice = source == SpeechSource.edge ? this.edgeVoice : voice;
+    _beginSourceChange(source, () {
+      handler.configureSource(source, voice: this.edgeVoice);
+      return handler.setLangAdaptive(langAdaptive);
+    });
+    // 冷启动只恢复配置，不提前启动引擎；已有会话则按新配置重新校验。
+    if (wasReady) {
+      await init();
+    } else {
+      await _changingSource;
+    }
   }
 
   // ------------------------------------------------------------------ //
   // 播放
   // ------------------------------------------------------------------ //
+
+  // 各起播入口共享初始化，但只允许最后一次播放意图进入 handler、回写状态。
+  Future<bool> _startPlayback(Future<void> Function(int epoch) start) async {
+    if (_disposed) return false;
+    final epoch = ++_playEpoch;
+    _startingEpoch = epoch;
+    try {
+      // stop 的事件异步回流；等它收尾再启动，不能让旧停止盖掉新的播放。
+      final stopping = _stopping;
+      if (stopping != null) {
+        await stopping;
+        if (epoch != _playEpoch) return false;
+      }
+      if (!_ready && !await init()) return false;
+      if (epoch != _playEpoch) return false;
+      await start(epoch);
+      if (epoch != _playEpoch) return false;
+      _playingNow = handler.isPlaying;
+      if (_playingNow) _stopped = false;
+      notifyListeners();
+      return true;
+    } finally {
+      if (_startingEpoch == epoch) _startingEpoch = null;
+    }
+  }
 
   /// 朗读一整章的若干句，从 [from] 句开始。
   Future<bool> speakAll(
@@ -750,39 +878,33 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     String bookName = '',
     String bookId = '',
     Uri? coverUri,
-  }) async {
-    if (!_ready && !await init()) return false;
-    if (segments.isEmpty) return false;
-
-    _cursor = from;
-    _lastError = null;
-    _playingNow = true;
-    // 开始新的朗读＝会话重新活过来。`_stopped` 只在 TtsStopped 事件里置位，
-    // 若这里不清，「停止 → 再开一本」会出现 playing=true 而 stopped 仍为真，
-    // 悬浮小组件按 `!stopped` 判可见就永远不弹出来。
-    _stopped = false;
-    notifyListeners();
-
-    // 多角色开着的话，这里就把语段换成「换人处切好的」那一批。
-    final layout = await _layoutFor(segments);
-    final real = layout?.segments ?? segments;
-    await handler.loadChapter(
-      TtsChapterData(
-        chapterIndex: chapterIndex,
-        chapterName: chapterName.isEmpty
-            ? '第 ${chapterIndex + 1} 章'
-            : chapterName,
-        segments: real,
-        bookName: bookName,
-        bookId: bookId,
-        coverUri: coverUri,
-        segMap: layout?.segMap ?? const [],
-      ),
-      startSegment: from,
-    );
-    _playingNow = handler.isPlaying;
-    notifyListeners();
-    return true;
+  }) {
+    if (segments.isEmpty) return Future<bool>.value(false);
+    return _startPlayback((epoch) async {
+      final layout = await _layoutFor(segments, playEpoch: epoch);
+      if (epoch != _playEpoch) return;
+      _cursor = from;
+      _lastError = null;
+      _playingNow = true;
+      // 新章正式装载时才复活会话，取消的请求不改上一次的续听位置。
+      _stopped = false;
+      notifyListeners();
+      if (epoch != _playEpoch) return;
+      await handler.loadChapter(
+        TtsChapterData(
+          chapterIndex: chapterIndex,
+          chapterName: chapterName.isEmpty
+              ? '第 ${chapterIndex + 1} 章'
+              : chapterName,
+          segments: layout?.segments ?? segments,
+          bookName: bookName,
+          bookId: bookId,
+          coverUri: coverUri,
+          segMap: layout?.segMap ?? const [],
+        ),
+        startSegment: from,
+      );
+    });
   }
 
   /// 长按某一段：立刻从这一句开始读（不等整章合成完也行，会显示进度）。
@@ -795,62 +917,35 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     String bookId = '',
     Uri? coverUri,
   }) async {
-    if (!_ready) await init();
-    _cursor = segment;
-    _lastError = null;
-    _playingNow = true;
-    _stopped = false;
-    notifyListeners();
-    final layout = await _layoutFor(segments);
-    final real = layout?.segments ?? segments;
-    await handler.loadChapter(
-      TtsChapterData(
-        chapterIndex: chapterIndex,
-        chapterName: chapterName,
-        segments: real,
-        bookName: bookName,
-        bookId: bookId,
-        coverUri: coverUri,
-        segMap: layout?.segMap ?? const [],
-      ),
-      startSegment: segment,
+    await speakAll(
+      segments,
+      from: segment,
+      chapterIndex: chapterIndex,
+      chapterName: chapterName,
+      bookName: bookName,
+      bookId: bookId,
+      coverUri: coverUri,
     );
-    _playingNow = handler.isPlaying;
-    notifyListeners();
   }
 
-  Future<void> togglePlay() async {
-    if (handler.isPlaying) {
-      await handler.pause();
-    } else {
-      await handler.play();
-      // 从停止状态点播放＝会话重新活过来（睡眠定时停止、通知栏停止都会走到这）
-      if (handler.isPlaying) _stopped = false;
-    }
-    _playingNow = handler.isPlaying;
-    notifyListeners();
-  }
+  Future<void> togglePlay() =>
+      handler.isPlaying || _startingEpoch == _playEpoch ? pause() : resume();
 
   Future<void> pause() async {
-    await handler.pause();
+    if (_disposed) return;
+    final epoch = ++_playEpoch;
     _playingNow = false;
-    notifyListeners();
+    await handler.pause();
+    if (epoch == _playEpoch) notifyListeners();
   }
 
   Future<void> resume() async {
-    await handler.play();
-    _playingNow = handler.isPlaying;
-    if (_playingNow) _stopped = false;
-    notifyListeners();
+    await _startPlayback((_) => handler.play());
   }
 
   /// 停止之后接着听：从上次停下的那一句继续，不重新从头合成。
   Future<void> resumeLast() async {
-    if (!_ready) await init();
-    await handler.resumeLast();
-    _playingNow = handler.isPlaying;
-    if (_playingNow) _stopped = false;
-    notifyListeners();
+    await _startPlayback((_) => handler.resumeLast());
   }
 
   /// 停止朗读。
@@ -858,13 +953,36 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// **故意不清 [_cursor]**：用户「停止 → 再点听书」应该是接着听，
   /// 而不是回到本章开头（那正是最让人抓狂的一个 bug）。
   Future<void> stop() async {
+    if (_disposed) return;
+    final epoch = ++_playEpoch;
     _playingNow = false;
-    await handler.stop();
-    notifyListeners();
+    _stopped = true;
+    final stopping = _stopping ??= _stopAndWaitForEvent();
+    try {
+      await stopping;
+    } finally {
+      if (identical(_stopping, stopping)) _stopping = null;
+    }
+    if (epoch == _playEpoch) notifyListeners();
+  }
+
+  // handler.stop() 先把 TtsStopped 投到异步广播流，再等 super.stop() 的
+  // idle 状态。两个 Future/流互不保证回调顺序，重播必须等两边都收尾。
+  Future<void> _stopAndWaitForEvent() async {
+    final ack = _stopAck = Completer<void>();
+    try {
+      await handler.stop();
+      await ack.future;
+    } finally {
+      _stopAck = null;
+    }
   }
 
   Future<void> seekTo(Duration d) async {
+    if (_disposed) return;
+    final epoch = _playEpoch;
     await handler.seek(d);
+    if (epoch != _playEpoch) return;
     _cursor = handler.segmentIndex;
     notifyListeners();
   }
@@ -880,12 +998,18 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// 传 true 表示「跳过去就开始读」——阅读页胶囊的「从本页听」用它，
   /// 否则用户在暂停态点一下，进度挪了但没声音，还得再点一次播放键。
   Future<void> seekToSegment(int segment, {bool? autoPlay}) async {
-    await handler.seekToSegment(segment, autoPlay: autoPlay);
-    _cursor = segment;
+    if (_disposed) return;
     if (autoPlay == true) {
-      _playingNow = handler.isPlaying;
-      if (_playingNow) _stopped = false;
+      await _startPlayback((epoch) async {
+        await handler.seekToSegment(segment, autoPlay: true);
+        if (epoch == _playEpoch) _cursor = segment;
+      });
+      return;
     }
+    final epoch = _playEpoch;
+    await handler.seekToSegment(segment, autoPlay: autoPlay);
+    if (epoch != _playEpoch) return;
+    _cursor = segment;
     notifyListeners();
   }
 
@@ -902,11 +1026,13 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
     void Function(int done, int total)? onProgress,
     bool Function()? cancelled,
   }) async {
-    if (!_ready) await init();
+    final epoch = _sourceEpoch;
+    if (!_ready && !await init()) return;
+    if (epoch != _sourceEpoch) return;
     await handler.warmChapterAudio(
       segments,
       onProgress: onProgress,
-      cancelled: cancelled,
+      cancelled: () => epoch != _sourceEpoch || (cancelled?.call() ?? false),
     );
   }
 
@@ -957,27 +1083,26 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
   /// 所以这里通常什么都不用做；只有阅读页换了正文（重新分页）时才需要重载。
   Future<void> resumeFrom(List<String> segments) async {
     if (segments.isEmpty) return;
-    // 阅读页换了正文（重新分页）时传的是它自己那份**原始**语段，
-    // 多角色开着就得重切一遍，否则 plan 退回原始段数、分派表却还是旧的。
-    final layout = await _layoutFor(segments);
-    final real = layout?.segments ?? segments;
-    // handler.segmentIndex 是**原始**下标，给 loadChapter 时也按原始下标传。
-    final at = handler.segmentIndex.clamp(0, segments.length - 1);
-    _cursor = at;
-    await handler.loadChapter(
-      TtsChapterData(
-        chapterIndex: handler.chapterIndex,
-        chapterName: handler.chapterName,
-        segments: real,
-        bookName: handler.bookName,
-        bookId: handler.bookId,
-        coverUri: handler.coverUri,
-        segMap: layout?.segMap ?? const [],
-      ),
-      startSegment: at,
-      autoPlay: handler.isPlaying,
-    );
-    notifyListeners();
+    await _startPlayback((epoch) async {
+      // 阅读页传的是原始语段；多角色开着就得重切，起点仍按原始下标传。
+      final layout = await _layoutFor(segments, playEpoch: epoch);
+      if (epoch != _playEpoch) return;
+      final at = handler.segmentIndex.clamp(0, segments.length - 1);
+      _cursor = at;
+      await handler.loadChapter(
+        TtsChapterData(
+          chapterIndex: handler.chapterIndex,
+          chapterName: handler.chapterName,
+          segments: layout?.segments ?? segments,
+          bookName: handler.bookName,
+          bookId: handler.bookId,
+          coverUri: handler.coverUri,
+          segMap: layout?.segMap ?? const [],
+        ),
+        startSegment: at,
+        autoPlay: handler.isPlaying,
+      );
+    });
   }
 
   // ------------------------------------------------------------------ //
@@ -999,6 +1124,13 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
       case TtsChapterChangeRequested():
         break;
       case TtsStopped(:final reason):
+        // 一次本地 stop 只认领一个回执；其余停止（如通知栏）仍要撤销待起播。
+        final ack = _stopAck;
+        if (ack != null && !ack.isCompleted) {
+          ack.complete();
+        } else {
+          _playEpoch++;
+        }
         _playingNow = false;
         _stopped = true;
         _lastError = null;
@@ -1027,7 +1159,18 @@ class TtsService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     _invalidateSourceRequests();
+    // 取消订阅后收不到停止回执，放行等待者，由播放代数拦下已排队的请求。
+    final ack = _stopAck;
+    if (ack != null && !ack.isCompleted) ack.complete();
+    _targetSource = null;
+    _changingSource = null;
+    if (_rawLoader != null && handler.chapterLoader == _chaptersForSpeakers) {
+      handler.chapterLoader = null;
+    }
+    _rawLoader = null;
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _ticker = null;

@@ -37,8 +37,7 @@ class SearchResultIndex {
   final _groups = <String, BookGroup>{};
   final _ranks = <BookGroup, _Rank>{};
   final _dirty = <BookGroup>{};
-  List<BookGroup> _ordered = const [];
-  SearchSortMode? _mode;
+  final _orderedByMode = <SearchSortMode, List<BookGroup>>{};
 
   int get length => _groups.length;
   bool get isNotEmpty => _groups.isNotEmpty;
@@ -96,17 +95,11 @@ class SearchResultIndex {
   }
 
   List<BookGroup> sorted(SearchSortMode mode) {
-    // 空作者组升级为作者组后，旧组会被 mergeSearchBooks 从 _groups 删除；
-    // 这里先用存活集合清掉 _dirty 里的死组，并保证早退/归并都不会再把
-    // 已删除的旧组当成卡片返回（否则一次升级会出现「旧卡 + 新卡」两张）。
-    final alive = _groups.values.toSet();
-    _dirty.removeWhere((g) => !alive.contains(g));
-    if (_mode == mode &&
-        _dirty.isEmpty &&
-        _ordered.length == alive.length &&
-        _ordered.every(alive.contains)) {
-      return _ordered;
-    }
+    // 合并有实质变化时必有 onChanged（包括卡数不变的作者升级和同源替换）。
+    // 没有变化时可直接复用各档结果，不必为每次读取构造存活集合。
+    final cached = _orderedByMode[mode];
+    if (_dirty.isEmpty && cached != null) return cached;
+
     int compare(BookGroup a, BookGroup b) {
       final x = _ranks[a]!;
       final y = _ranks[b]!;
@@ -135,25 +128,31 @@ class SearchResultIndex {
       return weight != 0 ? weight : x.order.compareTo(y.order);
     }
 
-    if (mode != _mode || _ordered.isEmpty) {
-      _ordered = alive.toList()..sort(compare);
+    final List<BookGroup> ordered;
+    if (cached == null || cached.isEmpty) {
+      ordered = _groups.values.toList()..sort(compare);
     } else {
-      final changes = _dirty.toList()..sort(compare);
-      final merged = <BookGroup>[];
+      // 空作者组升级后，同一键还可能重建；旧列表和本批变更都要按实例判活。
+      bool isLive(BookGroup group) => identical(_groups[group.key], group);
+      final changes = _dirty.where(isLive).toList()..sort(compare);
+      ordered = <BookGroup>[];
       var i = 0;
-      for (final old in _ordered) {
-        if (!alive.contains(old) || _dirty.contains(old)) continue;
+      for (final old in cached) {
+        if (_dirty.contains(old) || !isLive(old)) continue;
         while (i < changes.length && compare(changes[i], old) < 0) {
-          merged.add(changes[i++]);
+          ordered.add(changes[i++]);
         }
-        merged.add(old);
+        ordered.add(old);
       }
-      merged.addAll(changes.skip(i));
-      _ordered = merged;
+      ordered.addAll(changes.skip(i));
     }
-    _mode = mode;
-    _dirty.clear();
-    return _ordered;
+    // 只有本档已合入变更，清掉其它档的旧快照后再消费脏标记。
+    if (_dirty.isNotEmpty) {
+      _orderedByMode.clear();
+      _dirty.clear();
+    }
+    _orderedByMode[mode] = ordered;
+    return ordered;
   }
 }
 

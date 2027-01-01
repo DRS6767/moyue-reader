@@ -78,7 +78,15 @@ class PageTurnController {
   ///
   /// 折痕几何是私有实现细节，外面只能看到「画出来的样子」；这些读数让回归
   /// 测试能直接盯住「哪一页被掀起、锚点落在哪、书脊有没有被切」。
-  ({double t, bool next, double cornerX, double cornerY, Offset touch, int top, int bot})?
+  ({
+    double t,
+    bool next,
+    double cornerX,
+    double cornerY,
+    Offset touch,
+    int top,
+    int bot,
+  })?
   get debugFrame {
     final s = _state;
     if (s == null) return null;
@@ -143,7 +151,7 @@ class _PageTurnViewState extends State<PageTurnView>
   // ---- 手势 ----
   Offset _down = Offset.zero;
   bool _dragging = false;
-  bool _decided = false;
+  Axis? _dragAxis;
   double _q = 0;
 
   // ---- 页面快照 ----
@@ -269,7 +277,9 @@ class _PageTurnViewState extends State<PageTurnView>
   void _prunePlates() {
     if (_active) return;
     final Set<int> keep = _deck.map((e) => e.key).toSet();
-    final List<int> stale = _plates.keys.where((k) => !keep.contains(k)).toList();
+    final List<int> stale = _plates.keys
+        .where((k) => !keep.contains(k))
+        .toList();
     for (final int k in stale) {
       _plates.remove(k)?.dispose();
     }
@@ -367,10 +377,7 @@ class _PageTurnViewState extends State<PageTurnView>
         hi = mid;
       }
     }
-    return Offset(
-      a.dx + (cand.dx - a.dx) * lo,
-      a.dy + (cand.dy - a.dy) * lo,
-    );
+    return Offset(a.dx + (cand.dx - a.dx) * lo, a.dy + (cand.dy - a.dy) * lo);
   }
 
   void _setCorner(double cx, double cy) {
@@ -510,10 +517,16 @@ class _PageTurnViewState extends State<PageTurnView>
         ..close();
     }
 
-    final Path tHalf =
-        Path.combine(PathOperation.intersect, _rectPath(), halfPlane(1));
-    final Path aHalf =
-        Path.combine(PathOperation.intersect, _rectPath(), halfPlane(-1));
+    final Path tHalf = Path.combine(
+      PathOperation.intersect,
+      _rectPath(),
+      halfPlane(1),
+    );
+    final Path aHalf = Path.combine(
+      PathOperation.intersect,
+      _rectPath(),
+      halfPlane(-1),
+    );
 
     // 镜像矩阵：A 侧整片沿折痕翻到 T 侧。
     final Matrix4 mirror = Matrix4.identity()
@@ -553,7 +566,7 @@ class _PageTurnViewState extends State<PageTurnView>
     }
     _down = d.localPosition;
     _dragging = true;
-    _decided = false;
+    _dragAxis = null;
     _manualTouch = false;
     // 铰链恒在右侧，锚点纵坐标取按下点的 y（连续）：按在边的任何位置都能
     // 拉起，按上角=斜折痕、按边中=竖直折痕整条边齐卷。
@@ -566,7 +579,7 @@ class _PageTurnViewState extends State<PageTurnView>
     final double dxs = p.dx - _down.dx;
     final double dys = p.dy - _down.dy;
 
-    if (!_decided) {
+    if (_dragAxis == null) {
       if (dxs.abs() < 8 && dys.abs() < 8) return;
       final bool horiz = dxs.abs() >= dys.abs();
       bool wantNext;
@@ -590,7 +603,7 @@ class _PageTurnViewState extends State<PageTurnView>
       } else {
         wantNext = horiz ? (dxs < 0) : (dys < 0);
       }
-      _decided = true;
+      _dragAxis = horiz ? Axis.horizontal : Axis.vertical;
       _next = wantNext;
       _setCorner(_size.width, _down.dy);
       // 方向定了才知道要哪两张底片，第一帧就必须有。
@@ -599,16 +612,20 @@ class _PageTurnViewState extends State<PageTurnView>
 
     final double w = _size.width;
     final double h = _size.height;
-    final bool horiz = dxs.abs() >= dys.abs();
-    final double dist = horiz ? dxs.abs() : dys.abs();
-    final double q =
-        (dist / (_fullTurnDistance * math.min(w, h))).clamp(0.0, 1.0);
+    // 只计起翻方向上的净位移；反拖越过按下点后，进度应归零而不是重新增长。
+    final double displacement = _dragAxis == Axis.horizontal ? dxs : dys;
+    final double dist = _next ? -displacement : displacement;
+    final double q = (dist / (_fullTurnDistance * math.min(w, h))).clamp(
+      0.0,
+      1.0,
+    );
     // 锚点 A 固定在按下点（_onDown 已设 _down.dy），触点 T 跟手移动 =>
     // 折痕从按下点向手指方向倾斜：按边中往左拉=竖直折痕，按上角往左下拖=斜折痕。
     _manualTouch = true;
     _manualPos = p;
     setState(() {
-      _active = true;
+      // 进度归零时直接显示当前页，避免仍按反向触点绘制折痕。
+      _active = q > 0;
       _q = q;
       _t = _next ? q : 1 - q;
     });
@@ -618,7 +635,7 @@ class _PageTurnViewState extends State<PageTurnView>
     if (!_dragging) return;
     _dragging = false;
     _manualTouch = false;
-    if (!_decided || !_active) {
+    if (_dragAxis == null || !_active) {
       if (mounted) setState(() => _active = false);
       return;
     }
@@ -629,7 +646,7 @@ class _PageTurnViewState extends State<PageTurnView>
     if (!_dragging) return;
     _dragging = false;
     _manualTouch = false;
-    if (!_decided || !_active) {
+    if (_dragAxis == null || !_active) {
       if (mounted) setState(() => _active = false);
       return;
     }
@@ -642,17 +659,23 @@ class _PageTurnViewState extends State<PageTurnView>
       if (confirm && _canGoNext) {
         _animateTo(1.0, then: () => _commit(1));
       } else {
-        _animateTo(0.0, then: () {
-          if (mounted) setState(() => _active = false);
-        });
+        _animateTo(
+          0.0,
+          then: () {
+            if (mounted) setState(() => _active = false);
+          },
+        );
       }
     } else {
       if (confirm && _canGoPrev) {
         _animateTo(0.0, then: () => _commit(-1));
       } else {
-        _animateTo(1.0, then: () {
-          if (mounted) setState(() => _active = false);
-        });
+        _animateTo(
+          1.0,
+          then: () {
+            if (mounted) setState(() => _active = false);
+          },
+        );
       }
     }
   }
@@ -729,10 +752,7 @@ class _PageTurnViewState extends State<PageTurnView>
               children: [
                 for (final e in deck)
                   Positioned.fill(
-                    child: RepaintBoundary(
-                      key: e.value,
-                      child: _pageOf(e.key),
-                    ),
+                    child: RepaintBoundary(key: e.value, child: _pageOf(e.key)),
                   ),
                 Positioned.fill(
                   child: IgnorePointer(

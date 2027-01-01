@@ -56,7 +56,7 @@ class SearchPage extends StatefulWidget {
   final String? initialSourceName;
   final MediaKind initialKind;
 
-  /// 锁定时选择器只列出该源、不提供「全部」聚合项。
+  /// 锁定时只显示来源，不可切换；来源失效时也不回退到全部。
   final bool lockSingleSource;
 
   @override
@@ -209,14 +209,8 @@ class _SearchPageState extends State<SearchPage>
       return null;
     }
 
-    if (_locked) {
-      final locked = find(widget.initialOnlyUrl);
-      if (locked == null) {
-        return (options: const <MangaSource>[], selected: null);
-      }
-      return (options: <MangaSource>[locked], selected: locked);
-    }
-    return (options: visible, selected: find(_mangaSourceId));
+    final selected = find(_mangaSourceId);
+    return (options: _locked ? [?selected] : visible, selected: selected);
   }
 
   @override
@@ -400,7 +394,7 @@ class _SearchPageState extends State<SearchPage>
     }
     final gen = _liveGen;
     _liveTimer = Timer(const Duration(milliseconds: 450), () {
-      if (!mounted || gen != _liveGen || _lockedSourceMissing) return;
+      if (!mounted || gen != _liveGen) return;
       _runLive(q, gen);
     });
   }
@@ -488,6 +482,9 @@ class _SearchPageState extends State<SearchPage>
 
   /// 边打边出：只问权重最高的 8 个源（番茄打头），3 秒没新东西就收手。
   void _runLive(String q, int gen) {
+    final only = _selectedBookSource?.url;
+    if (_locked && only == null) return;
+
     void finish() {
       if (!mounted || gen != _liveGen) return;
       _liveGen++;
@@ -506,7 +503,7 @@ class _SearchPageState extends State<SearchPage>
           .search(
             q,
             kind: _kind,
-            onlySource: _effectiveOnlyUrl,
+            onlySource: only,
             concurrency: 8,
             maxSources: 8,
           )
@@ -621,9 +618,10 @@ class _SearchPageState extends State<SearchPage>
       await _searchManga(key, run);
       return;
     }
-    if (_lockedSourceMissing) {
+    final only = _selectedBookSource?.url;
+    if (_locked && only == null) {
       _noSources = true;
-      _note = '锁定的$_sourceLabel当前不可用，请返回重新选择入口。';
+      _note = '请返回重新选择入口。';
       _endRun();
       _notifyFinished();
       return;
@@ -660,7 +658,7 @@ class _SearchPageState extends State<SearchPage>
       final stream = sources.search(
         key,
         kind: _kind,
-        onlySource: _effectiveOnlyUrl,
+        onlySource: only,
         concurrency: 24,
         onTargetCount: (count) {
           if (!_active(run) || _total == count) return;
@@ -906,7 +904,8 @@ class _SearchPageState extends State<SearchPage>
                       // Expanded 右对齐：切档位时整行宽度不变，分段不会被
                       // 书源选择器的长短带着一起缩放。
                       Expanded(
-                        child: Align(
+                        child: Container(
+                          height: filterHeight,
                           alignment: Alignment.centerRight,
                           child: _sourcePicker(),
                         ),
@@ -1019,8 +1018,7 @@ class _SearchPageState extends State<SearchPage>
     );
   }
 
-  bool get _locked => widget.lockSingleSource && widget.initialOnlyUrl != null;
-  bool get _lockedSourceMissing => _locked && _effectiveOnlyUrl == null;
+  bool get _locked => widget.lockSingleSource;
   String get _sourceLabel => switch (_kind) {
     MediaKind.comic => '图源',
     MediaKind.audio => '听书源',
@@ -1036,43 +1034,28 @@ class _SearchPageState extends State<SearchPage>
     }
   }
 
-  /// 书源选择入口：默认「全部书源」，点开是系统弹层里可上下滑动的源列表。
   Widget _sourcePicker() {
-    if (_kind == MediaKind.comic) {
-      final scope = _mangaScope;
-      final selected = scope.selected;
-      return AndroidSourcePicker(
-        optionsBuilder: () => [
+    final scope = _kind == MediaKind.comic ? _mangaScope : null;
+    final book = scope == null ? _selectedBookSource : null;
+    final name = scope?.selected?.name ?? book?.name;
+    // 单源入口没有可切换的选项，失效时也不能显示「全部」或打开选择器。
+    if (_locked) {
+      return Text(
+        name ?? '${widget.initialSourceName ?? _sourceLabel}不可用',
+        style: T.caption,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    return AndroidSourcePicker(
+      optionsBuilder: () => [
+        if (scope != null)
           for (final s in scope.options)
             AndroidSourceOption(
               id: s.id,
               name: s.name,
               subtitle: _hostOf(s.baseUrl),
-            ),
-        ],
-        selected: selected?.id,
-        selectedName:
-            selected?.name ?? (_locked ? widget.initialSourceName : null),
-        allLabel: _locked ? (widget.initialSourceName ?? '当前图源') : '全部图源',
-        sourceLabel: '图源',
-        showAllOption: !_locked,
-        onChanged: _selectSource,
-      );
-    }
-    final effectiveOnly = _effectiveOnlyUrl;
-    final current = effectiveOnly == null
-        ? null
-        : sources.sourceByUrl(effectiveOnly);
-    final lockSingle = widget.lockSingleSource && effectiveOnly != null;
-    return AndroidSourcePicker(
-      optionsBuilder: () => [
-        if (lockSingle && current != null)
-          AndroidSourceOption(
-            id: current.url,
-            name: current.name,
-            subtitle: _hostOf(current.url),
-            group: current.group,
-          )
+            )
         else
           for (final s in sources.enabledOf(_kind))
             AndroidSourceOption(
@@ -1082,20 +1065,16 @@ class _SearchPageState extends State<SearchPage>
               group: s.group,
             ),
       ],
-      selected: effectiveOnly,
-      selectedName:
-          current?.name ??
-          (effectiveOnly != null ? widget.initialSourceName : null),
-      allLabel: _kind == MediaKind.audio ? '全部听书源' : '全部书源',
-      sourceLabel: _kind == MediaKind.audio ? '听书源' : '书源',
-      showAllOption: !lockSingle,
+      selected: scope?.selected?.id ?? book?.url,
+      selectedName: name,
+      allLabel: '全部$_sourceLabel',
+      sourceLabel: _sourceLabel,
       onChanged: _selectSource,
     );
   }
 
-  /// 已停用、切换类型或不再可搜索的书源按“全部来源”处理，避免页面显示旧源
-  /// 名称、真正搜索却仍把失效地址传给 SourceRepo。
-  String? get _effectiveOnlyUrl {
+  /// 选择器、联想和正式搜索共用校验，只有未锁定时才能回退到全部来源。
+  BookSource? get _selectedBookSource {
     final only = _onlyUrl;
     if (only == null) return null;
     final current = sources.sourceByUrl(only);
@@ -1106,7 +1085,7 @@ class _SearchPageState extends State<SearchPage>
         current.canSearch &&
         current.type == _kind &&
         (sources.adultUnlocked || !current.isAdult);
-    return valid ? only : null;
+    return valid ? current : null;
   }
 
   static String _hostOf(String url) {
@@ -1351,131 +1330,118 @@ class _SearchPageState extends State<SearchPage>
     );
   }
 
+  Widget _stopButton() => TextButton(
+    onPressed: _stopSearch,
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.accent,
+      minimumSize: const Size(48, Ios27Sizes.touchTarget),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.standard,
+    ),
+    child: Text(
+      '停止搜索',
+      style: T.caption.copyWith(
+        color: AppColors.accent,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+  );
+
+  String get _elapsed {
+    final start = _startedAt;
+    if (start == null) return '';
+    final secs = DateTime.now().difference(start).inMilliseconds / 1000;
+    return secs >= 1 ? ' · ${secs.toStringAsFixed(1)}s' : '';
+  }
+
+  Widget _mangaHeader() {
+    final count = _mangaResults.length;
+    return Wrap(
+      spacing: Ios27Spacing.tight,
+      runSpacing: Ios27Spacing.unit,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (count == 0) ...[
+          SizedBox.square(
+            dimension: 12,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.7,
+              valueColor: AlwaysStoppedAnimation(AppColors.inkFaint),
+            ),
+          ),
+          Text('正在同时查找 $_total 个图源$_elapsed…', style: T.caption),
+        ] else
+          Text(
+            _searching
+                ? '已找到 $count 部漫画 · 已查 $_done/$_total 个图源'
+                : '找到 $count 部漫画 · 已查 $_done 个图源',
+            style: T.caption,
+          ),
+        if (_searching) _stopButton(),
+        if (_stopped) Text('已停止搜索 · $_totalTimedOut 个图源尚未返回', style: T.caption),
+        if (count == 0 && _slow) Text('部分图源响应较慢，找到后会立即显示', style: T.caption),
+        if (count > 0)
+          SearchSortButton(
+            value: _mangaSort,
+            allowHot: false,
+            onChanged: (m) => setState(() => _sort = m),
+          ),
+      ],
+    );
+  }
+
+  Widget _mangaPlaceholder(int i) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.35, end: 0.75),
+    duration: Duration(milliseconds: 700 + (i % 3) * 130),
+    curve: Curves.easeInOut,
+    builder: (_, v, child) => Opacity(opacity: v, child: child),
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: AppColors.surfaceAlt,
+        shape: Ios27Radii.shape(Ios27Radii.sm),
+      ),
+    ),
+  );
+
   Widget _mangaBody(double topInset) {
     final bottom = PageChrome.bottomInsetOf(context);
-    // 只有「还在搜且一条结果都没有」才铺骨架；先回来的图源已经带回结果
-    // 就先把列表亮出来，搜索照旧在后台收尾。
-    if (_searching && _mangaResults.isEmpty) {
-      final cols = _mangaColumns();
-      final secs = _startedAt == null
-          ? 0.0
-          : DateTime.now().difference(_startedAt!).inMilliseconds / 1000;
-      final elapsed = secs >= 1 ? ' · ${secs.toStringAsFixed(1)}s' : '';
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, topInset + 4, 16, 12),
-              child: Wrap(
-                spacing: Ios27Spacing.tight,
-                runSpacing: Ios27Spacing.unit,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.7,
-                      valueColor: AlwaysStoppedAnimation(AppColors.inkFaint),
-                    ),
-                  ),
-                  Text('正在同时查找 $_total 个图源$elapsed…', style: T.caption),
-                  if (_slow)
-                    Text(
-                      '部分图源响应较慢，找到后会立即显示',
-                      style: T.caption.copyWith(color: AppColors.inkSoft),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
-            sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.52,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (_, i) => TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.35, end: 0.75),
-                  duration: Duration(milliseconds: 700 + (i % 3) * 130),
-                  curve: Curves.easeInOut,
-                  builder: (_, v, child) => Opacity(opacity: v, child: child),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: AppColors.surfaceAlt,
-                      shape: Ios27Radii.shape(Ios27Radii.sm),
-                    ),
-                  ),
-                ),
-                childCount: cols * 2,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    if (_mangaResults.isEmpty) {
-      if (_noSources) {
-        return SearchFeedback(
-          top: topInset,
-          bottom: bottom,
-          icon: IosIcons.photo_library_outlined,
-          title: _locked ? '锁定的图源当前不可用' : '还没有可用的漫画图源',
-          hint: _locked
+    if (!_searching && _mangaResults.isEmpty) {
+      final (icon, title, hint) = switch ((_noSources, _note, _stopped)) {
+        (true, _, _) => (
+          IosIcons.photo_library_outlined,
+          _locked ? '锁定的图源当前不可用' : '还没有可用的漫画图源',
+          _locked
               ? '请到「图源管理」确认该图源已启用，或返回重新选择入口。'
               : '请到「设置 → 漫画 → 漫画书城」启用或导入可搜索的图源。',
-          retry: () => _search(_keyword),
-          action: GhostButton(
-            label: '图源管理',
-            onTap: () => unawaited(_openMangaSources()),
-          ),
-        );
-      }
-      if (_note != null) {
-        return SearchFeedback(
-          top: topInset,
-          bottom: bottom,
-          icon: IosIcons.wifi_off_rounded,
-          title: _note!,
-          hint: '换个图源或稍后再试',
-          retry: () => _search(_keyword),
-          action: GhostButton(
-            label: '图源管理',
-            onTap: () => unawaited(_openMangaSources()),
-          ),
-        );
-      }
-      if (_stopped) {
-        return SearchFeedback(
-          top: topInset,
-          bottom: bottom,
-          icon: IosIcons.search_off_rounded,
-          title: '已停止搜索',
-          hint: _totalTimedOut > 0
+        ),
+        (_, final String message, _) => (
+          IosIcons.wifi_off_rounded,
+          message,
+          '换个图源或稍后再试',
+        ),
+        (_, _, true) => (
+          IosIcons.search_off_rounded,
+          '已停止搜索',
+          _totalTimedOut > 0
               ? '$_totalTimedOut 个图源尚未返回，可以重新搜索。'
               : '可以重新搜索或换个图源再试。',
-          retry: () => _search(_keyword),
-          action: GhostButton(
-            label: '图源管理',
-            onTap: () => unawaited(_openMangaSources()),
-          ),
-        );
-      }
+        ),
+        _ => (IosIcons.search_off_rounded, '没有找到漫画', '换个关键词或图源再试。'),
+      };
       return SearchFeedback(
         top: topInset,
         bottom: bottom,
-        icon: IosIcons.search_off_rounded,
-        title: '没有找到漫画',
-        hint: '换个关键词或图源再试。',
-        retry: () => _search(_keyword),
-        action: GhostButton(
-          label: '让 AI 帮找',
-          onTap: () => _openAi(preset: '帮我找一部漫画：$_keyword'),
-        ),
+        icon: icon,
+        title: title,
+        hint: hint,
+        retry: _retry,
+        action: _noSources || _note != null || _stopped
+            ? GhostButton(label: '图源管理', onTap: _openMangaSources)
+            : GhostButton(
+                label: '让 AI 帮找',
+                onTap: () => _openAi(preset: '帮我找一部漫画：$_keyword'),
+              ),
       );
     }
     final cols = _mangaColumns();
@@ -1484,24 +1450,18 @@ class _SearchPageState extends State<SearchPage>
     final keys = _mangaOrder.keys;
     final keyIndex = _mangaOrder.indexByKey;
     return CustomScrollView(
+      controller: _scroll,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, topInset + 4, 16, 6),
-            child: SearchResultHeader(
-              summary: _searching
-                  ? '已找到 ${sorted.length} 部漫画 · 已查 $_done/$_total 个图源'
-                  : '找到 ${sorted.length} 部漫画 · 已查 $_done 个图源',
-              value: _mangaSort,
-              allowHot: false,
-              onChanged: (m) => setState(() => _sort = m),
-            ),
+            child: _mangaHeader(),
           ),
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
           sliver: SliverGrid(
-            key: _mangaGridKey,
+            key: sorted.isEmpty ? null : _mangaGridKey,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: cols,
               mainAxisSpacing: 14,
@@ -1509,18 +1469,17 @@ class _SearchPageState extends State<SearchPage>
               childAspectRatio: 0.52,
             ),
             delegate: SliverChildBuilderDelegate(
-              // 稳定键：流式阶段新结果插进来，已在屏上的卡片跟着键挪位置。
-              // 只有头 12 格参与入场（与 StaggerItem.maybe 的默认一致），
-              // 滚回来不重播；始终套着 StaggerItem 是为了让包装层在条目
-              // 换位置时不增不减，封面状态不丢。
-              (_, i) => StaggerItem(
-                key: keys[i],
-                index: i,
-                group: 'search:manga:$_keyword',
-                enabled: i < 12,
-                child: _mangaCard(sorted[i]),
-              ),
-              childCount: sorted.length,
+              // 首批命中前铺两排骨架；之后用稳定键保留已显示的封面状态。
+              (_, i) => sorted.isEmpty
+                  ? _mangaPlaceholder(i)
+                  : StaggerItem(
+                      key: keys[i],
+                      index: i,
+                      group: 'search:manga:$_keyword',
+                      enabled: i < 12,
+                      child: _mangaCard(sorted[i]),
+                    ),
+              childCount: sorted.isEmpty ? cols * 2 : sorted.length,
               findChildIndexCallback: (k) => keyIndex[k],
             ),
           ),
@@ -1873,11 +1832,7 @@ class _SearchPageState extends State<SearchPage>
   );
 
   Widget _buildStatusRow() {
-    final secs = _startedAt == null
-        ? 0
-        : DateTime.now().difference(_startedAt!).inMilliseconds / 1000;
-
-    if (!_searching && !_slow) {
+    if (!_searching) {
       final unit = _kind == MediaKind.audio ? '个专辑' : '本书';
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
@@ -1931,26 +1886,8 @@ class _SearchPageState extends State<SearchPage>
                     Text('/', style: T.caption),
                     RollingNumber(value: _total, style: T.caption),
                     Text(' 个来源', style: T.caption),
-                    if (secs >= 1)
-                      Text(' · ${secs.toStringAsFixed(1)}s', style: T.caption),
-                    // 停止按钮放在 Wrap 里：大字号时跟着进度文字一起折行，不挤爆 Row。
-                    TextButton(
-                      onPressed: _stopSearch,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.accent,
-                        minimumSize: const Size(48, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: Text(
-                        '停止搜索',
-                        style: T.caption.copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                    if (_elapsed.isNotEmpty) Text(_elapsed, style: T.caption),
+                    _stopButton(),
                   ],
                 ),
               ),

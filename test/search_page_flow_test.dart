@@ -10,11 +10,15 @@ import 'package:moyue_reader/data/models.dart';
 import 'package:moyue_reader/data/renren_store.dart';
 import 'package:moyue_reader/data/source_repo.dart';
 import 'package:moyue_reader/main.dart' as m;
+import 'package:moyue_reader/manga/manga_repository.dart';
+import 'package:moyue_reader/ui/android/material_search.dart';
 import 'package:moyue_reader/ui/ios27/components.dart';
 import 'package:moyue_reader/ui/ios27/icons.dart';
 import 'package:moyue_reader/ui/search_disclaimer.dart';
 import 'package:moyue_reader/ui/search_history.dart';
 import 'package:moyue_reader/ui/search_page.dart';
+
+import 'manga_fake_sources.dart';
 
 // 保留 AppState 的真实历史逻辑，只去掉落盘。
 class _MemoryApp extends AppState {
@@ -107,13 +111,14 @@ final _clear = find.descendant(
 );
 final _board = find.byType(SearchHistoryBoard);
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(
+  WidgetTester tester, {
+  SearchPage page = const SearchPage(),
+}) async {
   addTearDown(tester.view.reset);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(320, 568);
-  await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.build(), home: const SearchPage()),
-  );
+  await tester.pumpWidget(MaterialApp(theme: AppTheme.build(), home: page));
   await tester.pump();
 }
 
@@ -135,9 +140,10 @@ void main() {
     HttpOverrides.global = http;
     addTearDown(() => HttpOverrides.global = previous);
 
-    // main.dart 的两个 late final 每个测试文件只赋值一次，不启动应用。
+    // main.dart 的 late final 每个测试文件只赋值一次，不启动应用。
     m.app = _MemoryApp();
     m.sources = repo;
+    m.manga = MangaRepository();
     await SearchDisclaimer.instance.markShown();
     addTearDown(SearchDisclaimer.instance.resetForTest);
     await IOOverrides.runZoned(
@@ -151,6 +157,7 @@ void main() {
   setUp(() {
     m.app.history.clear();
     m.app.searchHistoryByScope.clear();
+    m.manga.sources.clear();
     repo.queries.clear();
     repo.pending = null;
     repo.deferTargetCount = false;
@@ -213,6 +220,107 @@ void main() {
     expect(repo.queries, ['星河']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('漫画：停止搜索保留已返回的漫画和计数，迟到结果不上屏', (tester) async {
+    final fast = GateSource('fast', hits: [mangaBriefOf('fast', 'a', '星河正篇')]);
+    final slow = GateSource('slow', hits: [mangaBriefOf('slow', 'b', '星河外篇')]);
+    m.manga.sources
+      ..[fast.id] = fast
+      ..[slow.id] = slow;
+    await _open(tester, page: const SearchPage(initialKind: MediaKind.comic));
+    await tester.enterText(_field, '星河');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    fast.gate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('星河正篇'), findsOneWidget);
+    expect(find.text('已找到 1 部漫画 · 已查 1/2 个图源'), findsOneWidget);
+
+    await tester.tap(find.text('停止搜索'));
+    await tester.pump();
+    expect(find.text('停止搜索'), findsNothing);
+    expect(find.text('已停止搜索 · 1 个图源尚未返回'), findsOneWidget);
+
+    slow.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('星河正篇'), findsOneWidget);
+    expect(find.text('星河外篇'), findsNothing);
+    expect(find.text('找到 1 部漫画 · 已查 1 个图源'), findsOneWidget);
+    expect(find.text('已停止搜索 · 1 个图源尚未返回'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('漫画：单源在首条结果前停止，迟到的命中不能覆盖停止提示', (tester) async {
+    // 单源直接等待 search，不经过聚合仓库的过期结果过滤。
+    final slow = GateSource('slow', hits: [mangaBriefOf('slow', 'b', '星河外篇')]);
+    m.manga.sources[slow.id] = slow;
+    await _open(
+      tester,
+      page: SearchPage(
+        initialKind: MediaKind.comic,
+        initialOnlyUrl: slow.id,
+        lockSingleSource: true,
+      ),
+    );
+    expect(find.text(slow.name), findsOneWidget);
+    await tester.enterText(_field, '星河');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('停止搜索'));
+    await tester.pump();
+    expect(find.text('已停止搜索'), findsOneWidget);
+
+    slow.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('星河外篇'), findsNothing);
+    expect(find.text('已停止搜索'), findsOneWidget);
+    expect(find.text('1 个图源尚未返回，可以重新搜索。'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (kind, label) in const [
+    (MediaKind.novel, '书源'),
+    (MediaKind.comic, '图源'),
+  ]) {
+    testWidgets('锁定的$label失效时不显示选择器，联想和提交都不回退到全部来源', (tester) async {
+      // 保留可命中的其他来源，避免仓库本身为空掩盖错误回退。
+      if (kind == MediaKind.comic) {
+        final other = GateSource(
+          'other',
+          hits: [mangaBriefOf('other', 'c', '星河番外')],
+        );
+        other.gate.complete();
+        m.manga.sources[other.id] = other;
+      }
+      await _open(
+        tester,
+        page: SearchPage(
+          initialKind: kind,
+          initialOnlyUrl: 'memory://missing',
+          initialSourceName: '旧源',
+          lockSingleSource: true,
+        ),
+      );
+      expect(find.text('仅搜当前$label'), findsOneWidget);
+      expect(find.text('旧源不可用'), findsOneWidget);
+      expect(find.byType(AndroidSourcePicker), findsNothing);
+      expect(find.text('全部$label'), findsNothing);
+
+      await tester.enterText(_field, '星河');
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(repo.queries, isEmpty);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('锁定的${label}当前不可用'), findsOneWidget);
+      expect(find.byType(AndroidSourcePicker), findsNothing);
+      expect(find.text('全部$label'), findsNothing);
+      expect(find.text('星河番外'), findsNothing);
+      expect(repo.queries, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('小屏：点历史词直接搜索并置顶，结果页可从历史弹层换词', (tester) async {
     await m.app.addHistory('青山');

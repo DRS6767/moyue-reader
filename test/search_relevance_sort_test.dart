@@ -86,6 +86,86 @@ void main() {
     }
   });
 
+  test('无变化时切回各档复用原列表，新增批次先读未缓存档也会刷新其它档', () {
+    final index = SearchResultIndex('山海');
+    final book = _book(name: '山海', sourceUrl: 'https://a.test');
+    index.add([
+      book,
+      _book(name: '山海录', sourceUrl: 'https://b.test', updateTime: '2024'),
+    ]);
+    final relevance = index.sorted(SearchSortMode.relevance);
+    final recent = index.sorted(SearchSortMode.timeDesc);
+    expect(relevance.first.name, '山海');
+    expect(recent.first.name, '山海录');
+
+    index.add([book, _book(name: '无关', sourceUrl: 'https://c.test')]);
+    expect(index.sorted(SearchSortMode.relevance), same(relevance));
+    expect(index.sorted(SearchSortMode.timeDesc), same(recent));
+
+    index.add([
+      _book(name: '山海外传', sourceUrl: 'https://d.test', updateTime: '2025'),
+    ]);
+    expect(index.sorted(SearchSortMode.timeAsc).map((g) => g.name), [
+      '山海录',
+      '山海外传',
+      '山海',
+    ]);
+    expect(index.sorted(SearchSortMode.timeDesc).map((g) => g.name), [
+      '山海外传',
+      '山海录',
+      '山海',
+    ]);
+    expect(index.sorted(SearchSortMode.relevance).map((g) => g.name), [
+      '山海',
+      '山海录',
+      '山海外传',
+    ]);
+    expect(relevance, hasLength(2));
+    expect(recent, hasLength(2));
+  });
+
+  test('空作者组先变更再升级，增量归并和切档都不保留旧组', () {
+    final index = SearchResultIndex('山海');
+    final empty = _book(name: '山海', author: '', sourceUrl: 'https://a.test');
+    index.add([empty]);
+    final before = index.sorted(SearchSortMode.relevance);
+    index.sorted(SearchSortMode.hot);
+    index.add([empty.copyWith(sourceUrl: 'https://b.test')]);
+    index.add([empty.copyWith(author: '青石', sourceUrl: 'https://c.test')]);
+    for (final mode in SearchSortMode.values) {
+      final group = index.sorted(mode).single;
+      expect(group.author, '青石');
+      expect(group.items, hasLength(3));
+    }
+    expect(before.single.author, isEmpty);
+  });
+
+  test('同源替换未增加卡数，热度增量重排后切回相关度和时间也不读旧排名', () {
+    final index = SearchResultIndex('山海');
+    final a = _book(name: '山海甲', sourceUrl: 'https://a.test');
+    final b = _book(name: '山海乙', sourceUrl: 'https://b.test');
+    index.add([
+      a.copyWith(updateTime: '2025', rating: '9'),
+      b.copyWith(updateTime: '2024', rating: '8'),
+    ]);
+    final before = index.sorted(SearchSortMode.hot);
+    expect(before.first.name, '山海甲');
+    expect(index.sorted(SearchSortMode.relevance).first.name, '山海甲');
+    expect(index.sorted(SearchSortMode.timeDesc).first.name, '山海甲');
+
+    index.add([
+      a.copyWith(updateTime: '2023', rating: '7', lastChapter: '第一章'),
+    ]);
+    for (final mode in [
+      SearchSortMode.hot,
+      SearchSortMode.relevance,
+      SearchSortMode.timeDesc,
+    ]) {
+      expect(index.sorted(mode).map((g) => g.name), ['山海乙', '山海甲']);
+    }
+    expect(before.first.name, '山海甲');
+  });
+
   test('书名与作者混搜仍逐词计分，不把所有空格都当作书名分隔符', () {
     final index = SearchResultIndex('《山 海》 青石');
     index.add([
