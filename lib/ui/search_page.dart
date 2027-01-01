@@ -18,6 +18,7 @@ import '../data/source_repo.dart';
 import '../assistant/search/novel_query.dart';
 import '../main.dart';
 import '../manga/manga_models.dart';
+import '../manga/manga_source.dart' show MangaSource;
 import 'android/material_search.dart';
 import 'detail_page.dart';
 import 'lit_page.dart';
@@ -29,6 +30,7 @@ import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'manga/manga_detail_page.dart';
 import 'manga/manga_result_order.dart';
+import 'manga/manga_search_page.dart' show MangaSearchPage;
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
 import 'search_disclaimer.dart';
@@ -37,6 +39,7 @@ import 'search_feedback.dart';
 import 'search_merge.dart';
 import 'search_result_index.dart';
 import 'search_sort.dart';
+import 'settings_page.dart' show SourcesPage;
 import 'widgets.dart';
 
 class SearchPage extends StatefulWidget {
@@ -66,16 +69,18 @@ class _SearchPageState extends State<SearchPage>
     with RouteAware, WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _focus = FocusNode();
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(keepScrollOffset: false);
   SearchResultIndex _results = SearchResultIndex('');
+  // 小说 / 听书：进度只刷新状态行；有书返回才刷新结果区（含状态行）。
+  // 联想与漫画也只刷新各自的内容区，不重建输入框和筛选栏。
+  // 排序仍放在构建时，同帧多批结果只需排一次。
+  final _progressRevision = ValueNotifier<int>(0);
+  final _resultsRevision = ValueNotifier<int>(0);
   StreamSubscription<SourceSearchResult>? _sub;
   String _draft = '';
-
-  /// 上一次 [_onType] 看到的是否为输入法预编辑（拼音下划线还没上屏）。
-  /// 用来在「预编辑 → 上屏」且文字恰好没变时补发一次联想。
-  bool _draftComposing = false;
-
+  bool _composing = false;
   int _runId = 0;
+  Future<void>? _disclaimer;
   Timer? _slowTimer;
   Timer? _elapsedTimer;
 
@@ -109,6 +114,8 @@ class _SearchPageState extends State<SearchPage>
 
   /// 用户手动停止、或到了绝对兜底时还没返回的源。
   int _totalTimedOut = 0;
+  bool _stopped = false;
+  bool _noSources = false;
   String _keyword = '';
   DateTime? _startedAt;
 
@@ -132,15 +139,20 @@ class _SearchPageState extends State<SearchPage>
   Timer? _liveStop;
   StreamSubscription<SourceSearchResult>? _liveSub;
   final List<Book> _live = [];
-  String _liveQuery = '';
-  String _livePending = '';
   bool _liveLoading = false;
   int _liveGen = 0;
 
+  /// 漫画 / 进度两类内容区各自监听的刷新信号。
+  ///
+  /// 漫画搜索既会推进进度（`_progressRevision`：慢提示 / 计时），又会
+  /// 流式吐出新结果（`_resultsRevision`），两个合并成一个监听省得嵌套。
+  late final Listenable _mangaRevision = Listenable.merge([
+    _progressRevision,
+    _resultsRevision,
+  ]);
+
   // 漫画模式：走内置图源，不再走通用「漫画类型书源」。
   List<MangaBrief> _mangaResults = const [];
-  String? _mangaError;
-  String? _mangaErrorDetail;
   String? _mangaSourceId; // null = 全部图源
 
   /// 漫画结果网格的展示顺序、稳定键与滚动锚点（性能卡 A1）。
@@ -169,11 +181,51 @@ class _SearchPageState extends State<SearchPage>
     return b.updateAt > 100000000000 ? b.updateAt : b.updateAt * 1000;
   }
 
+  /// 漫画分段本次能搜的图源范围。
+  ///
+  /// 锁定单个图源时（[SearchPage.lockSingleSource] + 初始地址）只认那一个源，
+  /// 并按 id 或站点根地址识别：初始标识可能是图源 id，也可能是管理页里
+  /// 存下来的地址；锁定的源暂时不可见（如成人源未解锁）时列表为空，
+  /// 由空态明确告知，不能悄悄退化成搜全部图源。
+  ({List<MangaSource> options, MangaSource? selected}) get _mangaScope {
+    final visible = manga.visibleSources
+        .where((s) => s.canSearch)
+        .toList(growable: false);
+    MangaSource? find(String? raw) {
+      final key = raw?.trim() ?? '';
+      if (key.isEmpty) return null;
+      for (final s in visible) {
+        if (s.id == key) return s;
+      }
+      final normalized = key.endsWith('/')
+          ? key.substring(0, key.length - 1)
+          : key;
+      for (final s in visible) {
+        final base = s.baseUrl.endsWith('/')
+            ? s.baseUrl.substring(0, s.baseUrl.length - 1)
+            : s.baseUrl;
+        if (base == normalized) return s;
+      }
+      return null;
+    }
+
+    if (_locked) {
+      final locked = find(widget.initialOnlyUrl);
+      if (locked == null) {
+        return (options: const <MangaSource>[], selected: null);
+      }
+      return (options: <MangaSource>[locked], selected: locked);
+    }
+    return (options: visible, selected: find(_mangaSourceId));
+  }
+
   @override
   void initState() {
     super.initState();
     _kind = widget.initialKind;
     _onlyUrl = widget.initialOnlyUrl;
+    // 保留初始标识。锁定的图源暂不可见时，管理页恢复后仍能按 id / 地址找到它。
+    if (_kind == MediaKind.comic) _mangaSourceId = _onlyUrl;
     // 输入过程中要实时刷新联想，所以监听输入框
     _controller.addListener(_onType);
     _focus.addListener(_onFocusChanged);
@@ -234,13 +286,12 @@ class _SearchPageState extends State<SearchPage>
     if (_routeSubscribed) appRouteObserver.unsubscribe(this);
     // 离开搜索页时若键盘还开着，主动收掉（防「返回后输入法盖住别的页」）
     _focus.removeListener(_onFocusChanged);
+    _controller.removeListener(_onType);
     _focus.unfocus();
-    _stopLive(clear: true);
-    _sub?.cancel();
-    _slowTimer?.cancel();
-    _elapsedTimer?.cancel();
-    _budgetTimer?.cancel();
-    _hardTimer?.cancel();
+    _stopLive();
+    _cancelRun();
+    _progressRevision.dispose();
+    _resultsRevision.dispose();
     _controller.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -248,337 +299,300 @@ class _SearchPageState extends State<SearchPage>
   }
 
   void _onFocusChanged() {
-    if (mounted) setState(() {});
+    // 搜索栏自己监听焦点。只有空输入时，正文才需要在历史和发现之间切换。
+    if (mounted && _draft.isEmpty) setState(() {});
+  }
+
+  void _toTop() {
+    if (_scroll.hasClients && _scroll.offset != 0) _scroll.jumpTo(0);
   }
 
   void _onType() {
     if (!mounted) return;
     final value = _controller.value;
-    // 中文/日文输入法的预编辑串（如正在敲拼音「nihao」、还没选词上屏）：
-    // 此时不能拿去联网联想，否则每敲一个字母都会打一轮书源。
+    final q = value.text.trim();
     final composing =
         value.isComposingRangeValid && !value.composing.isCollapsed;
-    final q = value.text.trim();
-    // 移动光标、切换输入法并没有改词。真正改词时，不能让旧结果继续
-    // 出现在新输入下面，包括用退格键删空和首次搜索提示仍在等待的情况。
-    if (q == _draft) {
-      if (composing) {
-        // 预编辑中文字恰好没变：撤掉还没触发的联想计时器，别把拼音送出去。
-        _liveTimer?.cancel();
-        _liveTimer = null;
-        _livePending = '';
-        return;
-      }
-      // 刚从预编辑上屏、文字恰好与预编辑串一致（如直接提交原文）：
-      // 文字没变但 composing 结束了，补发起一次联想。
-      if (_draftComposing) {
-        _draftComposing = false;
-        if (q.isNotEmpty && _keyword.isEmpty) _scheduleLive(q);
-      }
-      return;
+    // 光标移动不重搜。拼音预编辑要等上屏再联想；提交候选时文字可能原样
+    // 不变，不能只比较 text。文本没有变化时（例如仅进入预编辑）绝不作废
+    // 已经展示的结果页，否则候选上屏后原结果就回不来了。
+    if (q == _draft && composing == _composing) return;
+    _composing = composing;
+    if (q != _draft) {
+      _draft = q;
+      _resetResults();
+      _toTop();
     }
-    _draftComposing = composing;
-    _draft = q;
-    _clearResults();
-    if (composing) {
-      // 预编辑阶段只清旧结果和旧联想，等上屏后再发新的在线联想。
-      _stopLive(clear: true);
-    } else {
-      _scheduleLive(q);
-    }
+    _scheduleLive();
     setState(() {});
   }
 
-  /// 清空按钮：无条件撤销旧联想与结果（即使输入框本来就没变，比如只有空格
-  /// 或预编辑串被清掉）。不收焦点 —— 空文本时仍在输入框内，主体回退到
-  /// 历史记录（失焦时才回退到热词/发现），不会乱跳。
-  void _clearInput() {
-    _draft = '';
-    _draftComposing = false;
-    _stopLive(clear: true);
-    _clearResults();
-    if (mounted) setState(() {});
-  }
-
-  void _clearResults() {
+  // 改词、退格删空、点叉、切范围和新一轮提交都作废上一轮，手动停止则保留结果。
+  void _resetResults([String key = '']) {
     _cancelRun();
-    _keyword = '';
+    if (_keyword.isNotEmpty || key.isNotEmpty) {
+      _results = SearchResultIndex(key);
+    }
+    _keyword = key;
     _relaxedFrom = '';
-    _results = SearchResultIndex('');
     _mangaResults = const [];
-    _mangaError = null;
-    _mangaErrorDetail = null;
+    _startedAt = null;
+    _stopped = false;
+    _noSources = false;
+    _done = _total = _failed = _totalTimedOut = 0;
     _note = null;
   }
 
-  /// 输入停顿后才联网：每敲一个字都发一轮会把 8 个源打爆。
-  void _scheduleLive(String q) {
-    if (q.length < 2 || _keyword.isNotEmpty || _kind == MediaKind.comic) {
-      _stopLive(clear: true);
+  void _fill(String text, {bool selectAll = false}) {
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(
+        baseOffset: selectAll ? 0 : text.length,
+        extentOffset: text.length,
+      ),
+    );
+  }
+
+  void _pick(String text) {
+    _fill(text);
+    _search(text);
+  }
+
+  /// 清空按钮：无条件撤销旧结果与在线联想，并把焦点留在输入框。
+  ///
+  /// 组件在回调前已经执行了 `controller.clear()`；若原先草稿只有空格或
+  /// 预编辑串，`_onType` 可能因 `q == _draft` 提前返回，所以这里再显式
+  /// 清一次，保证旧结果 / 旧联想不会残留，焦点也不交给别的控件。
+  void _clearInput() {
+    _focus.requestFocus();
+    _composing = false;
+    _draft = '';
+    _stopLive();
+    _results = SearchResultIndex('');
+    _resetResults();
+    _toTop();
+    if (mounted) setState(() {});
+  }
+
+  void _retry() => _search(_draft);
+
+  void _changeScope(VoidCallback change) {
+    // 只有已提交的词跟着范围复搜。输入中的草稿只换联想，不替用户提交。
+    final repeat = _keyword.isNotEmpty && !_composing;
+    _toTop();
+    setState(() {
+      change();
+      _resetResults();
+      if (!repeat) _scheduleLive();
+    });
+    if (repeat) _retry();
+  }
+
+  /// 从防抖开始就绑定这一轮，换源或 A → B → A 也不能复用旧回调。
+  void _scheduleLive() {
+    _stopLive();
+    final q = _draft;
+    if (_composing ||
+        q.length < 2 ||
+        _keyword.isNotEmpty ||
+        _kind == MediaKind.comic) {
       return;
     }
-    // 新词不能继续跑旧词的在线联想：否则旧回调会改加载态、占网络，
-    // 450ms 后还会和新请求叠加。退格回到同一个词时才保留已有请求。
-    if (q != _liveQuery && _liveQuery.isNotEmpty) {
-      _liveSub?.cancel();
-      _liveSub = null;
-      _liveStop?.cancel();
-      _liveStop = null;
-      _liveGen++;
-      _liveLoading = false;
-      _live.clear();
-      _liveQuery = '';
-    }
-    // 同一个词已在等待：光标移动也会触发 controller 回调，不能重开计时器。
-    if (q == _livePending) return;
-    // 退格回到已经发过请求的词：必须撤掉旧词还没触发的计时器，否则
-    // 输入框已经显示旧词，450ms 后旧词的请求却会盖上来。
-    if (q == _liveQuery) {
-      _liveTimer?.cancel();
-      _liveTimer = null;
-      _livePending = '';
-      return;
-    }
-    _liveTimer?.cancel();
-    _livePending = q;
+    final gen = _liveGen;
     _liveTimer = Timer(const Duration(milliseconds: 450), () {
-      _liveTimer = null;
-      _runLive(q);
+      if (!mounted || gen != _liveGen || _lockedSourceMissing) return;
+      _runLive(q, gen);
     });
   }
 
-  void _stopLive({bool clear = false}) {
+  void _stopLive() {
+    _liveGen++;
     _liveTimer?.cancel();
     _liveTimer = null;
     _liveStop?.cancel();
     _liveStop = null;
     _liveSub?.cancel();
     _liveSub = null;
-    _liveGen++;
     _liveLoading = false;
-    _livePending = '';
-    if (clear) {
-      _live.clear();
-      _liveQuery = '';
-    }
+    _live.clear();
   }
+
+  bool _active(int run) => mounted && run == _runId && _searching;
 
   /// 取消订阅，并让仍在等待首次提示、漫画请求或自动重搜的旧回调失效。
   void _cancelRun() {
+    _runId++;
     _sub?.cancel();
+    _endRun();
+  }
+
+  void _endRun() {
     _sub = null;
     _slowTimer?.cancel();
-    _slowTimer = null;
     _elapsedTimer?.cancel();
-    _elapsedTimer = null;
     _budgetTimer?.cancel();
-    _budgetTimer = null;
     _hardTimer?.cancel();
-    _hardTimer = null;
-    _runId++;
     _searching = false;
     _slow = false;
     _pastBudget = false;
   }
 
-  /// 用户手动停止本轮搜索：保留已上屏的结果和计数，不再继续查询剩余书源。
-  ///
-  /// 与 [_cancelRun] 的区别：后者是改词 / 换源 / 离开页面时的「清场」，会把
-  /// 状态复位；这里只是把「还在搜」收尾成「已完成」，并让仍在等待首次提示、
-  /// 自动换词重搜的旧回调失效（_runId++）。
-  void _stopSearch() {
+  /// 停止只截断本轮，保留已经返回的书和计数。手动停止不归类为网络故障。
+  void _stopSearch({bool timedOut = false}) {
     if (!_searching) return;
-    _sub?.cancel();
-    _sub = null;
-    _slowTimer?.cancel();
-    _slowTimer = null;
-    _elapsedTimer?.cancel();
-    _elapsedTimer = null;
-    _budgetTimer?.cancel();
-    _budgetTimer = null;
-    _hardTimer?.cancel();
-    _hardTimer = null;
-    _runId++;
-    setState(() {
-      _totalTimedOut = _total - _done - _failed;
-      if (_totalTimedOut < 0) _totalTimedOut = 0;
-      _searching = false;
-      _slow = false;
-      _pastBudget = false;
-    });
+    _stopped = !timedOut;
+    _totalTimedOut = math.max(0, _total - _done - _failed);
+    _cancelRun();
+    _notifyFinished();
   }
 
-  void _startElapsedTicker() {
-    _elapsedTimer?.cancel();
-    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      // 秒数只画在等待态上；漫画结果已经流式出来了就别再每秒重建一次整页。
-      final showingManga = _kind == MediaKind.comic && _mangaResults.isNotEmpty;
-      if (mounted && _searching && !showingManga) {
-        setState(() {});
-      } else {
-        _elapsedTimer?.cancel();
-        _elapsedTimer = null;
+  void _notifyFinished() {
+    // 已有书卡只把进度行换成排序栏；无结果时把等待页换成反馈页。
+    if (_results.isNotEmpty) {
+      _progressRevision.value++;
+    } else {
+      _resultsRevision.value++;
+    }
+  }
+
+  void _startProgress(int run) {
+    _slowTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (!_active(run)) return;
+      _slow = true;
+      _progressRevision.value++;
+    });
+    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!_active(run) || _mangaResults.isNotEmpty) {
+        timer.cancel();
+        return;
       }
+      _progressRevision.value++;
     });
   }
 
   /// 漫画聚合搜索的流式进度：先回来的图源先上屏（性能卡 A1）。
   void _onMangaProgress(int gen, List<MangaBrief> list, int done, int total) {
-    if (!mounted || gen != _runId || !_searching) return;
+    if (!_active(gen)) return;
+    _done = done;
+    _total = total;
+    if (list.isEmpty && _mangaResults.isEmpty) {
+      _progressRevision.value++;
+      return;
+    }
     _mangaAnchor.capture(_mangaGridKey, _mangaOrder);
     _mangaOrder.update(list, _mangaSort, _mangaTimeOf);
-    setState(() {
-      _mangaResults = list;
-      _done = done;
-    });
+    _mangaResults = list;
+    _resultsRevision.value++;
     _mangaAnchor.restore(_mangaGridKey, _mangaOrder);
   }
 
   /// 边打边出：只问权重最高的 8 个源（番茄打头），3 秒没新东西就收手。
-  void _runLive(String q) {
-    _liveSub?.cancel();
-    _liveStop?.cancel();
-    final gen = ++_liveGen;
-    _liveQuery = q;
-    _livePending = '';
-    setState(() {
-      _live.clear();
-      _liveLoading = true;
-    });
-    _liveSub = sources
-        .search(
-          q,
-          kind: _kind,
-          onlySource: _effectiveOnlyUrl,
-          concurrency: 8,
-          maxSources: 8,
-        )
-        .listen(
-          (r) {
-            if (!mounted || gen != _liveGen) return;
-            if (r.failed || r.source == null || r.books.isEmpty) return;
-            final merged = SourceRepo.rankBooks(q, [
-              ..._live,
-              ...r.books,
-            ], limit: 6);
-            setState(() {
+  void _runLive(String q, int gen) {
+    void finish() {
+      if (!mounted || gen != _liveGen) return;
+      _liveGen++;
+      _liveStop?.cancel();
+      _liveSub?.cancel();
+      _liveSub = null;
+      _liveLoading = false;
+      _resultsRevision.value++;
+    }
+
+    _liveLoading = true;
+    _resultsRevision.value++;
+    _liveStop = Timer(const Duration(seconds: 3), finish);
+    try {
+      _liveSub = sources
+          .search(
+            q,
+            kind: _kind,
+            onlySource: _effectiveOnlyUrl,
+            concurrency: 8,
+            maxSources: 8,
+          )
+          .listen(
+            (r) {
+              if (!mounted || gen != _liveGen) return;
+              if (r.failed || r.source == null || r.books.isEmpty) return;
+              final merged = SourceRepo.rankBooks(q, [
+                ..._live,
+                ...r.books,
+              ], limit: 6);
               _live
                 ..clear()
                 ..addAll(merged);
-            });
-          },
-          onError: (_) {},
-          onDone: () {
-            if (gen != _liveGen) return;
-            _liveStop?.cancel();
-            _liveStop = null;
-            if (mounted) setState(() => _liveLoading = false);
-          },
-        );
-    _liveStop = Timer(const Duration(seconds: 3), () {
-      if (gen != _liveGen) return;
-      _liveSub?.cancel();
-      if (mounted) setState(() => _liveLoading = false);
-    });
+              _resultsRevision.value++;
+            },
+            onError: (_) {},
+            onDone: finish,
+          );
+    } catch (_) {
+      // 联想启动失败不影响本地候选和正式搜索。
+      finish();
+    }
   }
 
-  Future<void> _searchManga(String key) async {
-    final gen = ++_runId;
-    _slowTimer?.cancel();
-    _slowTimer = null;
-    _elapsedTimer?.cancel();
-    _elapsedTimer = null;
-    final searchable = manga.visibleSources.where((s) => s.canSearch).toList();
-    final selectedId = searchable.any((s) => s.id == _mangaSourceId)
-        ? _mangaSourceId
-        : null;
-    setState(() {
-      _keyword = key;
-      _results = SearchResultIndex(key);
-      _searching = searchable.isNotEmpty;
-      _slow = false;
-      _done = 0;
-      _failed = 0;
-      _totalTimedOut = 0;
-      _note = null;
-      _total = selectedId == null ? searchable.length : 1;
-      _startedAt = DateTime.now();
-      _mangaResults = const [];
-      _mangaError = searchable.isEmpty ? '还没有可用的漫画图源' : null;
-      _mangaErrorDetail = searchable.isEmpty
-          ? '请到「设置 → 漫画 → 漫画书城」启用或导入可搜索的图源。'
-          : null;
-      if (_scroll.hasClients) _scroll.jumpTo(0);
-    });
-    if (searchable.isEmpty) return;
-    _slowTimer = Timer(const Duration(milliseconds: 2500), () {
-      if (mounted && gen == _runId && _searching) {
-        setState(() => _slow = true);
-      }
-    });
-    _startElapsedTicker();
+  Future<void> _searchManga(String key, int run) async {
+    final scope = _mangaScope;
+    final src = scope.selected;
+    _total = src == null ? scope.options.length : 1;
+    if (_total == 0) {
+      _noSources = true;
+      _endRun();
+      _notifyFinished();
+      return;
+    }
+    _startProgress(run);
     try {
-      final id = searchable.any((s) => s.id == _mangaSourceId)
-          ? _mangaSourceId
-          : null;
-      final src = id == null
-          ? null
-          : searchable.where((s) => s.id == id).firstOrNull;
       final list = src == null
           ? await manga.searchAllLive(
               key,
-              // 本轮是否仍然有效：改词、切模式、清空都会让 _runId 变。
-              isLive: () => mounted && gen == _runId,
+              isLive: () => _active(run),
               onProgress: (partial, done, total) =>
-                  _onMangaProgress(gen, partial, done, total),
+                  _onMangaProgress(run, partial, done, total),
             )
           : await src.search(key).timeout(const Duration(seconds: 10));
-      if (!mounted || gen != _runId) return;
-      _slowTimer?.cancel();
-      _slowTimer = null;
-      _elapsedTimer?.cancel();
-      _elapsedTimer = null;
-      // 最终提交用的是与旧版完全一致的合并结果。
-      setState(() {
-        _mangaResults = list;
-        _searching = false;
-        _slow = false;
-        _done = _total;
-      });
-    } on MangaException catch (e) {
-      if (!mounted || gen != _runId) return;
-      _slowTimer?.cancel();
-      _slowTimer = null;
-      _elapsedTimer?.cancel();
-      _elapsedTimer = null;
-      setState(() {
-        _searching = false;
-        _slow = false;
-        _mangaError = e.message;
-        _mangaErrorDetail = e.detail;
-      });
+      if (!_active(run)) return;
+      _mangaResults = list;
+      _done = _total;
     } catch (e) {
-      if (!mounted || gen != _runId) return;
-      _slowTimer?.cancel();
-      _slowTimer = null;
-      _elapsedTimer?.cancel();
-      _elapsedTimer = null;
-      setState(() {
-        _searching = false;
-        _slow = false;
-        _mangaError = '搜索失败：$e';
-      });
+      if (!_active(run)) return;
+      // 聚合无命中但有图源报错，也会抛异常；不能断言所有图源都失败了。
+      // 未知类别的异常保留源站给出的具体说明（如「某某源搜索失败」）。
+      _note = switch (e) {
+        TimeoutException() ||
+        MangaException(kind: MangaErrorKind.timeout) => '图源响应超时，请稍后重试。',
+        MangaException(kind: MangaErrorKind.network) => '图源连接失败，请检查网络后重试。',
+        MangaException(kind: MangaErrorKind.parse) => '暂时无法读取图源返回的内容。',
+        MangaException(kind: MangaErrorKind.unknown, message: final m)
+            when m.trim().isNotEmpty =>
+          m.trim(),
+        _ => '图源暂时无法完成搜索，请稍后重试。',
+      };
     }
+    _endRun();
+    _notifyFinished();
   }
 
   Future<void> _search(String kw, {bool relaxed = false}) async {
     final key = kw.trim();
-    if (key.isEmpty) return;
-    _stopLive(clear: true);
+    if (key.isEmpty || _composing || (!relaxed && key != _draft)) return;
+    _focus.unfocus();
+    if (_searching && !relaxed && key == _keyword) return;
+    _stopLive();
     _cancelRun();
     final run = _runId;
-    _focus.unfocus();
-    await ensureSearchDisclaimer(context);
+    // 首次告知还未关闭时的连续提交共用一次等待，只有最后一轮可以启动。
+    // 弹窗失败不能卡死搜索，缓存也必须在这一轮结束后释放，避免之后复用
+    // 一个已失败或已取消的 Future。
+    final pending = _disclaimer ??= ensureSearchDisclaimer(context);
+    try {
+      await pending;
+    } catch (e) {
+      debugPrint('免责声明弹窗失败：$e');
+    } finally {
+      if (identical(_disclaimer, pending)) _disclaimer = null;
+    }
     if (!mounted || run != _runId) return;
     // 【v1.26.36】整页只写 `novel` 那一栏（含漫画分段）——
     // 这一页对用户来说是「找书」一个地方，两个分段共用一个历史。
@@ -587,38 +601,41 @@ class _SearchPageState extends State<SearchPage>
     // 记两条等于把历史列表刷满重复项。
     if (!relaxed) app.addHistory(key, scope: SearchScope.novel);
 
-    if (_kind == MediaKind.comic) {
-      _searchManga(key);
-      return;
-    }
-
+    _toTop();
     setState(() {
       _keyword = key;
+      _relaxedFrom = relaxed ? _draft : '';
       _results = SearchResultIndex(key);
+      _mangaResults = const [];
       _searching = true;
-      _slow = false;
-      _pastBudget = false;
+      _stopped = false;
+      _noSources = false;
       _done = 0;
       _failed = 0;
       _totalTimedOut = 0;
       _note = null;
-      // 降级重搜时把「原话」留下来给状态行用，正常搜索则清空。
-      if (!relaxed) _relaxedFrom = '';
       _total = 0;
       _startedAt = DateTime.now();
-      if (_scroll.hasClients) _scroll.jumpTo(0);
     });
-
-    // 2.5 秒后仍未结束 → 给出耐心提示
-    _slowTimer = Timer(const Duration(milliseconds: 2500), () {
-      if (mounted && _searching) setState(() => _slow = true);
-    });
-    _startElapsedTicker();
+    if (_kind == MediaKind.comic) {
+      await _searchManga(key, run);
+      return;
+    }
+    if (_lockedSourceMissing) {
+      _noSources = true;
+      _note = '锁定的$_sourceLabel当前不可用，请返回重新选择入口。';
+      _endRun();
+      _notifyFinished();
+      return;
+    }
+    _startProgress(run);
 
     // 18 秒只是提示阈值：到点不取消整轮，只把慢提示换成「仍在继续搜索剩余
     // 来源，结果会陆续出现」。
     _budgetTimer = Timer(_searchBudget, () {
-      if (mounted && _searching) setState(() => _pastBudget = true);
+      if (!_active(run)) return;
+      _pastBudget = true;
+      _progressRevision.value++;
     });
 
     // 绝对兜底：正常路径走不到这里。每个源都会在单源超时（15s）或更早以
@@ -626,18 +643,7 @@ class _SearchPageState extends State<SearchPage>
     // 卡死（连 timeout 都兜不住）时，才到点强制收口，把没回来的源记进
     // _totalTimedOut 交给状态行。
     _hardTimer = Timer(_searchHardBudget, () {
-      if (!mounted || !_searching) return;
-      _sub?.cancel();
-      _sub = null;
-      _elapsedTimer?.cancel();
-      _elapsedTimer = null;
-      setState(() {
-        _totalTimedOut = _total - _done - _failed;
-        if (_totalTimedOut < 0) _totalTimedOut = 0;
-        _searching = false;
-        _slow = false;
-        _pastBudget = false;
-      });
+      if (_active(run)) _stopSearch(timedOut: true);
     });
 
     // 【v1.35.24】并发 12 → 24：实网逐源实测（348 个启用源、并发 12）整轮
@@ -649,92 +655,89 @@ class _SearchPageState extends State<SearchPage>
     // 整轮不按 18s 截断，跑到所有 targets 都结算为止，18s 后只是换提示语，
     // 用户可随时点「停止搜索」提前收工。
     //
-    // 这里只包住「拿到流」这一段：源数据/适配层在派发前同步抛错时，旧实现会
-    // 让搜索态与全部计时器一直挂着（最长等到 10 分钟硬兜底），界面停在转圈且
-    // 没有重试入口。失败时立即收口成可重试的空态；若期间已换词/换源（run 失效），
-    // 本轮不再触碰新轮的状态。
-    Stream<SourceSearchResult> stream;
+    // 取流或订阅时同步抛错也要收口，不能让用户一直等到硬超时。
     try {
-      stream = sources.search(
+      final stream = sources.search(
         key,
         kind: _kind,
         onlySource: _effectiveOnlyUrl,
         concurrency: 24,
-        onTargetCount: (count) => _total = count,
+        onTargetCount: (count) {
+          if (!_active(run) || _total == count) return;
+          _total = count;
+          // 等待卡按来源数切换文案；无结果时它只监听 _resultsRevision。
+          if (_results.length == 0) _resultsRevision.value++;
+        },
+      );
+      _sub = stream.listen(
+        (r) {
+          if (!_active(run)) return;
+          if (r.failed) {
+            _failed++;
+            _progressRevision.value++;
+            return;
+          }
+          if (r.source == null) {
+            // 没有启用的源 / 全在失败冷却里：收尾时在空态显示原因。
+            _note = r.note ?? '当前没有可用来源，请稍后重试。';
+            _noSources = sources.enabledOf(_kind).isEmpty;
+            return;
+          }
+          _done++;
+          if (r.books.isEmpty) {
+            // 空批次无需重建合并索引，也不触发排序和书卡重建。
+            _progressRevision.value++;
+            return;
+          }
+          // 组数没变也可能更新首选来源、作者或排序键，不能只比较长度。
+          _results.add(r.books);
+          _resultsRevision.value++;
+        },
+        onError: (_) {
+          if (!_active(run)) return;
+          _failed++;
+          _progressRevision.value++;
+        },
+        onDone: () {
+          if (!_active(run)) return;
+          _endRun();
+          _notifyFinished();
+          // 【v1.30.6】整串一条都没搜到 → 换个写法自动再搜一次。
+          //
+          // 三个前置条件缺一不可：
+          //   · 不是降级轮（避免无限递归）；
+          //   · 有源真的跑过、且不是「全部源都失败」（那说明是网络问题，
+          //     换个关键词也救不回来，重搜只是再白烧一遍时间）；
+          //   · 没有源被总预算掐断（还在后台跑的那些可能马上就出结果，
+          //     这时候换词重搜等于把它们的活白干了）。
+          if (relaxed ||
+              _results.isNotEmpty ||
+              _note != null ||
+              _done == 0 ||
+              _total <= 0 ||
+              _failed >= _total ||
+              _totalTimedOut > 0) {
+            return;
+          }
+          final alt = NovelQuery.variants(key)
+              .where((v) => NovelQuery.norm(v) != NovelQuery.norm(key))
+              .firstOrNull;
+          if (alt == null) return;
+          // 等旧流退出回调栈，切词、切源、停止都能作废这次复搜。
+          scheduleMicrotask(() {
+            if (mounted && run == _runId && key == _draft) {
+              _search(alt, relaxed: true);
+            }
+          });
+        },
       );
     } catch (e) {
-      if (!mounted || run != _runId) return;
+      if (!_active(run)) return;
       debugPrint('聚合搜索启动失败：$e');
       _cancelRun();
-      setState(() {
-        _note = '搜索暂时无法启动，请稍后重试。';
-      });
-      return;
+      _note = '搜索暂时无法启动，请稍后重试。';
+      _notifyFinished();
     }
-    _sub = stream.listen(
-      (r) {
-        if (r.failed) {
-          if (mounted) setState(() => _failed++);
-          return;
-        }
-        if (r.source == null) {
-          // 一个源都没跑起来（没有启用的源 / 全在失败冷却里）：
-          // 把这句原因留给空态用，别让用户以为是「搜不到这本书」。
-          final note = r.note;
-          if (note != null && mounted) setState(() => _note = note);
-          return;
-        }
-        if (!mounted) return;
-        setState(() {
-          _results.add(r.books);
-          _done++;
-        });
-      },
-      onError: (_) {
-        if (mounted) setState(() => _failed++);
-      },
-      onDone: () {
-        if (!mounted) return;
-        _slowTimer?.cancel();
-        _elapsedTimer?.cancel();
-        _elapsedTimer = null;
-        _budgetTimer?.cancel();
-        _budgetTimer = null;
-        _hardTimer?.cancel();
-        _hardTimer = null;
-        setState(() {
-          _searching = false;
-          _slow = false;
-          _pastBudget = false;
-        });
-        // 【v1.30.6】整串一条都没搜到 → 换个写法自动再搜一次。
-        //
-        // 三个前置条件缺一不可：
-        //   · 不是降级轮（避免无限递归）；
-        //   · 有源真的跑过、且不是「全部源都失败」（那说明是网络问题，
-        //     换个关键词也救不回来，重搜只是再白烧一遍时间）；
-        //   · 没有源被总预算掐断（还在后台跑的那些可能马上就出结果，
-        //     这时候换词重搜等于把它们的活白干了）。
-        if (relaxed ||
-            _results.isNotEmpty ||
-            _total <= 0 ||
-            _failed >= _total ||
-            _totalTimedOut > 0) {
-          return;
-        }
-        final next = NovelQuery.variants(key)
-            .where((v) => NovelQuery.norm(v) != NovelQuery.norm(key))
-            .toList();
-        if (next.isEmpty) return;
-        final alt = next.first;
-        _relaxedFrom = key;
-        // microtask：onDone 还在 stream 的回调栈上，这里直接再发一轮
-        // 会把 `_sub` / 计时器在错误的时刻换掉。
-        Future.microtask(() {
-          if (mounted && run == _runId) _search(alt, relaxed: true);
-        });
-      },
-    );
   }
 
   @override
@@ -748,6 +751,8 @@ class _SearchPageState extends State<SearchPage>
       Ios27Sizes.touchTarget,
       scale.scale(T.caption.fontSize!) * T.caption.height! + 12,
     );
+    // 分段三档各两个汉字（字号 13）：每格至少容下两个字加内边距。
+    final segWidth = math.max(180.0, 3 * (scale.scale(13) * 2 + 16));
     final headH =
         22 +
         math.max(titleHeight, Ios27Sizes.capsule) +
@@ -829,15 +834,30 @@ class _SearchPageState extends State<SearchPage>
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GlasmioSearchBar(
-                    controller: _controller,
-                    focusNode: _focus,
-                    hintText: '书名 / 作者',
-                    onSubmit: _search,
-                    // 清空按钮与键盘退格都走 _onType；这里再显式清一次，
-                    // 兜住输入文本本来就和 _draft 相同（空格 / 纯预编辑）时
-                    // 监听里提前返回、旧联想与旧结果没被撤掉的情况。
-                    onClear: _clearInput,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GlasmioSearchBar(
+                          controller: _controller,
+                          focusNode: _focus,
+                          hintText: switch (_kind) {
+                            MediaKind.comic => '漫画名',
+                            MediaKind.audio => '专辑名 / 主播',
+                            _ => '书名 / 作者',
+                          },
+                          onSubmit: _search,
+                          // 组件先 clear，退格与点叉共用 _onType；点叉再无条件撤销并交回焦点。
+                          onClear: _clearInput,
+                        ),
+                      ),
+                      if ((_draft.isNotEmpty || !_focus.hasFocus) &&
+                          app.historyOf(SearchScope.novel).isNotEmpty)
+                        _iconAction(
+                          '搜索历史',
+                          IosIcons.history_rounded,
+                          _openHistory,
+                        ),
+                    ],
                   ),
                 ),
                 Padding(
@@ -847,32 +867,40 @@ class _SearchPageState extends State<SearchPage>
                       // 【v1.31.1】三档固定 180 宽（每档 60）：以前是 Flexible +
                       // 212 上限，漫画档多一个书城按钮时会被压窄、切档位时
                       // 整行宽度跟着跳。宽度写死后，切换只动指示胶囊。
-                      SizedBox(
-                        width: 180,
-                        child: IosSegmented<MediaKind>(
-                          values: const [
-                            MediaKind.novel,
-                            MediaKind.comic,
-                            MediaKind.audio,
-                          ],
-                          groupValue: _kind,
-                          label: (k) => switch (k) {
-                            MediaKind.comic => '漫画',
-                            MediaKind.audio => '听书',
-                            _ => '小说',
-                          },
-                          onChanged: (k) {
-                            if (_kind == k) return;
-                            setState(() {
-                              _stopLive(clear: true);
-                              _clearResults();
-                              _kind = k;
-                              _onlyUrl = null;
-                              _scheduleLive(_draft);
-                            });
-                          },
+                      if (_locked)
+                        Flexible(
+                          child: Text(
+                            '仅搜当前$_sourceLabel',
+                            style: T.caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        )
+                      else
+                        SizedBox(
+                          // 三档等宽；大字号时跟着字宽放大，避免标签被裁切。
+                          width: segWidth,
+                          child: IosSegmented<MediaKind>(
+                            values: const [
+                              MediaKind.novel,
+                              MediaKind.comic,
+                              MediaKind.audio,
+                            ],
+                            groupValue: _kind,
+                            label: (k) => switch (k) {
+                              MediaKind.comic => '漫画',
+                              MediaKind.audio => '听书',
+                              _ => '小说',
+                            },
+                            onChanged: (k) {
+                              if (_kind == k) return;
+                              _changeScope(() {
+                                _kind = k;
+                                _onlyUrl = null;
+                              });
+                            },
+                          ),
                         ),
-                      ),
                       const SizedBox(width: 10),
                       // 【v1.31.1】分段宽度写死 180（三档各 60），右边交给
                       // Expanded 右对齐：切档位时整行宽度不变，分段不会被
@@ -892,14 +920,91 @@ class _SearchPageState extends State<SearchPage>
           const SizedBox(height: 10),
         ],
       ),
-      content: _body(topInset),
+      content: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          // 空输入时拖动历史列表不能使它因失焦而消失。
+          keyboardDismissBehavior: _draft.isEmpty
+              ? ScrollViewKeyboardDismissBehavior.manual
+              : ScrollViewKeyboardDismissBehavior.onDrag,
+        ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _focus.unfocus,
+          child: _body(topInset),
+        ),
+      ),
     );
+  }
+
+  Widget _iconAction(String label, IconData icon, VoidCallback action) =>
+      Semantics(
+        button: true,
+        label: label,
+        child: Pressable(
+          onTap: action,
+          child: SizedBox.square(
+            dimension: Ios27Sizes.touchTarget,
+            child: Icon(
+              icon,
+              size: Ios27Sizes.iconLg,
+              color: AppColors.inkSoft,
+            ),
+          ),
+        ),
+      );
+
+  /// 从结果页直接选历史，取消弹层不清空当前结果，也不打断搜索。
+  Future<void> _openHistory() async {
+    _focus.unfocus();
+    final picked = await showIosSheet<String>(
+      context,
+      StatefulBuilder(
+        builder: (sheet, refresh) => SingleChildScrollView(
+          padding: const EdgeInsets.all(Ios27Spacing.cell),
+          child: SearchHistoryBoard(
+            scope: SearchScope.novel,
+            onPick: (word) => Navigator.pop(sheet, word),
+            onChanged: () {
+              if (!sheet.mounted) return;
+              if (app.historyOf(SearchScope.novel).isEmpty) {
+                Navigator.maybePop(sheet);
+              } else {
+                refresh(() {});
+              }
+            },
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (picked != null) {
+      _pick(picked);
+    } else {
+      setState(() {});
+    }
   }
 
   /// 文献库：检索 / 下载 / 阅读（PDF 等交给系统应用）
   void _openLit() {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const LitPage()));
+  }
+
+  /// 打开书源管理；返回后刷新空态（用户可能刚开启 / 导入了书源）。
+  Future<void> _openSources() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SourcesPage()));
+    if (mounted) setState(() {});
+  }
+
+  /// 打开漫画书城的图源管理；返回后刷新图源范围与空态。
+  Future<void> _openMangaSources() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const MangaSearchPage(openSourceManager: true),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   /// 【v1.26.35】AI 对话入口。
@@ -914,32 +1019,44 @@ class _SearchPageState extends State<SearchPage>
     );
   }
 
+  bool get _locked => widget.lockSingleSource && widget.initialOnlyUrl != null;
+  bool get _lockedSourceMissing => _locked && _effectiveOnlyUrl == null;
+  String get _sourceLabel => switch (_kind) {
+    MediaKind.comic => '图源',
+    MediaKind.audio => '听书源',
+    _ => '书源',
+  };
+
+  void _selectSource(String? value) {
+    if (_locked) return;
+    if (_kind == MediaKind.comic) {
+      if (value != _mangaSourceId) _changeScope(() => _mangaSourceId = value);
+    } else if (value != _onlyUrl) {
+      _changeScope(() => _onlyUrl = value);
+    }
+  }
+
   /// 书源选择入口：默认「全部书源」，点开是系统弹层里可上下滑动的源列表。
   Widget _sourcePicker() {
     if (_kind == MediaKind.comic) {
-      final searchable = manga.visibleSources
-          .where((s) => s.canSearch)
-          .toList();
-      final selected = searchable.any((s) => s.id == _mangaSourceId)
-          ? _mangaSourceId
-          : null;
+      final scope = _mangaScope;
+      final selected = scope.selected;
       return AndroidSourcePicker(
         optionsBuilder: () => [
-          for (final s in searchable)
+          for (final s in scope.options)
             AndroidSourceOption(
               id: s.id,
               name: s.name,
               subtitle: _hostOf(s.baseUrl),
             ),
         ],
-        selected: selected,
-        allLabel: '全部图源',
+        selected: selected?.id,
+        selectedName:
+            selected?.name ?? (_locked ? widget.initialSourceName : null),
+        allLabel: _locked ? (widget.initialSourceName ?? '当前图源') : '全部图源',
         sourceLabel: '图源',
-        onChanged: (v) {
-          if (v == _mangaSourceId) return;
-          setState(() => _mangaSourceId = v);
-          if (_keyword.isNotEmpty) _searchManga(_keyword);
-        },
+        showAllOption: !_locked,
+        onChanged: _selectSource,
       );
     }
     final effectiveOnly = _effectiveOnlyUrl;
@@ -972,19 +1089,7 @@ class _SearchPageState extends State<SearchPage>
       allLabel: _kind == MediaKind.audio ? '全部听书源' : '全部书源',
       sourceLabel: _kind == MediaKind.audio ? '听书源' : '书源',
       showAllOption: !lockSingle,
-      onChanged: (v) {
-        if (v == _onlyUrl) return;
-        setState(() {
-          _onlyUrl = v;
-          _stopLive(clear: true);
-        });
-        // 切换范围始终使用原始输入。联想也必须换源，不能继续显示上一个源的书。
-        if (_keyword.isNotEmpty) {
-          _search(_draft);
-        } else {
-          _scheduleLive(_draft);
-        }
-      },
+      onChanged: _selectSource,
     );
   }
 
@@ -1138,7 +1243,10 @@ class _SearchPageState extends State<SearchPage>
   /// 再放本地历史 / 书架命中，最后才是「搜索」动作。
   Widget _suggestions(String q, double topInset) {
     final list = _match(q);
-    final live = _liveQuery == q ? _live : const <Book>[];
+    // 新设计下换词 / 清空都会立刻 _stopLive 清掉旧联想，_live 只属于当前
+    // 草稿；仍校验一遍关键词为空且不在预编辑，避免任何过期内容露出来。
+    final showLive = _keyword.isEmpty && !_composing && _draft == q;
+    final live = showLive ? _live : const <Book>[];
     return ListView(
       padding: EdgeInsets.only(
         top: topInset,
@@ -1185,7 +1293,7 @@ class _SearchPageState extends State<SearchPage>
           const SizedBox(height: 6),
         ],
         _sugRow('搜索「$q」', q, highlight: live.isEmpty),
-        if (_liveLoading && live.isEmpty) _liveLoadingRow(),
+        if (showLive && _liveLoading && live.isEmpty) _liveLoadingRow(),
         for (final s in list) _sugRow(s, s),
       ],
     );
@@ -1216,7 +1324,7 @@ class _SearchPageState extends State<SearchPage>
         _search(value);
       },
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 13, 20, 13),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 14),
         child: Row(
           children: [
             Icon(
@@ -1310,17 +1418,53 @@ class _SearchPageState extends State<SearchPage>
         ],
       );
     }
-    if (_mangaError != null) {
-      return SearchFeedback(
-        top: topInset,
-        bottom: bottom,
-        icon: IosIcons.wifi_off_rounded,
-        title: _mangaError!,
-        hint: _mangaErrorDetail ?? '换个图源或稍后再试',
-        retry: () => _search(_draft),
-      );
-    }
     if (_mangaResults.isEmpty) {
+      if (_noSources) {
+        return SearchFeedback(
+          top: topInset,
+          bottom: bottom,
+          icon: IosIcons.photo_library_outlined,
+          title: _locked ? '锁定的图源当前不可用' : '还没有可用的漫画图源',
+          hint: _locked
+              ? '请到「图源管理」确认该图源已启用，或返回重新选择入口。'
+              : '请到「设置 → 漫画 → 漫画书城」启用或导入可搜索的图源。',
+          retry: () => _search(_keyword),
+          action: GhostButton(
+            label: '图源管理',
+            onTap: () => unawaited(_openMangaSources()),
+          ),
+        );
+      }
+      if (_note != null) {
+        return SearchFeedback(
+          top: topInset,
+          bottom: bottom,
+          icon: IosIcons.wifi_off_rounded,
+          title: _note!,
+          hint: '换个图源或稍后再试',
+          retry: () => _search(_keyword),
+          action: GhostButton(
+            label: '图源管理',
+            onTap: () => unawaited(_openMangaSources()),
+          ),
+        );
+      }
+      if (_stopped) {
+        return SearchFeedback(
+          top: topInset,
+          bottom: bottom,
+          icon: IosIcons.search_off_rounded,
+          title: '已停止搜索',
+          hint: _totalTimedOut > 0
+              ? '$_totalTimedOut 个图源尚未返回，可以重新搜索。'
+              : '可以重新搜索或换个图源再试。',
+          retry: () => _search(_keyword),
+          action: GhostButton(
+            label: '图源管理',
+            onTap: () => unawaited(_openMangaSources()),
+          ),
+        );
+      }
       return SearchFeedback(
         top: topInset,
         bottom: bottom,
@@ -1437,16 +1581,31 @@ class _SearchPageState extends State<SearchPage>
 
   Widget _body(double topInset) {
     if (_kind == MediaKind.comic && _keyword.isNotEmpty) {
-      return _mangaBody(topInset);
+      return ListenableBuilder(
+        listenable: _mangaRevision,
+        builder: (_, _) => _mangaBody(topInset),
+      );
     }
     final typed = _controller.text.trim();
     if (_keyword.isEmpty) {
-      if (typed.isNotEmpty) return _suggestions(typed, topInset);
+      if (typed.isNotEmpty) {
+        return ListenableBuilder(
+          listenable: _resultsRevision,
+          builder: (_, _) => _suggestions(typed, topInset),
+        );
+      }
       return _idle(topInset);
     }
 
-    final groups = _results.sorted(_sort);
     final bottom = PageChrome.bottomInsetOf(context);
+    return ListenableBuilder(
+      listenable: _resultsRevision,
+      builder: (_, _) => _bookResults(topInset, bottom),
+    );
+  }
+
+  Widget _bookResults(double topInset, double bottom) {
+    final groups = _results.sorted(_sort);
     if (groups.isEmpty) {
       // 首个来源返回前也必须给出明确反馈。以前这里把整块主体换成
       // `SizedBox.shrink()`，只剩顶部栏，用户会以为搜索没启动或页面卡死。
@@ -1463,15 +1622,54 @@ class _SearchPageState extends State<SearchPage>
         );
       }
       final original = _relaxedFrom.isEmpty ? _keyword : _relaxedFrom;
+      if (_noSources) {
+        final guide = _kind == MediaKind.audio
+            ? '去「设置 → 书源管理 → 音频」导入或开启一条。'
+            : '去「设置 → 书源管理」开启，或导入 Legado 书源。';
+        return SearchFeedback(
+          top: topInset,
+          bottom: bottom,
+          icon: IosIcons.library_books_outlined,
+          title: _locked ? '锁定的$_sourceLabel当前不可用' : '还没有可用的$_sourceLabel',
+          hint: _note == null ? guide : '$_note\n$guide',
+          // 降级重搜时 _keyword 是变体写法，重试必须回到用户原词。
+          retry: () => _search(original),
+          action: GhostButton(
+            label: _kind == MediaKind.audio ? '听书源管理' : '书源管理',
+            onTap: () => unawaited(_openSources()),
+          ),
+        );
+      }
+      // 立即停止、还没有统计到任何未返回来源时，不要再套用「没有找到」
+      // 的文案，直接说明是用户停下来的。
+      if (_stopped && _failed == 0 && _totalTimedOut == 0 && _note == null) {
+        return SearchFeedback(
+          top: topInset,
+          bottom: bottom,
+          icon: IosIcons.search_off_rounded,
+          title: '已停止搜索',
+          hint: '还没有返回结果，可以重新搜索或换个关键词。',
+          retry: () => _search(original),
+          action: GhostButton(
+            label: '让 AI 帮找',
+            onTap: () => _openAi(
+              preset: _kind == MediaKind.audio
+                  ? '帮我找一个听书专辑：$original'
+                  : '帮我找一本书：$original',
+            ),
+          ),
+        );
+      }
       final incomplete = _failed > 0 || _totalTimedOut > 0 || _note != null;
       final unavailable = incomplete && _done == 0;
       final hint =
           _note ??
           (incomplete
               ? [
+                  if (_stopped) '已停止搜索',
                   if (_failed > 0) '$_failed 个来源请求失败',
                   if (_totalTimedOut > 0) '$_totalTimedOut 个来源尚未返回',
-                  '请检查网络或稍后重试。',
+                  if (!_stopped) '请检查网络或稍后重试。',
                 ].join('，')
               : _relaxedFrom.isNotEmpty
               ? '已换成「$_keyword」再搜过一轮，仍然没有结果。'
@@ -1482,10 +1680,8 @@ class _SearchPageState extends State<SearchPage>
         icon: unavailable
             ? IosIcons.wifi_off_rounded
             : IosIcons.search_off_rounded,
-        title: unavailable ? '搜索未完成' : '没有找到「$original」',
+        title: unavailable ? '搜索未完成' : (_stopped ? '已停止搜索' : '没有找到「$original」'),
         hint: hint,
-        // 失败、超时、没跑起来，以及「全部来源都成功但没有命中」都给出
-        // 可点的重试入口；重试复用 _search，按原词/原写法重跑一轮。
         retry: () => _search(original),
         action: GhostButton(
           label: '让 AI 帮找',
@@ -1671,7 +1867,12 @@ class _SearchPageState extends State<SearchPage>
     );
   }
 
-  Widget _statusRow() {
+  Widget _statusRow() => ListenableBuilder(
+    listenable: _progressRevision,
+    builder: (_, _) => _buildStatusRow(),
+  );
+
+  Widget _buildStatusRow() {
     final secs = _startedAt == null
         ? 0
         : DateTime.now().difference(_startedAt!).inMilliseconds / 1000;
@@ -1737,7 +1938,7 @@ class _SearchPageState extends State<SearchPage>
                       onPressed: _stopSearch,
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.accent,
-                        minimumSize: const Size(48, 36),
+                        minimumSize: const Size(48, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
