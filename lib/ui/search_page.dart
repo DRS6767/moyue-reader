@@ -70,6 +70,11 @@ class _SearchPageState extends State<SearchPage>
   SearchResultIndex _results = SearchResultIndex('');
   StreamSubscription<SourceSearchResult>? _sub;
   String _draft = '';
+
+  /// 上一次 [_onType] 看到的是否为输入法预编辑（拼音下划线还没上屏）。
+  /// 用来在「预编辑 → 上屏」且文字恰好没变时补发一次联想。
+  bool _draftComposing = false;
+
   int _runId = 0;
   Timer? _slowTimer;
   Timer? _elapsedTimer;
@@ -248,14 +253,51 @@ class _SearchPageState extends State<SearchPage>
 
   void _onType() {
     if (!mounted) return;
-    final q = _controller.text.trim();
+    final value = _controller.value;
+    // 中文/日文输入法的预编辑串（如正在敲拼音「nihao」、还没选词上屏）：
+    // 此时不能拿去联网联想，否则每敲一个字母都会打一轮书源。
+    final composing =
+        value.isComposingRangeValid && !value.composing.isCollapsed;
+    final q = value.text.trim();
     // 移动光标、切换输入法并没有改词。真正改词时，不能让旧结果继续
     // 出现在新输入下面，包括用退格键删空和首次搜索提示仍在等待的情况。
-    if (q == _draft) return;
+    if (q == _draft) {
+      if (composing) {
+        // 预编辑中文字恰好没变：撤掉还没触发的联想计时器，别把拼音送出去。
+        _liveTimer?.cancel();
+        _liveTimer = null;
+        _livePending = '';
+        return;
+      }
+      // 刚从预编辑上屏、文字恰好与预编辑串一致（如直接提交原文）：
+      // 文字没变但 composing 结束了，补发起一次联想。
+      if (_draftComposing) {
+        _draftComposing = false;
+        if (q.isNotEmpty && _keyword.isEmpty) _scheduleLive(q);
+      }
+      return;
+    }
+    _draftComposing = composing;
     _draft = q;
     _clearResults();
-    _scheduleLive(q);
+    if (composing) {
+      // 预编辑阶段只清旧结果和旧联想，等上屏后再发新的在线联想。
+      _stopLive(clear: true);
+    } else {
+      _scheduleLive(q);
+    }
     setState(() {});
+  }
+
+  /// 清空按钮：无条件撤销旧联想与结果（即使输入框本来就没变，比如只有空格
+  /// 或预编辑串被清掉）。不收焦点 —— 空文本时仍在输入框内，主体回退到
+  /// 历史记录（失焦时才回退到热词/发现），不会乱跳。
+  void _clearInput() {
+    _draft = '';
+    _draftComposing = false;
+    _stopLive(clear: true);
+    _clearResults();
+    if (mounted) setState(() {});
   }
 
   void _clearResults() {
@@ -370,8 +412,7 @@ class _SearchPageState extends State<SearchPage>
     _elapsedTimer?.cancel();
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       // 秒数只画在等待态上；漫画结果已经流式出来了就别再每秒重建一次整页。
-      final showingManga =
-          _kind == MediaKind.comic && _mangaResults.isNotEmpty;
+      final showingManga = _kind == MediaKind.comic && _mangaResults.isNotEmpty;
       if (mounted && _searching && !showingManga) {
         setState(() {});
       } else {
@@ -630,71 +671,70 @@ class _SearchPageState extends State<SearchPage>
       });
       return;
     }
-    _sub = stream
-        .listen(
-          (r) {
-            if (r.failed) {
-              if (mounted) setState(() => _failed++);
-              return;
-            }
-            if (r.source == null) {
-              // 一个源都没跑起来（没有启用的源 / 全在失败冷却里）：
-              // 把这句原因留给空态用，别让用户以为是「搜不到这本书」。
-              final note = r.note;
-              if (note != null && mounted) setState(() => _note = note);
-              return;
-            }
-            if (!mounted) return;
-            setState(() {
-              _results.add(r.books);
-              _done++;
-            });
-          },
-          onError: (_) {
-            if (mounted) setState(() => _failed++);
-          },
-          onDone: () {
-            if (!mounted) return;
-            _slowTimer?.cancel();
-            _elapsedTimer?.cancel();
-            _elapsedTimer = null;
-            _budgetTimer?.cancel();
-            _budgetTimer = null;
-            _hardTimer?.cancel();
-            _hardTimer = null;
-            setState(() {
-              _searching = false;
-              _slow = false;
-              _pastBudget = false;
-            });
-            // 【v1.30.6】整串一条都没搜到 → 换个写法自动再搜一次。
-            //
-            // 三个前置条件缺一不可：
-            //   · 不是降级轮（避免无限递归）；
-            //   · 有源真的跑过、且不是「全部源都失败」（那说明是网络问题，
-            //     换个关键词也救不回来，重搜只是再白烧一遍时间）；
-            //   · 没有源被总预算掐断（还在后台跑的那些可能马上就出结果，
-            //     这时候换词重搜等于把它们的活白干了）。
-            if (relaxed ||
-                _results.isNotEmpty ||
-                _total <= 0 ||
-                _failed >= _total ||
-                _totalTimedOut > 0) {
-              return;
-            }
-            final next = NovelQuery.variants(key)
-                .where((v) => NovelQuery.norm(v) != NovelQuery.norm(key))
-                .toList();
-            if (next.isEmpty) return;
-            final alt = next.first;
-            _relaxedFrom = key;
-            // microtask：onDone 还在 stream 的回调栈上，这里直接再发一轮
-            // 会把 `_sub` / 计时器在错误的时刻换掉。
-            Future.microtask(() {
-              if (mounted && run == _runId) _search(alt, relaxed: true);
-            });
-          },
-        );
+    _sub = stream.listen(
+      (r) {
+        if (r.failed) {
+          if (mounted) setState(() => _failed++);
+          return;
+        }
+        if (r.source == null) {
+          // 一个源都没跑起来（没有启用的源 / 全在失败冷却里）：
+          // 把这句原因留给空态用，别让用户以为是「搜不到这本书」。
+          final note = r.note;
+          if (note != null && mounted) setState(() => _note = note);
+          return;
+        }
+        if (!mounted) return;
+        setState(() {
+          _results.add(r.books);
+          _done++;
+        });
+      },
+      onError: (_) {
+        if (mounted) setState(() => _failed++);
+      },
+      onDone: () {
+        if (!mounted) return;
+        _slowTimer?.cancel();
+        _elapsedTimer?.cancel();
+        _elapsedTimer = null;
+        _budgetTimer?.cancel();
+        _budgetTimer = null;
+        _hardTimer?.cancel();
+        _hardTimer = null;
+        setState(() {
+          _searching = false;
+          _slow = false;
+          _pastBudget = false;
+        });
+        // 【v1.30.6】整串一条都没搜到 → 换个写法自动再搜一次。
+        //
+        // 三个前置条件缺一不可：
+        //   · 不是降级轮（避免无限递归）；
+        //   · 有源真的跑过、且不是「全部源都失败」（那说明是网络问题，
+        //     换个关键词也救不回来，重搜只是再白烧一遍时间）；
+        //   · 没有源被总预算掐断（还在后台跑的那些可能马上就出结果，
+        //     这时候换词重搜等于把它们的活白干了）。
+        if (relaxed ||
+            _results.isNotEmpty ||
+            _total <= 0 ||
+            _failed >= _total ||
+            _totalTimedOut > 0) {
+          return;
+        }
+        final next = NovelQuery.variants(key)
+            .where((v) => NovelQuery.norm(v) != NovelQuery.norm(key))
+            .toList();
+        if (next.isEmpty) return;
+        final alt = next.first;
+        _relaxedFrom = key;
+        // microtask：onDone 还在 stream 的回调栈上，这里直接再发一轮
+        // 会把 `_sub` / 计时器在错误的时刻换掉。
+        Future.microtask(() {
+          if (mounted && run == _runId) _search(alt, relaxed: true);
+        });
+      },
+    );
   }
 
   @override
@@ -794,7 +834,10 @@ class _SearchPageState extends State<SearchPage>
                     focusNode: _focus,
                     hintText: '书名 / 作者',
                     onSubmit: _search,
-                    // 清空按钮和键盘退格统一由 controller 的监听处理。
+                    // 清空按钮与键盘退格都走 _onType；这里再显式清一次，
+                    // 兜住输入文本本来就和 _draft 相同（空格 / 纯预编辑）时
+                    // 监听里提前返回、旧联想与旧结果没被撤掉的情况。
+                    onClear: _clearInput,
                   ),
                 ),
                 Padding(
@@ -1284,6 +1327,7 @@ class _SearchPageState extends State<SearchPage>
         icon: IosIcons.search_off_rounded,
         title: '没有找到漫画',
         hint: '换个关键词或图源再试。',
+        retry: () => _search(_keyword),
         action: GhostButton(
           label: '让 AI 帮找',
           onTap: () => _openAi(preset: '帮我找一部漫画：$_keyword'),
@@ -1426,8 +1470,7 @@ class _SearchPageState extends State<SearchPage>
           (incomplete
               ? [
                   if (_failed > 0) '$_failed 个来源请求失败',
-                  if (_totalTimedOut > 0)
-                    '$_totalTimedOut 个来源尚未返回',
+                  if (_totalTimedOut > 0) '$_totalTimedOut 个来源尚未返回',
                   '请检查网络或稍后重试。',
                 ].join('，')
               : _relaxedFrom.isNotEmpty
@@ -1441,7 +1484,9 @@ class _SearchPageState extends State<SearchPage>
             : IosIcons.search_off_rounded,
         title: unavailable ? '搜索未完成' : '没有找到「$original」',
         hint: hint,
-        retry: incomplete ? () => _search(original) : null,
+        // 失败、超时、没跑起来，以及「全部来源都成功但没有命中」都给出
+        // 可点的重试入口；重试复用 _search，按原词/原写法重跑一轮。
+        retry: () => _search(original),
         action: GhostButton(
           label: '让 AI 帮找',
           onTap: () => _openAi(
@@ -1734,9 +1779,7 @@ class _SearchPageState extends State<SearchPage>
                       SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          _pastBudget
-                              ? '仍在继续搜索剩余来源，结果会陆续出现'
-                              : '搜索比较慢，请耐心等待',
+                          _pastBudget ? '仍在继续搜索剩余来源，结果会陆续出现' : '搜索比较慢，请耐心等待',
                           style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
