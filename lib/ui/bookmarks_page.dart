@@ -9,7 +9,9 @@ import 'package:flutter/services.dart';
 
 import '../core/layout.dart';
 import '../core/theme.dart';
+import '../core/undo_ui.dart';
 import '../data/models.dart';
+import '../data/undo_records.dart';
 import '../main.dart';
 import 'comic_page.dart';
 import 'ios27/components.dart' show IosPill;
@@ -19,6 +21,12 @@ import 'motion/stagger.dart';
 import 'quote_card_page.dart';
 import 'reader_page.dart';
 import 'widgets.dart';
+
+/// 删除书签 / 划线后的「撤销」条（根 ScaffoldMessenger，翻页后也还在）。
+void _undoSnack(UndoRecord? rec, String message) {
+  if (rec == null) return;
+  showUndoSnack(rec: rec, message: message, onUndo: (r) => app.undoDelete(r));
+}
 
 class BookmarksPage extends StatefulWidget {
   const BookmarksPage({super.key});
@@ -346,8 +354,9 @@ class _BookmarksPageState extends State<BookmarksPage> {
     } else if (act == 'card') {
       await _openUnderlineCard(m);
     } else if (act == 'del') {
-      await app.removeUnderline(m);
+      final rec = await app.removeUnderline(m);
       if (mounted) setState(() {});
+      _undoSnack(rec, '已删除一条划线${m.note.trim().isEmpty ? '' : '（含想法）'}');
     }
   }
 
@@ -462,7 +471,8 @@ class _BookmarksPageState extends State<BookmarksPage> {
     );
     if (!mounted) return;
     if (act == 'del') {
-      await app.removeBookmark(bm);
+      final rec = await app.removeBookmark(bm);
+      _undoSnack(rec, '已删除书签「${bm.bookName}」');
     } else if (act == 'note') {
       final note = await _editNote(
         title: '书签备注',
