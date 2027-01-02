@@ -330,7 +330,7 @@ class _ResumeSheet extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 17, color: color),
+          IosIcon(icon, size: 17, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

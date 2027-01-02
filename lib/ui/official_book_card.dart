@@ -160,6 +160,7 @@ class _OfficialBookCardState extends State<OfficialBookCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Cover(
+                        radius: Ios27Radii.inner(Ios27Radii.md, 14),
                         url: b.coverUrl,
                         title: b.name,
                         width: 56,
@@ -193,7 +194,7 @@ class _OfficialBookCardState extends State<OfficialBookCard> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
+                                    IosIcon(
                                       IosIcons.star_rounded,
                                       size: 16,
                                       color: rating > 0

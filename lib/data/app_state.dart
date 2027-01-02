@@ -1,6 +1,7 @@
 /// 全局状态：设置、书架、章节缓存、TXT 导出
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -873,8 +874,17 @@ class AppState extends ChangeNotifier {
 
   Future<void> removeBookmark(Bookmark bm) async {
     final id = bm.id;
-    _bookmarks.removeWhere((e) => e.id == id);
+    final index = _bookmarks.indexWhere((e) => e.id == id);
+    if (index < 0) return;
+    final removed = _bookmarks.removeAt(index);
     _bookmarksByBook = null;
+    RecentDeletes.instance.record('书签与批注', () async {
+      if (!_bookmarks.any((e) => e.id == id)) {
+        _bookmarks.insert(index.clamp(0, _bookmarks.length), removed);
+        _bookmarksByBook = null;
+      }
+      await save();
+    });
     await save();
   }
 
@@ -925,8 +935,17 @@ class AppState extends ChangeNotifier {
 
   Future<void> removeUnderline(UnderlineMark mark) async {
     final id = mark.id;
-    _underlines.removeWhere((e) => e.id == id);
+    final index = _underlines.indexWhere((e) => e.id == id);
+    if (index < 0) return;
+    final removed = _underlines.removeAt(index);
     _marksByChapter = null;
+    RecentDeletes.instance.record('划线与想法', () async {
+      if (!_underlines.any((e) => e.id == id)) {
+        _underlines.insert(index.clamp(0, _underlines.length), removed);
+        _marksByChapter = null;
+      }
+      await save();
+    });
     await save();
   }
 
@@ -975,7 +994,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> removeHistory(String kw, {String scope = 'novel'}) async {
-    final list = historyOf(scope)..remove(kw);
+    final list = historyOf(scope);
+    final index = list.indexOf(kw);
+    if (index < 0) return;
+    list.removeAt(index);
+    _rememberHistory(scope, [kw], index);
     if (scope == 'novel') {
       history
         ..clear()
@@ -985,9 +1008,27 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> clearHistory({String scope = 'novel'}) async {
-    historyOf(scope).clear();
+    final list = historyOf(scope);
+    if (list.isEmpty) return;
+    _rememberHistory(scope, List.of(list), 0);
+    list.clear();
     if (scope == 'novel') history.clear();
     await save();
+  }
+
+  void _rememberHistory(String scope, List<String> removed, int index) {
+    RecentDeletes.instance.record('搜索记录（${removed.length} 条）', () async {
+      final list = historyOf(scope);
+      final missing = removed.where((e) => !list.contains(e)).toList();
+      if (list.length + missing.length > _historyMax) {
+        throw StateError('没有足够的历史记录位置');
+      }
+      list.insertAll(index.clamp(0, list.length), missing);
+      if (scope == 'novel') {
+        history..clear()..addAll(list);
+      }
+      await save();
+    });
   }
 
   // ---------- 书架 ----------
@@ -2416,33 +2457,41 @@ class AppState extends ChangeNotifier {
 
   /// 按文件路径精确删除，用于缓存管理页的勾选删除。
   Future<int> deleteCacheFiles(Iterable<String> paths) async {
-    var n = 0;
-    // 被删掉的文件要同步从「手动下载」清单里去掉：文件都不在了，清单还留着
-    // 就是脏数据，下次同一章被顺手缓存回来会被错当成「刻意下的」。
+    final files = <FileSystemEntity>[];
     final removed = <String, Set<int>>{};
-    for (final p in paths) {
-      try {
-        final f = File(p);
-        if (await f.exists()) {
-          await f.delete();
-          n++;
-          final stem = p
-              .split(Platform.pathSeparator)
-              .last
-              .replaceAll('.txt', '');
-          final sep = stem.lastIndexOf('_');
-          final idx = sep > 0 ? int.tryParse(stem.substring(sep + 1)) : null;
-          if (sep > 0 && idx != null) {
-            removed.putIfAbsent(stem.substring(0, sep), () => {}).add(idx);
+    final saved = <String, Set<int>>{};
+    var count = 0;
+    for (final path in paths.toSet()) {
+      final file = File(path);
+      if (!await file.exists()) continue;
+      final stem = file.uri.pathSegments.last.replaceFirst(RegExp(r'\.txt$'), '');
+      final sep = stem.lastIndexOf('_');
+      final index = sep < 1 ? null : int.tryParse(stem.substring(sep + 1));
+      files.add(file);
+      count++;
+      if (index == null) continue;
+      final key = stem.substring(0, sep);
+      removed.putIfAbsent(key, () => {}).add(index);
+      if (_imgRoot != null) files.add(Directory('${_imgRoot!.path}/$stem'));
+    }
+    for (final e in removed.entries) {
+      saved[e.key] = (await downloadedOfKey(e.key)).intersection(e.value);
+    }
+    final staged = await RecentDeletes.instance.stage('下载章节（$count 章）', files,
+      afterRestore: () async {
+        for (final e in saved.entries) {
+          if (e.value.isNotEmpty) {
+            await _writeManifest(e.key, (await downloadedOfKey(e.key))..addAll(e.value));
           }
         }
-      } catch (_) {}
-    }
+        markCacheContentChanged();
+      });
+    if (staged == 0) return 0;
     for (final e in removed.entries) {
       await _pruneDownloaded(e.key, e.value);
     }
-    if (n > 0) markCacheContentChanged();
-    return n;
+    markCacheContentChanged();
+    return count;
   }
 
   // ---------- 手动下载清单（v1.26.49） ----------
@@ -2890,10 +2939,16 @@ class AppState extends ChangeNotifier {
   ///
   /// 下载管理页里已移出书架的漫画也能逐话删除；删完最后一话顺手清掉空的
   /// 书目录，避免列表里残留一个 0 字节的空分组。
-  Future<void> clearComicCacheAt(String bookKey, int index) async {
+  Future<void> clearComicCacheAt(String bookKey, int index, {bool recoverable = false}) async {
     final root = _comicRoot;
     if (root == null || bookKey.isEmpty) return;
     final dir = Directory('${root.path}/$bookKey/$index');
+    if (recoverable) {
+      final count = await RecentDeletes.instance.stage('漫画单话', [dir],
+        afterRestore: () async => markCacheContentChanged());
+      if (count > 0) markCacheContentChanged();
+      return;
+    }
     if (await dir.exists()) {
       try {
         await dir.delete(recursive: true);
@@ -2919,10 +2974,16 @@ class AppState extends ChangeNotifier {
   /// 「已移出书架」的分组恰恰没有它 —— 于是那颗删除按钮按下去什么也不会发生，
   /// 几百兆的图永远留在盘上，用户只能在系统设置里清应用数据。这里按目录名
   /// 直接删，不依赖书架。
-  Future<void> clearComicGroup(String bookKey) async {
+  Future<void> clearComicGroup(String bookKey, {bool recoverable = false}) async {
     final root = _comicRoot;
     if (root == null || bookKey.isEmpty) return;
     final dir = Directory('${root.path}/$bookKey');
+    if (recoverable) {
+      final count = await RecentDeletes.instance.stage('整本漫画下载', [dir],
+        afterRestore: () async => markCacheContentChanged());
+      if (count > 0) markCacheContentChanged();
+      return;
+    }
     if (!await dir.exists()) return;
     try {
       await dir.delete(recursive: true);

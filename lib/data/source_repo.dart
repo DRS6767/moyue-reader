@@ -1,6 +1,7 @@
 /// 书源仓库：加载/持久化书源，并完成 搜索 → 详情 → 目录 → 正文 四个环节
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -2877,9 +2878,15 @@ class SourceRepo {
   /// 删掉一条订阅。**不删已导入的源** —— 那些源可能已经被书架里的书依赖着
   /// （读正文还要靠它的规则），删订阅只表示「以后不再跟这个上游同步」。
   Future<bool> removeSubscription(String url) async {
-    final before = _subs.length;
-    _subs.removeWhere((s) => s.url == url);
-    if (_subs.length == before) return false;
+    final index = _subs.indexWhere((s) => s.url == url);
+    if (index < 0) return false;
+    final deleted = _subs.removeAt(index);
+    RecentDeletes.instance.record('书源订阅', () async {
+      if (!_subs.any((s) => s.url == url)) {
+        _subs.insert(index.clamp(0, _subs.length), deleted);
+      }
+      await _persistSubs();
+    });
     await _persistSubs();
     return true;
   }

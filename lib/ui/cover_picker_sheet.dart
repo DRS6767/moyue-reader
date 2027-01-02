@@ -160,7 +160,7 @@ class _CoverViewerPageState extends State<_CoverViewerPage> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _bytes == null ? null : _saveImage,
-                      icon: const Icon(IosIcons.download_outlined, size: 18),
+                      icon: const IosIcon(IosIcons.download_outlined, size: 18),
                       label: const Text('保存图片'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
@@ -423,9 +423,9 @@ Future<void> showCoverPickerSheet(
                               horizontal: 14,
                               vertical: 14,
                             ),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: AppColors.accent,
-                              borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                              shape: Ios27Radii.shape(Ios27Radii.md),
                             ),
                             child: Text(
                               loading ? '搜索中' : '搜索封面',
@@ -530,9 +530,10 @@ Widget _coverPickCell(
             child: ExcludeSemantics(
               child: Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                  ClipPath(
+                    clipper: Ios27Radii.clipper(Ios27Radii.md),
                     child: Cover(
+                      radius: Ios27Radii.md,
                       url: c.url,
                       title: c.source,
                       width: 86,
@@ -564,9 +565,9 @@ Widget _coverPickCell(
                   if (busy)
                     Positioned.fill(
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: AppColors.bg.withValues(alpha: 0.45),
-                          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                          shape: Ios27Radii.shape(Ios27Radii.md),
                         ),
                         child: const Center(
                           child: SizedBox(

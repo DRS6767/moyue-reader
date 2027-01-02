@@ -473,7 +473,7 @@ class _ListenFloatingBarState extends State<ListenFloatingBar>
                     color: _ink,
                   ),
                 ),
-                Icon(
+                IosIcon(
                   tts.playing
                       ? IosIcons.pause_solid_rounded
                       : IosIcons.play_solid_rounded,

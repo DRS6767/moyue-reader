@@ -134,7 +134,7 @@ class _ComposerSheetState extends State<_ComposerSheet> {
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               decoration: ShapeDecoration(
                 color: AppColors.surfaceAlt,
-                shape: Ios27Radii.shape(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.xl, 20)),
               ),
               child: Text(
                 '${replyTo.displayName}：${replyTo.text}',
@@ -162,10 +162,9 @@ class _ComposerSheetState extends State<_ComposerSheet> {
                 horizontal: 14,
                 vertical: 12,
               ),
-              border: OutlineInputBorder(
-                borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                borderSide: BorderSide.none,
-              ),
+              border: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.xl, 20)),
+              enabledBorder: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.xl, 20)),
+              focusedBorder: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.xl, 20)),
             ),
           ),
           if (replyTo == null) ...[
@@ -180,7 +179,7 @@ class _ComposerSheetState extends State<_ComposerSheet> {
                     onTap: () => setState(() => _star = _star == i ? 0 : i),
                     child: Padding(
                       padding: const EdgeInsets.only(right: 4),
-                      child: Icon(
+                      child: IosIcon(
                         i <= _star
                             ? IosIcons.star_rounded
                             : IosIcons.star_outline_rounded,

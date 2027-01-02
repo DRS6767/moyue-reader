@@ -78,6 +78,7 @@ class _LitPageState extends State<LitPage> {
 
   /// 检索序号：慢源的旧结果回来时不能覆盖新一轮的结果。
   int _seq = 0;
+  String? _activeSource;
 
   /// 已经下到本机的条目（列表里显示对勾，不用点进去才发现）。
   final Set<String> _done = {};
@@ -131,10 +132,12 @@ class _LitPageState extends State<LitPage> {
 
   Future<void> _search(String q) async {
     final key = q.trim();
-    if (key.isEmpty) return;
+    if (key.isEmpty || (_busy && key == _searchedQuery && _activeSource == _only)) return;
     final seq = ++_seq;
+    _activeSource = _only;
     _searchedQuery = key;
-    await ensureSearchDisclaimer(context);
+    setState(() => _busy = true);
+    if (!await _disclaimer(seq)) return;
     if (!mounted || seq != _seq) return;
     _focus.unfocus();
 
@@ -400,13 +403,35 @@ class _LitPageState extends State<LitPage> {
     );
   }
 
+  Future<bool> _disclaimer(int seq) async {
+    try {
+      await ensureSearchDisclaimer(context);
+      return mounted && seq == _seq;
+    } catch (_) {
+      if (mounted && seq == _seq) {
+        setState(() {
+          _busy = false;
+          _pending = const [];
+          _errors = ['打开搜索提示失败，请重试'];
+        });
+      }
+      return false;
+    }
+  }
+
   Future<void> _browseChinese() async {
+    if (_busy && _browsingZh) return;
+    // Clear first: the controller listener invalidates the previous sequence.
+    _controller.clear();
     final seq = ++_seq;
-    await ensureSearchDisclaimer(context);
+    setState(() {
+      _busy = true;
+      _browsingZh = true;
+    });
+    if (!await _disclaimer(seq)) return;
     if (!mounted || seq != _seq) return;
     _focus.unfocus();
-    // 目录不是关键词搜索，旧关键词不能继续留在输入框里造成误解。
-    _controller.clear();
+
     _searchedQuery = '';
     setState(() {
       _only = GutenbergSource.id;
@@ -721,7 +746,7 @@ class _LitPageState extends State<LitPage> {
       height: 54,
       decoration: ShapeDecoration(
         color: color.withValues(alpha: 0.10),
-        shape: Ios27Radii.shape(Ios27Radii.sm),
+        shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 12)),
       ),
       alignment: Alignment.center,
       child: Text(

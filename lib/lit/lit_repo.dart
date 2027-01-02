@@ -6,6 +6,7 @@
 /// - 直链解析和下载分开：Libgen 需要先换票据，其它源直接给 URL。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -588,23 +589,16 @@ class LitRepo {
 
   /// 删掉一个下载文件（连同名 sidecar 一起）。
   Future<void> deleteFile(String path) async {
-    var changed = false;
-    try {
-      final f = File(path);
-      if (await f.exists()) {
-        await f.delete();
-        changed = true;
-      }
-      final dot = path.lastIndexOf('.');
-      if (dot > 0) {
-        final meta = File('${path.substring(0, dot)}.meta.json');
-        if (await meta.exists()) await meta.delete();
-      }
-    } catch (_) {}
-    if (changed) {
+    final dot = path.lastIndexOf('.');
+    void changed() {
       _markListChanged();
       markCacheContentChanged();
     }
+    final count = await RecentDeletes.instance.stage('文献及元数据', [
+      File(path),
+      if (dot > 0) File('${path.substring(0, dot)}.meta.json'),
+    ], afterRestore: () async => changed());
+    if (count > 0) changed();
   }
 
   /// 下载完成时写一份元数据，下载管理页不用再看文件名猜作者。

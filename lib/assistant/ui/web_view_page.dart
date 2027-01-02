@@ -163,7 +163,7 @@ class _InAppWebPageState extends State<InAppWebPage> {
       onPressed: onTap,
       tooltip: tip,
       visualDensity: VisualDensity.compact,
-      icon: Icon(icon, size: 18, color: AppColors.inkSoft),
+      icon: IosIcon(icon, size: 18, color: AppColors.inkSoft),
     );
   }
 

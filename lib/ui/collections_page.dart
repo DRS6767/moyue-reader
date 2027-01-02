@@ -90,8 +90,8 @@ class _NameSheetState extends State<_NameSheet> {
                 horizontal: 14,
                 vertical: 12,
               ),
-              border: OutlineInputBorder(
-                borderRadius: Ios27Radii.radius(Ios27Radii.md),
+              border: ShapedInputBorder(
+                shape: Ios27Radii.shape(Ios27Radii.md),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -232,10 +232,9 @@ class _CollectionCard extends StatelessWidget {
       scale: 0.99,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.surface,
-          borderRadius: Ios27Radii.radius(Ios27Radii.lg),
-          border: Border.all(color: AppColors.line),
+          shape: Ios27Radii.shape(Ios27Radii.lg).copyWith(side: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           children: [
@@ -266,6 +265,7 @@ class _CollectionCard extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: Cover(
+                  radius: Ios27Radii.inner(Ios27Radii.lg, 17),
                                 url: b.coverUrl,
                                 title: b.name,
                                 width: 40,
@@ -571,13 +571,13 @@ Widget _sheetRow(
     onTap: onTap,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        shape: Ios27Radii.shape(Ios27Radii.md),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: color),
+          IosIcon(icon, size: 18, color: color),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: T.body.copyWith(color: color))),
         ],
@@ -680,9 +680,8 @@ Future<void> showAddToCollectionSheet(BuildContext context, Book book) async {
                         horizontal: 14,
                         vertical: 12,
                       ),
-                      decoration: BoxDecoration(
-                        borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                        border: Border.all(color: AppColors.line),
+                      decoration: ShapeDecoration(
+                        shape: Ios27Radii.shape(Ios27Radii.md).copyWith(side: BorderSide(color: AppColors.line)),
                       ),
                       child: Row(
                         children: [

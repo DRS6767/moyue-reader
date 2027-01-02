@@ -537,8 +537,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                 filled: true,
                 fillColor: AppColors.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                border: ShapedInputBorder(
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -681,7 +681,7 @@ class _PostCard extends StatelessWidget {
                     title: post.bookName,
                     width: 86,
                     height: 86,
-                    radius: Ios27Radii.sm,
+                    radius: Ios27Radii.inner(Ios27Radii.md, 14),
                   ),
                 ),
               ),
@@ -726,7 +726,7 @@ class _PostCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
               decoration: ShapeDecoration(
                 color: AppColors.surfaceAlt,
-                shape: Ios27Radii.shape(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 14)),
               ),
               child: Text(
                 post.replyTime.isEmpty

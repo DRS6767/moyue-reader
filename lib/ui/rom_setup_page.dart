@@ -284,7 +284,7 @@ class _RomSetupPageState extends State<RomSetupPage> {
                     ),
                     decoration: ShapeDecoration(
                       color: AppColors.accentSoft,
-                      shape: Ios27Radii.shape(Ios27Radii.sm),
+                      shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 13)),
                     ),
                     child: Text(
                       '去设置',

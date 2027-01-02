@@ -168,7 +168,7 @@ class _DownloadTasksPageState extends State<DownloadTasksPage> {
                   color: t.finished
                       ? AppColors.surfaceAlt
                       : AppColors.accentSoft,
-                  shape: Ios27Radii.shape(Ios27Radii.xs),
+                  shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 12)),
                 ),
                 child: Text(
                   t.kind,
@@ -241,8 +241,8 @@ class _DownloadTasksPageState extends State<DownloadTasksPage> {
             Row(
               children: [
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                  child: ClipPath(
+                    clipper: Ios27Radii.clipper(Ios27Radii.xs),
                     child: LinearProgressIndicator(
                       value: completed ? 1 : t.ratio,
                       minHeight: 3,

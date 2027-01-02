@@ -41,6 +41,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
   final Set<String> _toggleBusyUrls = {};
   bool _allToggleBusy = false;
   bool _syncing = false;
+  bool _synced = false;
   String _note = '';
 
   Future<void> _setAllSubs(bool v) async {
@@ -74,7 +75,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
 
   Future<void> _toggleSub(String url, bool v) async {
     if (_toggleBusyUrls.contains(url)) return;
-    _toggleBusyUrls.add(url);
+    setState(() => _toggleBusyUrls.add(url));
     try {
       await sources.setSubscriptionEnabled(url, v);
       if (mounted) setState(() {});
@@ -85,11 +86,12 @@ class _SourceStorePageState extends State<SourceStorePage> {
             .showSnackBar(SnackBar(content: Text('保存订阅开关失败：$e')));
       }
     } finally {
-      _toggleBusyUrls.remove(url);
+      if (mounted) setState(() => _toggleBusyUrls.remove(url));
     }
   }
 
   Future<void> _import(String url) async {
+    if (_busy.contains(url)) return;
     setState(() => _busy.add(url));
     try {
       final res = await Net.get(url, timeout: const Duration(seconds: 25));
@@ -123,6 +125,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
   Future<void> _syncNow() async {
     if (_syncing) return;
     setState(() {
+      _synced = false;
       _syncing = true;
       _note = '';
     });
@@ -137,6 +140,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
       setState(() {
         _syncing = false;
         _note = r.summary;
+        _synced = r.failed.isEmpty;
       });
       final msg = r.failed.isEmpty
           ? r.summary
@@ -286,6 +290,9 @@ class _SourceStorePageState extends State<SourceStorePage> {
                           : _note,
                       style: T.caption,
                     ),
+                    if (_syncing || _synced)
+                      TaskProgress(label: '同步书源', success: _synced,
+                        budget: const Duration(seconds: 15)),
                   ],
                 ),
               ),
@@ -339,7 +346,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: ShapeDecoration(
               color: AppColors.surfaceAlt,
-              shape: Ios27Radii.shape(Ios27Radii.xs),
+              shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 13)),
             ),
             child: Text(
               kind,
@@ -380,7 +387,7 @@ class _SourceStorePageState extends State<SourceStorePage> {
                 )
               : IconButton(
                   onPressed: () => _import(url),
-                  icon: Icon(
+                  icon: IosIcon(
                     IosIcons.download_rounded,
                     size: 20,
                     color: AppColors.accent,

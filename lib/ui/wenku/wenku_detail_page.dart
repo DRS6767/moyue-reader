@@ -392,7 +392,7 @@ class _WenkuDetailPageState extends State<WenkuDetailPage> {
             decoration: ShapeDecoration(shape: Ios27Radii.shape(Ios27Radii.md)),
             child: Row(
               children: [
-                Icon(IosIcons.download_rounded, size: 18, color: AppColors.ink),
+                IosIcon(IosIcons.download_rounded, size: 18, color: AppColors.ink),
                 const SizedBox(width: 5),
                 Text(
                   '下载',
@@ -471,7 +471,7 @@ class _WenkuDetailPageState extends State<WenkuDetailPage> {
               onTap: () => _downloadVolume(row.volume!, row.from, row.to),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Icon(
+                child: IosIcon(
                   IosIcons.download_rounded,
                   size: 15,
                   color: AppColors.accent,

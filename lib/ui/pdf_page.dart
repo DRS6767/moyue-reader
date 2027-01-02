@@ -15,6 +15,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'ios27/spring_slider.dart';
+
 import '../core/ios27.dart';
 import '../core/pdf_bridge.dart';
 import '../core/theme.dart';
@@ -536,7 +538,7 @@ class _PdfPageState extends State<PdfPage> with WidgetsBindingObserver {
               ),
             ),
             Expanded(
-              child: Slider(
+              child: SpringSlider(
                 // 拖动单位跟着排布走：双页时一格是两页，拖起来不会
                 // 「停在半摊」—— 停了也只能显示这一摊，进度和画面就对不上。
                 value: _viewIndexOf(_index).toDouble().clamp(0, _viewCount - 1),

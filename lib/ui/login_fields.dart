@@ -91,16 +91,16 @@ InputDecoration loginInputDecoration(String hint, {Widget? suffix}) =>
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       filled: true,
       fillColor: AppColors.surface,
-      border: OutlineInputBorder(
-        borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+      border: ShapedInputBorder(
+        shape: Ios27Radii.shape(Ios27Radii.sm),
         borderSide: BorderSide.none,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+      enabledBorder: ShapedInputBorder(
+        shape: Ios27Radii.shape(Ios27Radii.sm),
         borderSide: BorderSide(color: AppColors.line),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+      focusedBorder: ShapedInputBorder(
+        shape: Ios27Radii.shape(Ios27Radii.sm),
         borderSide: BorderSide(color: AppColors.accent, width: 1.4),
       ),
     );
@@ -122,7 +122,7 @@ Widget loginNotice({
   child: Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 18, color: warn ? AppColors.danger : AppColors.accent),
+      IosIcon(icon, size: 18, color: warn ? AppColors.danger : AppColors.accent),
       const SizedBox(width: 10),
       Expanded(
         child: Column(

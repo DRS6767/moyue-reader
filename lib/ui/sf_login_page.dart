@@ -58,6 +58,7 @@ class _SfLoginPageState extends State<SfLoginPage> {
   }
 
   Future<void> _login() async {
+    if (_busy) return;
     final account = _account.text.trim();
     final password = _password.text;
     if (account.isEmpty || password.isEmpty) {
@@ -77,9 +78,7 @@ class _SfLoginPageState extends State<SfLoginPage> {
         _busy = false;
         _status = '已登录${s.accountName.isEmpty ? '' : '：${s.accountName}'}';
       });
-      // 稍等一下，让用户看清「已登录」再退
-      await Future<void>.delayed(const Duration(milliseconds: 550));
-      if (mounted) Navigator.of(context).pop(true);
+      if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop(true);
     } on ChapterAccessException catch (e) {
       if (!mounted) return;
       setState(() {

@@ -22,6 +22,7 @@ import '../core/ios27.dart';
 import '../core/layout.dart';
 import '../core/theme.dart';
 import 'ios27/icons.dart';
+import 'ios27/task_progress.dart';
 import 'ios27/page_chrome.dart';
 import 'ios27/tablet.dart';
 import 'motion/stagger.dart';
@@ -100,10 +101,12 @@ class _WebTxtPageState extends State<WebTxtPage> {
   String? _notice;
 
   /// 探测请求代次：地址改写后，旧地址的探测结果晚到也必须丢弃。
-  int _probeGen = 0;
+  final _task = TaskGate();
+  int _pasteGeneration = 0;
 
   @override
   void dispose() {
+    _task.cancel();
     _ctrl.dispose();
     super.dispose();
   }
@@ -113,7 +116,9 @@ class _WebTxtPageState extends State<WebTxtPage> {
   Future<void> _paste() async {
     if (_probing || _downloading) return;
     try {
+      final gen = ++_pasteGeneration;
       final data = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!mounted || gen != _pasteGeneration || _task.busy) return;
       if (!mounted) return;
       final t = data?.text?.trim();
       if (t == null || t.isEmpty) {
@@ -136,7 +141,9 @@ class _WebTxtPageState extends State<WebTxtPage> {
       return;
     }
     final url = _url;
-    final gen = ++_probeGen;
+    final ticket = _task.begin();
+    if (ticket == null) return;
+    ++_pasteGeneration;
     setState(() {
       _probing = true;
       _result = null;
@@ -154,7 +161,7 @@ class _WebTxtPageState extends State<WebTxtPage> {
         error: _cleanWebTxtResultMessage('$e'),
       );
     }
-    if (!mounted || gen != _probeGen) return;
+    if (!mounted || !_task.finish(ticket)) return;
     setState(() {
       _probe = r;
       _probing = false;
@@ -166,7 +173,9 @@ class _WebTxtPageState extends State<WebTxtPage> {
     final url = _url;
     // 下载期间地址栏禁用且已有探测已结束，这里仍递增代次兜底，
     // 保证任何还在途的旧探测结果不会回填到本次下载之后。
-    _probeGen++;
+    final ticket = _task.begin();
+    if (ticket == null) return;
+    ++_pasteGeneration;
     setState(() {
       _downloading = true;
       _result = null;
@@ -178,7 +187,7 @@ class _WebTxtPageState extends State<WebTxtPage> {
     } catch (e) {
       r = OpResult.fail('下载时发生意外：${_cleanWebTxtResultMessage('$e')}');
     }
-    if (!mounted) return;
+    if (!mounted || !_task.finish(ticket)) return;
     setState(() {
       _result = r;
       _downloading = false;
@@ -239,6 +248,9 @@ class _WebTxtPageState extends State<WebTxtPage> {
               track: false,
               child: _actions(),
             ),
+            if (_downloading || _result?.ok == true)
+              TaskProgress(key: ValueKey(_pasteGeneration), label: '下载并整理章节',
+                budget: const Duration(seconds: 12), success: _result?.ok == true),
             if (_probe != null) ...[
               const SizedBox(height: 18),
               StaggerItem(
@@ -312,7 +324,10 @@ class _WebTxtPageState extends State<WebTxtPage> {
         autocorrect: false,
         style: const TextStyle(fontSize: 13.5, height: 1.4),
         decoration: InputDecoration(
+          filled: false,
           border: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          enabledBorder: InputBorder.none,
           hintText: 'https://… 书籍详情页或 TXT 直链',
           hintStyle: TextStyle(fontSize: 13.5, color: AppColors.inkFaint),
         ),
@@ -320,7 +335,8 @@ class _WebTxtPageState extends State<WebTxtPage> {
         onChanged: (_) {
           // 地址一改，旧的探测/结果就作废，在途探测也作废并解除探测中状态，
           // 免得旧地址的结果晚到后贴在新地址下面。
-          _probeGen++;
+          _task.cancel();
+          ++_pasteGeneration;
           if (_probe != null ||
               _result != null ||
               _probing ||
@@ -511,7 +527,7 @@ class _WebTxtPageState extends State<WebTxtPage> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 17, color: color),
+              IosIcon(icon, size: 17, color: color),
               const SizedBox(width: 7),
               Expanded(child: Text(title, style: T.label)),
             ],

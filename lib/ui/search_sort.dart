@@ -362,7 +362,7 @@ class SearchFilterButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: Ios27Sizes.iconSm, color: color),
+                  IosIcon(icon, size: Ios27Sizes.iconSm, color: color),
                   const SizedBox(width: Ios27Spacing.unit),
                   Flexible(
                     child: Text(
@@ -425,7 +425,7 @@ class SearchOptionTile extends StatelessWidget {
         ),
         minLeadingWidth: Ios27Sizes.iconLg,
         horizontalTitleGap: Ios27Spacing.tight,
-        leading: Icon(
+        leading: IosIcon(
           icon,
           size: Ios27Sizes.iconMd,
           color: selected ? color : AppColors.inkSoft,

@@ -278,9 +278,9 @@ class _BookstorePageState extends State<BookstorePage>
                   horizontal: 18,
                   vertical: 10,
                 ),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accent,
-                  borderRadius: Ios27Radii.radius(12),
+                  shape: Ios27Radii.shape(12),
                 ),
                 child: Text(
                   '打开 ${selected.name}',

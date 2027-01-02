@@ -5,6 +5,9 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassThemeData, LiquidGlassWidgets;
 
 import 'dart:async';
+
+import 'core/recent_deletes.dart';
+import 'ui/recent_deletes_page.dart';
 import 'dart:io';
 
 import 'assistant/config/profile_store.dart';
@@ -215,6 +218,7 @@ Future<void> main() async {
     _initStep('errorLog', () => ErrorLog.instance.init(dir)),
     _initStep('sources', () => sources.init(dir)),
     _initStep('appState', () => app.init(dir)),
+    _initStep('recentDeletes', () => RecentDeletes.instance.init(dir)),
     // 用户自定义的正文清洗规则（设置页 → AI 助手 → 正文清洗规则）。
     // 必须在任何正文解析之前读好：书源正文走 `ContentCleaner.matchesUser`，
     // 晚一步就是「第一本书按内置规则洗、第二本才吃到用户规则」。
@@ -387,6 +391,7 @@ Future<void> main() async {
   GlassQuality.setAdvanced(app.settings.advancedGlass);
   _applySystemBars();
 
+  RecentDeletes.instance.onDeleted = showUndo;
   runApp(const MoYueApp());
 
   // 未加入书架、只读过（历史里）的书，阅读结束 5 小时后自动清临时缓存。

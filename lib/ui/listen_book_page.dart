@@ -606,7 +606,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
                         color: AppColors.accent,
                         shape: Ios27Radii.shape(Ios27Radii.pill),
                       ),
-                      child: Icon(
+                      child: IosIcon(
                         big
                             ? IosIcons.pause_rounded
                             : IosIcons.play_arrow_rounded,
@@ -675,7 +675,7 @@ class _ListenBookPageState extends State<ListenBookPage> {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Icon(
+          child: IosIcon(
             icon,
             size: size,
             color: enabled ? AppColors.ink : AppColors.inkFaint,

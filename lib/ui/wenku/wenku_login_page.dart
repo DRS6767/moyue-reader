@@ -53,6 +53,7 @@ class _WenkuLoginPageState extends State<WenkuLoginPage> {
   }
 
   Future<void> _login() async {
+    if (_busy) return;
     final u = _user.text.trim();
     final p = _pass.text;
     if (u.isEmpty || p.isEmpty) {
@@ -414,7 +415,7 @@ class _WenkuLoginPageState extends State<WenkuLoginPage> {
       child: Row(
         children: [
           const SizedBox(width: 13),
-          Icon(icon, size: 18, color: AppColors.inkSoft),
+          IosIcon(icon, size: 18, color: AppColors.inkSoft),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -423,7 +424,10 @@ class _WenkuLoginPageState extends State<WenkuLoginPage> {
               style: const TextStyle(fontSize: 14.5),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 labelText: label,
                 labelStyle: TextStyle(color: AppColors.inkSoft, fontSize: 13),
                 hintText: hint,

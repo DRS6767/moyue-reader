@@ -449,9 +449,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
             ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.danger.withValues(alpha: 0.12),
-                borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                shape: Ios27Radii.shape(Ios27Radii.pill),
               ),
               child: Text(
                 '禁漫大王',
@@ -537,9 +537,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: on ? AppColors.accentSoft : AppColors.surfaceAlt,
-            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+            shape: Ios27Radii.shape(Ios27Radii.pill),
           ),
           child: Text(
             label,
@@ -691,9 +691,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
                 Container(
                   width: 3,
                   height: 16,
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: AppColors.accent,
-                    borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                    shape: Ios27Radii.shape(Ios27Radii.pill),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -730,9 +730,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
               Container(
                 width: 3,
                 height: 16,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accent,
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                 ),
               ),
               const SizedBox(width: 8),
@@ -892,9 +892,9 @@ class _JmAdultPageState extends State<JmAdultPage> {
               Container(
                 width: 3,
                 height: 16,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accent,
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                 ),
               ),
               const SizedBox(width: 8),

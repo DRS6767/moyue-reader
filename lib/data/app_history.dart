@@ -1,3 +1,4 @@
+import '../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -497,6 +498,17 @@ class AppHistory extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> clear() async {
     if (_entries.isEmpty) return;
+    final removed = List.of(_entries);
+    RecentDeletes.instance.record('阅读与听书历史', () async {
+      final newer = _entries.map((e) => e.id).toSet();
+      final missing = removed.where((e) => !newer.contains(e.id)).toList();
+      if (_entries.length + missing.length > maxEntries) throw StateError('历史记录已满');
+      _entries.addAll(missing);
+      _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      _dirty = true;
+      notifyListeners();
+      await flush();
+    });
     _entries.clear();
     _dirty = true;
     notifyListeners();

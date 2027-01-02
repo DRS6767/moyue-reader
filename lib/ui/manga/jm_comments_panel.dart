@@ -213,9 +213,9 @@ class _JmCommentsPanelState extends State<JmCommentsPanel> {
             Container(
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.accentSoft,
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.sm),
               ),
               child: Row(
                 children: [
@@ -253,10 +253,9 @@ class _JmCommentsPanelState extends State<JmCommentsPanel> {
                       horizontal: 12,
                       vertical: 11,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: Ios27Radii.radius(Ios27Radii.md),
-                      borderSide: BorderSide.none,
-                    ),
+                    border: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.md, 12)),
+              enabledBorder: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.md, 12)),
+              focusedBorder: Ios27Radii.field(Ios27Radii.inner(Ios27Radii.md, 12)),
                   ),
                 ),
               ),
@@ -344,9 +343,9 @@ class _JmCommentsPanelState extends State<JmCommentsPanel> {
       padding: EdgeInsets.only(left: pad, top: 8),
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: depth == 0 ? AppColors.surfaceAlt : Colors.transparent,
-          borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+          shape: Ios27Radii.shape(Ios27Radii.sm),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -370,7 +370,7 @@ class _BookReviewsPageState extends State<BookReviewsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            IosIcon(
               IosIcons.star_outline_rounded,
               size: 28,
               color: AppColors.inkSoft,
@@ -476,7 +476,7 @@ class _Stars extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < 5; i++)
-          Icon(
+          IosIcon(
             half >= i + 0.5 ? IosIcons.star_rounded : IosIcons.star_outline_rounded,
             size: 13,
             color: AppColors.accent,
@@ -595,7 +595,7 @@ class _ReviewTileState extends State<ReviewTile> {
             Row(
               children: [
                 for (var i = 0; i < r.star.clamp(0, 5); i++)
-                  Icon(IosIcons.star_rounded, size: 11, color: AppColors.accent),
+                  IosIcon(IosIcons.star_rounded, size: 11, color: AppColors.accent),
               ],
             ),
           ],
@@ -605,7 +605,7 @@ class _ReviewTileState extends State<ReviewTile> {
               padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
               decoration: ShapeDecoration(
                 color: AppColors.surfaceAlt,
-                shape: Ios27Radii.shape(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 12)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -928,8 +928,8 @@ class _CommentThreadPageState extends State<CommentThreadPage> {
                 filled: true,
                 fillColor: AppColors.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                border: ShapedInputBorder(
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -1035,7 +1035,7 @@ class _CommentThreadPageState extends State<CommentThreadPage> {
             Row(
               children: [
                 for (var i = 0; i < r.star.clamp(0, 5); i++)
-                  Icon(
+                  IosIcon(
                     IosIcons.star_rounded,
                     size: 12,
                     color: AppColors.accent,

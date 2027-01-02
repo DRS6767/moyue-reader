@@ -943,7 +943,7 @@ class _SearchPageState extends State<SearchPage>
           onTap: action,
           child: SizedBox.square(
             dimension: Ios27Sizes.touchTarget,
-            child: Icon(
+            child: IosIcon(
               icon,
               size: Ios27Sizes.iconLg,
               color: AppColors.inkSoft,
@@ -1505,8 +1505,8 @@ class _SearchPageState extends State<SearchPage>
               tag: 'manga-cover:${b.id}',
               flightShuttleBuilder: heroFlightCover,
               createRectTween: heroCoverRectTween('manga-cover:${b.id}'),
-              child: ClipRRect(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              child: ClipPath(
+                clipper: Ios27Radii.clipper(Ios27Radii.sm),
                 child: Cover(
                   url: b.cover,
                   title: b.title,
@@ -1785,8 +1785,8 @@ class _SearchPageState extends State<SearchPage>
               tag: 'book-cover:${b.id}',
               flightShuttleBuilder: heroFlightCover,
               createRectTween: heroCoverRectTween('book-cover:${b.id}'),
-              child: ClipRRect(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              child: ClipPath(
+                clipper: Ios27Radii.clipper(Ios27Radii.sm),
                 child: Cover(
                   url: b.coverUrl,
                   title: b.name,

@@ -223,12 +223,29 @@ class IosIcons {
 /// 统一笔画视觉：默认 20pt、继承图标主题色，不做夸张尺寸与投影。
 class IosIcon extends StatelessWidget {
   final IconData icon;
-  final double size;
+  final double? size;
   final Color? color;
 
   const IosIcon(this.icon, {super.key, this.size = 20, this.color});
 
+  static Offset offsetFor(IconData icon, double size) {
+    if (icon == IosIcons.play_solid_rounded || icon == IosIcons.play_arrow_rounded) {
+      return Offset(size * 0.055, 0);
+    }
+    if (icon == IosIcons.star_rounded || icon == IosIcons.star_outline_rounded ||
+        icon == IosIcons.download_rounded) {
+      return Offset(0, -size * 0.04);
+    }
+    return Offset.zero;
+  }
+
   @override
-  Widget build(BuildContext context) =>
-      Icon(icon, size: size, color: color ?? IconTheme.of(context).color);
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final glyph = Icon(icon, size: size, color: color ?? theme.color);
+    final offset = offsetFor(icon, size ?? theme.size ?? 24);
+    return offset == Offset.zero ? glyph : Transform.translate(
+      offset: offset, transformHitTests: false, child: glyph,
+    );
+  }
 }

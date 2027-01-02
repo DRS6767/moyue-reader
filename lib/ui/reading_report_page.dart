@@ -188,8 +188,8 @@ class _TodayCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+          ClipPath(
+            clipper: Ios27Radii.clipper(Ios27Radii.pill),
             child: LinearProgressIndicator(
               value: stats.todayGoalRatio,
               minHeight: 6,
@@ -429,9 +429,9 @@ class _Bar extends StatelessWidget {
         Container(
           height: height,
           margin: const EdgeInsets.symmetric(horizontal: 7),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: today ? AppColors.accent : AppColors.accentSoft,
-            borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+            shape: Ios27Radii.shape(Ios27Radii.xs),
           ),
         ),
         const SizedBox(height: 5),
@@ -549,8 +549,8 @@ class _BookRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 7),
-          ClipRRect(
-            borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+          ClipPath(
+            clipper: Ios27Radii.clipper(Ios27Radii.xs),
             child: LinearProgressIndicator(
               value: ratio.clamp(0.02, 1).toDouble(),
               minHeight: 3,

@@ -555,7 +555,7 @@ class _StarRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < 5; i++)
-          Icon(
+          IosIcon(
             half >= i + 0.5
                 ? IosIcons.star_rounded
                 : IosIcons.star_outline_rounded,
@@ -1128,8 +1128,8 @@ class _NativeCommentThreadPageState extends State<NativeCommentThreadPage> {
                   horizontal: 14,
                   vertical: 10,
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                border: ShapedInputBorder(
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                   borderSide: BorderSide.none,
                 ),
               ),

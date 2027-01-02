@@ -909,8 +909,8 @@ class CoverCardStrip extends StatelessWidget {
                     tag: tag,
                     flightShuttleBuilder: heroFlightCover,
                     createRectTween: heroCoverRectTween(tag),
-                    child: ClipRRect(
-                      borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                    child: ClipPath(
+                      clipper: Ios27Radii.clipper(Ios27Radii.md),
                       child: Cover(
                         url: it.coverUrl,
                         title: it.title,
@@ -1041,8 +1041,8 @@ class CoverPickStrip extends StatelessWidget {
                   onTap: busy ? null : () => onPick(it),
                   child: Stack(
                     children: [
-                      ClipRRect(
-                        borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                      ClipPath(
+                        clipper: Ios27Radii.clipper(Ios27Radii.md),
                         child: Cover(
                           url: it.url,
                           title: it.source,
@@ -1200,7 +1200,7 @@ class DownloadProgressTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              IosIcon(
                 IosIcons.download_rounded,
                 size: 13,
                 color: AppColors.accent,
@@ -1367,9 +1367,10 @@ class ShelfCardStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ClipRRect(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                  ClipPath(
+                    clipper: Ios27Radii.clipper(Ios27Radii.md),
                     child: Cover(
+                      radius: Ios27Radii.md,
                       url: it.coverUrl,
                       title: it.title,
                       width: _cardW,
@@ -2049,9 +2050,9 @@ class ExportResultCard extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accentSoft,
-                  borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                  shape: Ios27Radii.shape(Ios27Radii.sm),
                 ),
                 child: Icon(
                   IosIcons.description_outlined,
@@ -2257,9 +2258,9 @@ class _DiagRowState extends State<_DiagRow> {
     return Container(
       margin: EdgeInsets.only(top: widget.first ? 0 : 6),
       padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+        shape: Ios27Radii.shape(Ios27Radii.sm),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2312,9 +2313,9 @@ class _DiagRowState extends State<_DiagRow> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.bg,
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.sm),
               ),
               child: Text(
                 stack,
@@ -2354,14 +2355,14 @@ class _ExportBtn extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 34,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: filled ? AppColors.accent : AppColors.surfaceAlt,
-          borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+          shape: Ios27Radii.shape(Ios27Radii.sm),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14, color: fg),
+            IosIcon(icon, size: 14, color: fg),
             const SizedBox(width: 5),
             Text(
               label,
@@ -2613,7 +2614,7 @@ class BulkActionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: accent),
+              IosIcon(icon, size: 14, color: accent),
               const SizedBox(width: 5),
               Text(
                 title,
@@ -2775,8 +2776,8 @@ class BookInfoCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: Ios27Radii.radius(Ios27Radii.md),
+              ClipPath(
+                clipper: Ios27Radii.clipper(Ios27Radii.md),
                 child: Cover(url: cover, title: title, width: 60, height: 80),
               ),
               const SizedBox(width: 12),
@@ -2875,9 +2876,9 @@ class BookInfoCard extends StatelessWidget {
                 child: Container(
                   height: 36,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: AppColors.accent,
-                    borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                    shape: Ios27Radii.shape(Ios27Radii.sm),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -3017,9 +3018,9 @@ class _NoteRow extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: AppColors.surfaceAlt,
-              borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              shape: Ios27Radii.shape(Ios27Radii.sm),
             ),
             child: Text(
               note,
@@ -3489,9 +3490,9 @@ class HistoryCard extends StatelessWidget {
                     horizontal: 9,
                     vertical: 4,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: AppColors.surfaceAlt,
-                    borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                    shape: Ios27Radii.shape(Ios27Radii.sm),
                   ),
                   child: Text(
                     s,

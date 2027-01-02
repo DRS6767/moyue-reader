@@ -105,9 +105,9 @@ class _RecommendPageState extends State<RecommendPage> {
                             horizontal: 10,
                             vertical: 5,
                           ),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: AppColors.danger.withValues(alpha: 0.12),
-                            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                            shape: Ios27Radii.shape(Ios27Radii.pill),
                           ),
                           child: Text(
                             '🔞 18+',
@@ -619,9 +619,10 @@ class _ColumnPagerState extends State<_ColumnPager> {
                         ? _mangaHeroTag(c, heroPrefix)
                         : _bookHeroTag(c, heroPrefix),
                   ),
-                  child: ClipRRect(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                  child: ClipPath(
+                    clipper: Ios27Radii.clipper(Ios27Radii.md),
                     child: Cover(
+                      radius: Ios27Radii.md,
                       url: c.cover,
                       title: c.title,
                       width: w,

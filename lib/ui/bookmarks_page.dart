@@ -490,7 +490,7 @@ class _BookmarksPageState extends State<BookmarksPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(
           children: [
-            Icon(
+            IosIcon(
               icon,
               size: Ios27Sizes.iconLg,
               color: danger ? AppColors.danger : AppColors.inkSoft,

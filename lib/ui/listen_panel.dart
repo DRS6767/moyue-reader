@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'ios27/spring_slider.dart';
+
 import '../core/ios27.dart';
 import '../core/theme.dart';
 import '../core/tts.dart';
@@ -563,7 +565,7 @@ class _ListenPanelState extends State<ListenPanel> {
           color: canPlay ? AppColors.accent : AppColors.surfaceAlt,
           shape: Ios27Radii.shape(Ios27Radii.pill),
         ),
-        child: Icon(
+        child: IosIcon(
           pause ? IosIcons.pause_solid_rounded : IosIcons.play_solid_rounded,
           color: canPlay
               ? Theme.of(context).colorScheme.onPrimary
@@ -683,7 +685,7 @@ class _ListenPanelState extends State<ListenPanel> {
                         style: T.label.copyWith(color: AppColors.ink),
                       )
                     else
-                      Icon(icon, size: Ios27Sizes.iconLg, color: AppColors.ink),
+                      IosIcon(icon, size: Ios27Sizes.iconLg, color: AppColors.ink),
                     const SizedBox(height: Ios27Spacing.unit),
                     Text(
                       label,
@@ -790,7 +792,7 @@ class _ListenPanelState extends State<ListenPanel> {
           _voices(t, current, widget.onVoice),
         const SizedBox(height: _inset),
         _heading('音调', value: online ? t.pitch.toStringAsFixed(2) : '仅在线语音可调'),
-        Slider(
+        SpringSlider(
           value: SpeechRange.clampPitch(t.pitch),
           min: SpeechRange.minPitch,
           max: SpeechRange.maxPitch,
@@ -874,7 +876,7 @@ class _ListenPanelState extends State<ListenPanel> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Slider(
+                SpringSlider(
                   min: 1,
                   max: kSleepMaxMinutes.toDouble(),
                   value: draft.toDouble(),
@@ -1112,7 +1114,7 @@ class _ListenPanelState extends State<ListenPanel> {
         child: _button(
           label,
           onTap,
-          child: Icon(
+          child: IosIcon(
             icon,
             size: Ios27Sizes.iconDock,
             color: onTap == null ? AppColors.inkFaint : AppColors.ink,

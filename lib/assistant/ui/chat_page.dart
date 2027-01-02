@@ -1527,7 +1527,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
         child: SizedBox(
           width: DsDims.topIconButton,
           height: DsDims.topIconButton,
-          child: Icon(icon, size: DsDims.topIconSize, color: DsColors.iconPrimary),
+          child: IosIcon(icon, size: DsDims.topIconSize, color: DsColors.iconPrimary),
         ),
       ),
     );
@@ -2373,7 +2373,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
       borderRadius: BorderRadius.circular(4),
       child: Padding(
         padding: const EdgeInsets.all(3),
-        child: Icon(
+        child: IosIcon(
           icon,
           size: 15,
           color: enabled ? AppColors.inkSoft : AppColors.line,
@@ -3354,7 +3354,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
         child: SizedBox(
           width: 32,
           height: 32,
-          child: Icon(icon, size: 18, color: c),
+          child: IosIcon(icon, size: 18, color: c),
         ),
       ),
     );
@@ -3701,7 +3701,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
             children: [
               TextButton.icon(
                 onPressed: _continueRun,
-                icon: const Icon(IosIcons.play_arrow_rounded, size: 15),
+                icon: const IosIcon(IosIcons.play_arrow_rounded, size: 15),
                 label: const Text('继续', style: TextStyle(fontSize: 12)),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -5606,7 +5606,7 @@ class _ListAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13.75),
           child: Row(
             children: [
-              Icon(icon, size: 16.25, color: DsColors.labelPrimary),
+              IosIcon(icon, size: 16.25, color: DsColors.labelPrimary),
               const SizedBox(width: 10),
               Text(
                 label,

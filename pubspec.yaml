@@ -1,7 +1,7 @@
 name: moyue_reader
 description: "耄耋阅读 — 小说、漫画与听书一体的阅读器"
 publish_to: 'none'
-version: 1.35.29+505
+version: 1.35.30+506
 environment:
   sdk: ^3.13.4
 

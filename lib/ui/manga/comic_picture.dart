@@ -203,9 +203,9 @@ class _UpscaleBadge extends StatelessWidget {
     return IgnorePointer(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: const Color(0x66000000),
-          borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+          shape: Ios27Radii.shape(Ios27Radii.xs),
         ),
         child: const Text(
           '高清中…',

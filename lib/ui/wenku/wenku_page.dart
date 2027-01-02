@@ -764,7 +764,10 @@ class _WenkuPageState extends State<WenkuPage> {
                     style: const TextStyle(fontSize: 14.5),
                     decoration: InputDecoration(
                       isDense: true,
+                      filled: false,
                       border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
                       hintText: _hint,
                       hintStyle: TextStyle(
                         color: AppColors.inkSoft,
@@ -782,7 +785,7 @@ class _WenkuPageState extends State<WenkuPage> {
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
                       color: AppColors.accent,
-                      shape: Ios27Radii.shape(Ios27Radii.sm),
+                      shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 5)),
                     ),
                     child: Text(
                       '搜索',
@@ -1112,6 +1115,7 @@ class _WenkuPageState extends State<WenkuPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Cover(
+                  radius: Ios27Radii.inner(Ios27Radii.md, 10),
               url: b.coverUrl,
               title: b.name,
               width: 54,
@@ -1182,6 +1186,7 @@ class _WenkuPageState extends State<WenkuPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Cover(
+                  radius: Ios27Radii.inner(Ios27Radii.md, 10),
               url: b.cover ?? '',
               title: b.name,
               width: 54,

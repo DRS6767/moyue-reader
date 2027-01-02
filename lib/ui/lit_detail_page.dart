@@ -747,7 +747,7 @@ Future<String?> _ensureFile() {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 12, color: AppColors.accent),
+              IosIcon(icon, size: 12, color: AppColors.accent),
               const SizedBox(width: 4),
             ],
             Text(
@@ -1155,7 +1155,7 @@ class LitActionBar extends StatelessWidget {
                 : AppColors.surfaceAlt.withValues(alpha: 0.8),
             shape: Ios27Radii.shape(Ios27Radii.sm),
           ),
-          child: Icon(
+          child: IosIcon(
             icon,
             size: 20,
             color: onTap == null

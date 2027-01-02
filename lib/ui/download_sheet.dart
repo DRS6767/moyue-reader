@@ -695,8 +695,8 @@ class _DownloadSheetState extends State<_DownloadSheet> {
               ),
             ),
           ] else if (running) ...[
-            ClipRRect(
-              borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+            ClipPath(
+              clipper: Ios27Radii.clipper(Ios27Radii.xs),
               child: LinearProgressIndicator(
                 value: p?.ratio.clamp(0.0, 1.0),
                 minHeight: 6,
@@ -881,7 +881,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(
+              child: IosIcon(
                 IosIcons.download_for_offline_outlined,
                 size: 20,
                 color: AppColors.inkSoft,
@@ -964,7 +964,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
           decoration: ShapeDecoration(shape: Ios27Radii.shape(Ios27Radii.md)),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: AppColors.accent),
+              IosIcon(icon, size: 18, color: AppColors.accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -1066,7 +1066,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   }) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.inkSoft),
+        IosIcon(icon, size: 20, color: AppColors.inkSoft),
         const SizedBox(width: 10),
         Expanded(child: Text(title, style: const TextStyle(fontSize: 14))),
         trailing,

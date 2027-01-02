@@ -17,6 +17,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import 'ios27/spring_slider.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -514,7 +516,10 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                 color: AppColors.ink,
               ),
               decoration: InputDecoration(
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 hintText: '在这里贴入要朗读的文字…',
                 hintStyle: TextStyle(color: AppColors.inkFaint, fontSize: 14),
               ),
@@ -597,7 +602,7 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                 ),
             ],
           ),
-          Slider(
+          SpringSlider(
             value: SpeechRange.clampRate(_rate),
             min: SpeechRange.minRate,
             max: SpeechRange.maxRate,
@@ -618,7 +623,7 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                 ),
             ],
           ),
-          Slider(
+          SpringSlider(
             value: SpeechRange.clampPitch(_pitch),
             min: SpeechRange.minPitch,
             max: SpeechRange.maxPitch,
@@ -651,8 +656,8 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
 
           const SizedBox(height: 14),
           if (_busy) ...[
-            ClipRRect(
-              borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+            ClipPath(
+              clipper: Ios27Radii.clipper(Ios27Radii.xs),
               child: LinearProgressIndicator(
                 value: _total <= 0 ? null : (_done / _total).clamp(0.0, 1.0),
                 minHeight: 6,
@@ -719,7 +724,7 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                     height: 40,
                     decoration: ShapeDecoration(
                       color: AppColors.accentSoft,
-                      shape: Ios27Radii.shape(Ios27Radii.sm),
+                      shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 14)),
                     ),
                     child: Icon(
                       IosIcons.graphic_eq_rounded,
@@ -757,9 +762,9 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                       height: 34,
                       decoration: ShapeDecoration(
                         color: AppColors.accentSoft,
-                        shape: Ios27Radii.shape(Ios27Radii.sm),
+                        shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 14)),
                       ),
-                      child: Icon(
+                      child: IosIcon(
                         (_previewActive && _previewFromResult)
                             ? IosIcons.stop_rounded
                             : IosIcons.play_arrow_rounded,
@@ -836,7 +841,7 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
                             color: AppColors.accent,
                           ),
                         )
-                      : Icon(
+                      : IosIcon(
                           active
                               ? IosIcons.stop_rounded
                               : IosIcons.play_arrow_rounded,
@@ -871,8 +876,8 @@ class _TtsStudioPageState extends State<TtsStudioPage> {
           ),
           if (_previewPlaying) ...[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+            ClipPath(
+              clipper: Ios27Radii.clipper(Ios27Radii.xs),
               child: SizedBox(
                 height: 4,
                 child: StreamBuilder<Duration>(

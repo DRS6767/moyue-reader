@@ -373,7 +373,10 @@ class _ReviewPageState extends State<ReviewPage> {
               style: TextStyle(fontSize: 13, color: AppColors.ink, height: 1.4),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 hintText: 'fanqienovel.com/comment/7186…-7467…',
                 hintStyle: TextStyle(fontSize: 13, color: AppColors.inkFaint),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -570,7 +573,7 @@ class _ReviewPageState extends State<ReviewPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(IosIcons.star_rounded, size: 14, color: AppColors.accent),
+        IosIcon(IosIcons.star_rounded, size: 14, color: AppColors.accent),
         const SizedBox(width: 3),
         Text(
           _scoreText(score),
@@ -658,8 +661,8 @@ class _ReviewPageState extends State<ReviewPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+          ClipPath(
+            clipper: Ios27Radii.clipper(Ios27Radii.xs),
             child: SizedBox(
               width: 56,
               height: 76,

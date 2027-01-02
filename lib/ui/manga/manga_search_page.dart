@@ -448,8 +448,8 @@ class _MangaSearchPageState extends State<MangaSearchPage> {
                   ),
                   filled: true,
                   fillColor: AppColors.bg,
-                  border: OutlineInputBorder(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                  border: ShapedInputBorder(
+                    shape: Ios27Radii.shape(Ios27Radii.sm),
                     borderSide: BorderSide(color: AppColors.line),
                   ),
                 ),
@@ -657,9 +657,9 @@ class _MangaSearchPageState extends State<MangaSearchPage> {
                             horizontal: 11,
                             vertical: 5,
                           ),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: AppColors.surfaceAlt,
-                            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                            shape: Ios27Radii.shape(Ios27Radii.pill),
                           ),
                           child: Text(
                             t,
@@ -849,8 +849,8 @@ class _MangaSearchPageState extends State<MangaSearchPage> {
               tag: 'manga-cover:${b.id}',
               flightShuttleBuilder: heroFlightCover,
               createRectTween: heroCoverRectTween('manga-cover:${b.id}'),
-              child: ClipRRect(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              child: ClipPath(
+                clipper: Ios27Radii.clipper(Ios27Radii.sm),
                 child: Cover(
                   url: b.cover,
                   title: b.title,

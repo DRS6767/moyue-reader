@@ -5,6 +5,7 @@
 /// 拿「一话的图片地址数组」。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -282,8 +283,18 @@ class MangaRepository {
     if (!customRules.containsKey(id)) {
       throw const MangaException(MangaErrorKind.unknown, '内置图源不能删除');
     }
-    customRules.remove(id);
-    sources.remove(id);
+    final rule = customRules.remove(id)!;
+    final source = sources.remove(id);
+    final active = _activeId == id;
+    RecentDeletes.instance.record('自定义漫画图源', () async {
+      if (!customRules.containsKey(id) && !sources.containsKey(id)) {
+        customRules[id] = rule;
+        if (source != null) sources[id] = source;
+        if (active && _activeId == 'qq') _activeId = id;
+        clearCache();
+      }
+      await _persist();
+    });
     if (_activeId == id) _activeId = 'qq';
     await _persist();
     clearCache();

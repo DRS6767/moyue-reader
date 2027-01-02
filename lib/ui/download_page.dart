@@ -4,6 +4,7 @@
 /// 和书架、详情页、阅读页共用同一个 [shareBook] 出口。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 
 import 'package:moyue_reader/core/ios27.dart';
@@ -83,12 +84,14 @@ class _DownloadPageState extends State<DownloadPage> {
         await app.syncLitShelf(snapshot: files, snapshotRevision: rev);
       },
     );
+    RecentDeletes.instance.restored.addListener(_load);
     _sections.addListener(_onSectionsChanged);
     _sections.load();
   }
 
   @override
   void dispose() {
+    RecentDeletes.instance.restored.removeListener(_load);
     _sections.removeListener(_onSectionsChanged);
     _sections.dispose();
     super.dispose();
@@ -214,7 +217,7 @@ class _DownloadPageState extends State<DownloadPage> {
         content: Text(
           '将从《${g.bookName}》删除 ${loose.length} 章「阅读时自动下载」的正文，'
           '保留你主动下载的 $keep 章。\n'
-          '删掉的内容下次读会重新联网获取，阅读进度和划线不受影响。',
+          '本次运行内可在设置的「最近删除」恢复，阅读进度和划线不受影响。',
         ),
         actions: [
           TextButton(
@@ -253,7 +256,7 @@ class _DownloadPageState extends State<DownloadPage> {
         title: Text('删除下载', style: T.section),
         content: Text(
           '将从本机删除$what的 $count 章。\n'
-          '书架、阅读进度和划线都不受影响，删掉的内容下次读会重新联网获取。',
+          '书架、阅读进度和划线都不受影响，本次运行内可在设置的「最近删除」恢复。',
         ),
         actions: [
           TextButton(
@@ -768,7 +771,7 @@ class _DownloadPageState extends State<DownloadPage> {
     int index,
   ) async {
     // 按书键删单话：已移出书架的漫画也能删，不再要求先加回书架。
-    await app.clearComicCacheAt(g.bookKey, index);
+    await app.clearComicCacheAt(g.bookKey, index, recoverable: true);
     if (mounted) await _load();
   }
 
@@ -817,7 +820,7 @@ class _DownloadPageState extends State<DownloadPage> {
     );
     if (ok != true || !mounted) return;
     // 按书键整组删除，在不在书架都能删干净。
-    await app.clearComicGroup(g.bookKey);
+    await app.clearComicGroup(g.bookKey, recoverable: true);
     await _load();
   }
 
@@ -851,7 +854,7 @@ class _DownloadPageState extends State<DownloadPage> {
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
                   color: AppColors.accent.withValues(alpha: 0.10),
-                  shape: Ios27Radii.shape(Ios27Radii.xs),
+                  shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 12)),
                 ),
                 child: Text(
                   f.ext.isEmpty ? '?' : f.ext.toUpperCase(),
@@ -1144,7 +1147,7 @@ class _DownloadPageState extends State<DownloadPage> {
           width: 40,
           height: 40,
           child: Center(
-            child: Icon(
+            child: IosIcon(
               icon,
               size: 19,
               color: danger ? AppColors.inkFaint : AppColors.accent,

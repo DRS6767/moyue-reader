@@ -208,11 +208,11 @@ class _AdultNovelViewState extends State<AdultNovelView> {
                         horizontal: 12,
                         vertical: 6,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: _keyword == k
                             ? AppColors.accent.withValues(alpha: 0.14)
                             : AppColors.surfaceAlt,
-                        borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                        shape: Ios27Radii.shape(Ios27Radii.pill),
                       ),
                       child: Text(
                         k,
@@ -247,11 +247,11 @@ class _AdultNovelViewState extends State<AdultNovelView> {
       child: Container(
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: on
               ? AppColors.accent.withValues(alpha: 0.14)
               : AppColors.surfaceAlt,
-          borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+          shape: Ios27Radii.shape(Ios27Radii.pill),
         ),
         child: Text(
           label,

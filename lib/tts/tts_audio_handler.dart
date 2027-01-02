@@ -18,6 +18,7 @@
 ///   - system：Kotlin 原生 `TextToSpeech.synthesizeToFile` 合成 WAV（离线）。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -1412,11 +1413,8 @@ class TtsAudioHandler extends BaseAudioHandler {
     await stop();
     _store = null;
     final dir = await _ensureCacheDir();
-    try {
-      await for (final e in dir.list()) {
-        if (e is File) await e.delete();
-      }
-    } catch (_) {}
+    final entries = await dir.list(followLinks: false).toList();
+    await RecentDeletes.instance.stage('听书缓存', entries.whereType<File>());
   }
 
   /// 停播并作废本轮合成（切章 / 切源 / 停止时调用）。

@@ -142,16 +142,16 @@ class _RequestComposePageState extends State<RequestComposePage> {
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        border: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        enabledBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.line),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        focusedBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
       ),

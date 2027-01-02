@@ -16,6 +16,7 @@ import '../data/models.dart';
 import 'cover_flow_gate.dart';
 import 'cover_paint_memo.dart';
 import 'ios27/components.dart';
+import 'ios27/icons.dart';
 import 'motion/hero_occlusion.dart';
 import 'motion/stagger.dart';
 
@@ -779,8 +780,8 @@ class PrimaryButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(
-                  icon,
+                IosIcon(
+                  icon!,
                   size: 17,
                   color: enabled ? Colors.white : AppColors.inkFaint,
                 ),
@@ -834,7 +835,7 @@ class GhostButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 17, color: AppColors.inkSoft),
+                IosIcon(icon!, size: 17, color: AppColors.inkSoft),
                 const SizedBox(width: 7),
               ],
               Text(
@@ -888,10 +889,10 @@ class EmptyHint extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: ShapeDecoration(
-                    shape: Ios27Radii.shape(Ios27Radii.md),
+                    shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.lg, 26)),
                     color: AppColors.accentSoft,
                   ),
-                  child: Icon(icon, size: 30, color: AppColors.accent),
+                  child: IosIcon(icon, size: 30, color: AppColors.accent),
                 ),
                 const SizedBox(height: 18),
                 Text(

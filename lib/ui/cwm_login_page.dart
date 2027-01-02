@@ -77,6 +77,7 @@ class _CwmLoginPageState extends State<CwmLoginPage> {
   }
 
   Future<void> _login() async {
+    if (_busy) return;
     final account = _account.text.trim();
     final password = _password.text;
     if (account.isEmpty || password.isEmpty) {
@@ -96,8 +97,7 @@ class _CwmLoginPageState extends State<CwmLoginPage> {
         _busy = false;
         _status = '已登录：${s.name}';
       });
-      await Future<void>.delayed(const Duration(milliseconds: 550));
-      if (mounted) Navigator.of(context).pop(true);
+      if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop(true);
     } on ChapterAccessException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -117,6 +117,7 @@ class _CwmLoginPageState extends State<CwmLoginPage> {
 
   /// 手动填 account + login_token 导入（抓包得到的票据）。
   Future<void> _importFromToken() async {
+    if (_busy) return;
     final account = _tokenAccount.text.trim();
     final token = _tokenValue.text.trim();
     if (account.isEmpty || token.isEmpty) {
@@ -139,8 +140,7 @@ class _CwmLoginPageState extends State<CwmLoginPage> {
         _busy = false;
         _status = '已导入：${s.name}';
       });
-      await Future<void>.delayed(const Duration(milliseconds: 550));
-      if (mounted) Navigator.of(context).pop(true);
+      if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop(true);
     } on ChapterAccessException catch (e) {
       if (!mounted) return;
       setState(() {

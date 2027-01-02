@@ -125,6 +125,7 @@ class _JmAccountPageState extends State<JmAccountPage> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final u = _uname.text.trim();
     final p = _pass.text;
     if (u.isEmpty || p.isEmpty) {
@@ -154,8 +155,17 @@ class _JmAccountPageState extends State<JmAccountPage> {
   }
 
   Future<void> _logout() async {
+    if (_busy) return;
     setState(() => _busy = true);
-    await JmApi.instance.logout();
+    try {
+      await JmApi.instance.logout();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        _toast('退出失败：${_errText(e)}');
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -165,6 +175,7 @@ class _JmAccountPageState extends State<JmAccountPage> {
   }
 
   Future<void> _checkin() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       final r = await JmApi.instance.dailyCheckin();
@@ -262,7 +273,7 @@ class _JmAccountPageState extends State<JmAccountPage> {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: AppColors.accent),
+            IosIcon(icon, size: 19, color: AppColors.accent),
             const SizedBox(width: 11),
             Expanded(
               child: Text(
@@ -478,7 +489,7 @@ class _JmAccountPageState extends State<JmAccountPage> {
       style: T.body,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, size: 18, color: AppColors.inkSoft),
+        prefixIcon: IosIcon(icon, size: 18, color: AppColors.inkSoft),
         suffixIcon: suffix,
         isDense: true,
         filled: true,
@@ -487,16 +498,16 @@ class _JmAccountPageState extends State<JmAccountPage> {
           horizontal: 14,
           vertical: 14,
         ),
-        border: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        border: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        enabledBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.line),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        focusedBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
       ),
@@ -955,9 +966,9 @@ class _JmFavoritesPageState extends State<JmFavoritesPage> {
         onTap: () => _pickFolder(id),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: on ? AppColors.accentSoft : AppColors.surfaceAlt,
-            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+            shape: Ios27Radii.shape(Ios27Radii.pill),
           ),
           child: Text(
             name,
@@ -1048,7 +1059,7 @@ class _JmFavoritesPageState extends State<JmFavoritesPage> {
                     width: 58,
                     height: 78,
                     referer: _kJmReferer,
-                    radius: Ios27Radii.sm,
+                    radius: Ios27Radii.inner(Ios27Radii.md, 10),
                   ),
                 ),
                 const SizedBox(width: 11),
@@ -1368,7 +1379,7 @@ class _JmAlbumListPageState extends State<JmAlbumListPage> {
                   width: 54,
                   height: 72,
                   referer: _kJmReferer,
-                  radius: Ios27Radii.sm,
+                  radius: Ios27Radii.inner(Ios27Radii.md, 10),
                 ),
               ),
               const SizedBox(width: 11),
@@ -1548,8 +1559,8 @@ class _JmFavoriteTagsPageState extends State<JmFavoriteTagsPage> {
                       isDense: true,
                       filled: true,
                       fillColor: AppColors.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: Ios27Radii.radius(Ios27Radii.md),
+                      border: ShapedInputBorder(
+                        shape: Ios27Radii.shape(Ios27Radii.md),
                         borderSide: BorderSide.none,
                       ),
                     ),

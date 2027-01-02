@@ -107,9 +107,9 @@ class _SearchHotPanelState extends State<SearchHotPanel> {
                           horizontal: 12,
                           vertical: 7,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: AppColors.surfaceAlt,
-                          borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                          shape: Ios27Radii.shape(Ios27Radii.pill),
                         ),
                         child: Text(
                           c.name,
@@ -146,9 +146,9 @@ class _HotWord extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: top ? AppColors.accentSoft : AppColors.surfaceAlt,
-          borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+          shape: Ios27Radii.shape(Ios27Radii.sm),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

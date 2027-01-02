@@ -325,6 +325,7 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
 
   Future<void> _submitSearch([String? keyword]) async {
     final kw = (keyword ?? _searchController.text).trim();
+    if (_searching && kw == _lastSubmittedQuery) return;
     if (kw.isEmpty) return;
     if (keyword != null && _searchController.text != keyword) {
       _searchController.text = keyword;
@@ -473,10 +474,9 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
   Widget _buildSearchField() {
     return Container(
       height: 42,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: Ios27Radii.radius(14),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.45)),
+        shape: Ios27Radii.shape(14).copyWith(side: BorderSide(color: AppColors.line.withValues(alpha: 0.45))),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
@@ -492,7 +492,10 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
               style: T.body.copyWith(fontSize: 14),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: '书名 / 作者 / 书号（3~12 位数字）',
@@ -606,9 +609,9 @@ class _QimaoStorePageState extends State<QimaoStorePage> {
   Widget _buildLimitNote() {
     return Container(
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.accentSoft,
-        borderRadius: Ios27Radii.radius(14),
+        shape: Ios27Radii.shape(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -886,9 +889,9 @@ class _QmLoadingBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surface.withValues(alpha: 0.55),
-        borderRadius: Ios27Radii.radius(18),
+        shape: Ios27Radii.shape(18),
       ),
       child: const Center(
         child: SizedBox(
@@ -1033,10 +1036,9 @@ class _QmBookRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.surface,
-          borderRadius: Ios27Radii.radius(18),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.42)),
+          shape: Ios27Radii.shape(18).copyWith(side: BorderSide(color: AppColors.line.withValues(alpha: 0.42))),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

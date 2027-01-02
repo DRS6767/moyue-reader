@@ -299,7 +299,7 @@ class _RenrenAccountPageState extends State<RenrenAccountPage> {
       style: T.body,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, size: 18, color: AppColors.inkSoft),
+        prefixIcon: IosIcon(icon, size: 18, color: AppColors.inkSoft),
         suffixIcon: suffix,
         isDense: true,
         filled: true,
@@ -308,16 +308,16 @@ class _RenrenAccountPageState extends State<RenrenAccountPage> {
           horizontal: 14,
           vertical: 14,
         ),
-        border: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        border: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        enabledBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.line),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+        focusedBorder: ShapedInputBorder(
+          shape: Ios27Radii.shape(Ios27Radii.md),
           borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
       ),

@@ -3006,7 +3006,7 @@ class _ReaderPageState extends State<ReaderPage>
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: AppColors.inkSoft),
+            IosIcon(icon, size: 19, color: AppColors.inkSoft),
             const SizedBox(width: 12),
             Text(label, style: const TextStyle(fontSize: 14)),
           ],
@@ -3809,7 +3809,7 @@ class _ReaderPageState extends State<ReaderPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            IosIcon(
               icon,
               size: 17,
               color: t.fg.withValues(alpha: disabled ? 0.25 : 0.8),
@@ -4014,7 +4014,7 @@ class _ReaderPageState extends State<ReaderPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: AppColors.inkSoft),
+            IosIcon(icon, size: 16, color: AppColors.inkSoft),
             const SizedBox(width: 6),
             Text(
               label,
@@ -4094,7 +4094,7 @@ class _ReaderPageState extends State<ReaderPage>
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
-              Icon(icon, size: 21, color: t.fg.withValues(alpha: 0.82)),
+              IosIcon(icon, size: 21, color: t.fg.withValues(alpha: 0.82)),
               const SizedBox(height: 5),
               Text(
                 label,
@@ -4548,10 +4548,9 @@ class _ReaderPageState extends State<ReaderPage>
       child: Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.surface,
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
-          border: Border.all(color: AppColors.line),
+          shape: Ios27Radii.shape(Ios27Radii.md).copyWith(side: BorderSide(color: AppColors.line)),
         ),
         child: Row(
           children: [
@@ -4564,7 +4563,10 @@ class _ReaderPageState extends State<ReaderPage>
                 cursorHeight: 16,
                 decoration: InputDecoration(
                   isCollapsed: true,
+                  filled: false,
                   border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
                   hintText: '搜章名或正文',
                   hintStyle: TextStyle(
                     fontSize: 13.5,
@@ -4656,7 +4658,7 @@ class _ReaderPageState extends State<ReaderPage>
                   ),
                 ),
                 if (active)
-                  Icon(
+                  IosIcon(
                     IosIcons.play_arrow_rounded,
                     size: 15,
                     color: AppColors.accent,
@@ -4738,7 +4740,7 @@ class _ReaderPageState extends State<ReaderPage>
                             ),
                             child: Row(
                               children: [
-                                Icon(
+                                IosIcon(
                                   IosIcons.download_rounded,
                                   size: 16,
                                   color: AppColors.accent,
@@ -5195,7 +5197,7 @@ class _ReaderPageState extends State<ReaderPage>
         height: 34,
         alignment: Alignment.center,
         decoration: ShapeDecoration(shape: Ios27Radii.shape(Ios27Radii.sm)),
-        child: Icon(icon, size: 16),
+        child: IosIcon(icon, size: 16),
       ),
     );
   }
@@ -5298,8 +5300,8 @@ class _ReaderPageState extends State<ReaderPage>
                 children: [
                   ValueListenableBuilder<double>(
                     valueListenable: ratio,
-                    builder: (_, v, _) => ClipRRect(
-                      borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                    builder: (_, v, _) => ClipPath(
+                      clipper: Ios27Radii.clipper(Ios27Radii.xs),
                       child: LinearProgressIndicator(
                         value: v == 0 ? null : v,
                         minHeight: 5,

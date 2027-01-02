@@ -5,6 +5,7 @@
 /// 书对象整条存下来，书不在书架、离线也能看封面和简介。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -134,7 +135,12 @@ class BookCollections extends ChangeNotifier {
   Future<void> remove(String id) async {
     final i = _lists.indexWhere((c) => c.id == id);
     if (i < 0) return;
-    _lists.removeAt(i);
+    final old = _lists.removeAt(i);
+    RecentDeletes.instance.record('书单和收录书目', () async {
+      if (byId(id) == null) _lists.insert(i.clamp(0, _lists.length), old);
+      notifyListeners();
+      await _save();
+    });
     notifyListeners();
     await _save();
   }
@@ -153,9 +159,18 @@ class BookCollections extends ChangeNotifier {
   Future<void> removeBook(String id, String bookId) async {
     final c = byId(id);
     if (c == null) return;
-    final before = c.books.length;
-    c.books.removeWhere((b) => b.id == bookId);
-    if (c.books.length == before) return;
+    final i = c.books.indexWhere((b) => b.id == bookId);
+    if (i < 0) return;
+    final book = c.books.removeAt(i);
+    RecentDeletes.instance.record('书单中的书', () async {
+      final list = byId(id);
+      if (list == null) throw StateError('请先恢复书单');
+      if (!list.books.any((b) => b.id == bookId)) {
+        list.books.insert(i.clamp(0, list.books.length), book);
+      }
+      notifyListeners();
+      await _save();
+    });
     c.updatedAt = DateTime.now().millisecondsSinceEpoch;
     notifyListeners();
     await _save();

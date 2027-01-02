@@ -20,6 +20,7 @@
 /// 自己改了两句，AI 再把整章覆盖回去」—— 静默覆盖是最难查的那类丢稿。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -323,13 +324,16 @@ class WritingStore {
 
   /// 删作品（连同目录里所有章节）。返回是否删掉了。
   Future<bool> deleteWork(String workId) async {
-    _works.removeWhere((w) => w.id == workId);
-    _chapters.remove(workId);
-    _characters.remove(workId);
+    if (!_works.any((w) => w.id == workId)) return false;
     try {
       final root = await rootDir();
       final d = Directory('${root.path}/$workId');
-      if (await d.exists()) await d.delete(recursive: true);
+      final count = await RecentDeletes.instance.stage('作品和全部章节', [d],
+          afterRestore: loadAll);
+      if (count == 0) return false;
+      _works.removeWhere((w) => w.id == workId);
+      _chapters.remove(workId);
+      _characters.remove(workId);
       return true;
     } catch (_) {
       return false;
@@ -430,6 +434,16 @@ class WritingStore {
     final idx = list.indexWhere((c) => c.id == chapterId);
     if (idx < 0) return false;
     final removed = list.removeAt(idx);
+    RecentDeletes.instance.record('作品章节', () async {
+      final chapters = _chapters[workId];
+      if (chapters == null) throw StateError('请先恢复作品');
+      final at = idx.clamp(0, chapters.length);
+      if (!chapters.any((c) => c.id == removed.id)) chapters.insert(at, removed);
+      for (var i = at; i < chapters.length; i++) {
+        chapters[i].order = removed.order + i - at;
+        await _saveChapter(chapters[i]);
+      }
+    });
     for (var i = idx; i < list.length; i++) {
       list[i].order -= 1;
       await _saveChapter(list[i]);

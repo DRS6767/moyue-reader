@@ -38,6 +38,7 @@
 ///    用户去设置页救它。这一条是自保，不是限制自由度。
 library;
 
+import '../../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -723,14 +724,30 @@ class ToolPatchBook extends ChangeNotifier {
     return null;
   }
 
+  void _remember(List<ToolPatch> old) {
+    RecentDeletes.instance.record('工具补丁', () async {
+      final next = [..._patches];
+      for (final p in old) {
+        if (!next.any((e) => e.id == p.id || _identity(e) == _identity(p))) next.add(p);
+      }
+      if (next.length > maxPatches) throw StateError('补丁数量已达上限');
+      _patches = next;
+      revision++;
+      notifyListeners();
+      await _persist();
+    });
+  }
+
   /// 按 id 删。返回是否真的删掉了。
   Future<bool> remove(String id) async {
+    final removed = _patches.where((p) => p.id == id).toList();
     final before = _patches.length;
     _patches = [
       for (final p in _patches)
         if (p.id != id) p,
     ];
     if (_patches.length == before) return false;
+    _remember(removed);
     revision++;
     notifyListeners();
     await _persist();
@@ -741,6 +758,7 @@ class ToolPatchBook extends ChangeNotifier {
   Future<int> clear() async {
     final n = _patches.length;
     if (n == 0) return 0;
+    _remember(_patches);
     _patches = const [];
     revision++;
     notifyListeners();

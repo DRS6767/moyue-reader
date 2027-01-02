@@ -633,9 +633,9 @@ class _AccountsPageState extends State<AccountsPage> {
                       width: 188,
                       height: 188,
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: Colors.white,
-                        borderRadius: Ios27Radii.radius(20),
+                        shape: Ios27Radii.shape(20),
                       ),
                       child: Image.memory(
                         base64Decode(_fqSession!.qrBase64),
@@ -780,10 +780,9 @@ class _AccountsPageState extends State<AccountsPage> {
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surface,
-        borderRadius: Ios27Radii.radius(18),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.42)),
+        shape: Ios27Radii.shape(18).copyWith(side: BorderSide(color: AppColors.line.withValues(alpha: 0.42))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -793,11 +792,11 @@ class _AccountsPageState extends State<AccountsPage> {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accentSoft,
-                  borderRadius: Ios27Radii.radius(14),
+                  shape: Ios27Radii.shape(Ios27Radii.inner(18, 17)),
                 ),
-                child: Icon(icon, color: AppColors.accent, size: 22),
+                child: IosIcon(icon, color: AppColors.accent, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -820,9 +819,9 @@ class _AccountsPageState extends State<AccountsPage> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: loggedIn ? AppColors.accentSoft : AppColors.surfaceAlt,
-                  borderRadius: Ios27Radii.radius(999),
+                  shape: Ios27Radii.shape(999),
                 ),
                 child: Text(
                   loggedIn ? '已登录' : '未登录',
@@ -849,9 +848,9 @@ class _AccountsPageState extends State<AccountsPage> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.danger.withValues(alpha: 0.1),
-          borderRadius: Ios27Radii.radius(999),
+          shape: Ios27Radii.shape(999),
         ),
         child: Text(
           label,
@@ -875,9 +874,9 @@ class _HintBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.accentSoft,
-        borderRadius: Ios27Radii.radius(14),
+        shape: Ios27Radii.shape(14),
       ),
       child: Row(
         children: <Widget>[

@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/theme.dart';
+import '../../core/ios27.dart';
 
 /// 底部浮动的真实液态玻璃面板（与校园跑 `GlassSheetSurface` 完全一致）。
 class GlassSheetSurface extends StatelessWidget {
@@ -58,7 +59,7 @@ class GlassSheetSurface extends StatelessWidget {
           child: GlassContainer(
             useOwnLayer: true,
             settings: AppColors.isDark ? _sheetDark : _sheetLight,
-            shape: const LiquidRoundedSuperellipse(borderRadius: 32),
+            shape: const LiquidRoundedSuperellipse(borderRadius: Ios27Radii.xl),
             clipBehavior: Clip.antiAlias,
             child: MediaQuery.removePadding(
               context: context,
@@ -192,10 +193,21 @@ class GlassAlertDialog extends StatelessWidget {
       );
     }
 
-    final body = contentWidget;
+    final inset = contentPaddingResolved.resolve(Directionality.of(context));
+    final border = ShapedInputBorder(
+      shape: Ios27Radii.nested(Ios27Radii.alert,
+        const EdgeInsets.fromLTRB(16, 18, 16, 16) + inset),
+      borderSide: BorderSide.none,
+    );
+    final body = InputDecorationTheme(
+      data: InputDecorationTheme.of(context).copyWith(
+        border: border, enabledBorder: border, focusedBorder: border,
+      ),
+      child: contentWidget,
+    );
 
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       padding: EdgeInsets.only(bottom: keyboard),
       child: Center(
@@ -207,7 +219,7 @@ class GlassAlertDialog extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: 320, maxHeight: maxHeight),
             child: GlassContainer(
               useOwnLayer: true,
-              shape: const LiquidRoundedSuperellipse(borderRadius: 34),
+              shape: const LiquidRoundedSuperellipse(borderRadius: Ios27Radii.alert),
               clipBehavior: Clip.antiAlias,
               child: Material(
                 color: Colors.transparent,

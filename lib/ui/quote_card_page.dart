@@ -242,10 +242,9 @@ class _Card extends StatelessWidget {
     return Container(
       width: width,
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surface,
-        borderRadius: Ios27Radii.radius(Ios27Radii.md),
-        border: Border.all(color: AppColors.line),
+        shape: Ios27Radii.shape(Ios27Radii.md).copyWith(side: BorderSide(color: AppColors.line)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,9 +254,9 @@ class _Card extends StatelessWidget {
               Container(
                 width: 6,
                 height: 6,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: AppColors.accent,
-                  borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
                 ),
               ),
               const SizedBox(width: 8),
@@ -284,9 +283,9 @@ class _Card extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.accent.withValues(alpha: 0.08),
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                shape: Ios27Radii.shape(Ios27Radii.sm),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,9 +367,9 @@ class _PickRow extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: active ? AppColors.accentSoft : AppColors.surfaceAlt,
-          borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+          shape: Ios27Radii.shape(Ios27Radii.sm),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,14 +415,14 @@ class _Ghost extends StatelessWidget {
       child: Container(
         height: 46,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.surfaceAlt,
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+          shape: Ios27Radii.shape(Ios27Radii.md),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: AppColors.inkSoft),
+            IosIcon(icon, size: 17, color: AppColors.inkSoft),
             const SizedBox(width: 6),
             Text(label, style: T.label.copyWith(color: AppColors.inkSoft)),
           ],
@@ -447,9 +446,9 @@ class _Primary extends StatelessWidget {
       child: Container(
         height: 46,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: onTap == null ? AppColors.accentSoft : AppColors.accent,
-          borderRadius: Ios27Radii.radius(Ios27Radii.md),
+          shape: Ios27Radii.shape(Ios27Radii.md),
         ),
         child: Text(
           label,

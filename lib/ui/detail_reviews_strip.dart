@@ -365,7 +365,7 @@ class _Stars extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < 5; i++)
-          Icon(
+          IosIcon(
             i < v.round() ? IosIcons.star_rounded : IosIcons.star_outline_rounded,
             size: 14,
             color: AppColors.accent,

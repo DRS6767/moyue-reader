@@ -11,6 +11,7 @@
 /// 编译时交给 [ContentCleaner.compile] 认这三种写法。
 library;
 
+import '../core/recent_deletes.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,6 +35,17 @@ class CleanRulesPage extends StatefulWidget {
   State<CleanRulesPage> createState() => _CleanRulesPageState();
 }
 
+void _rememberRule(String rule, int index) {
+  RecentDeletes.instance.record('清洗规则', () async {
+    final rules = List<String>.of(ContentCleaner.userRules);
+    if (rules.contains(rule)) return;
+    rules.insert(index.clamp(0, rules.length), rule);
+    if (!await ContentCleaner.savePersisted(rules)) {
+      throw StateError('保存规则失败');
+    }
+  });
+}
+
 class _CleanRulesPageState extends State<CleanRulesPage> {
   late List<String> _rules;
   bool _busy = false;
@@ -41,6 +53,7 @@ class _CleanRulesPageState extends State<CleanRulesPage> {
   @override
   void initState() {
     super.initState();
+    RecentDeletes.instance.restored.addListener(_reloadRules);
     _rules = List<String>.from(ContentCleaner.userRules);
     // 旧版把规则存在 `AppSettings.cleanRules`（正则 → 替换）里，喂的是另一条
     // 抽取链（AI 抓书）。第一次打开这里时把它们搬过来 —— 否则用户「明明配过
@@ -56,6 +69,16 @@ class _CleanRulesPageState extends State<CleanRulesPage> {
         unawaited(ContentCleaner.savePersisted(List<String>.from(_rules)));
       }
     }
+  }
+
+  void _reloadRules() {
+    if (mounted) setState(() => _rules = List.of(ContentCleaner.userRules));
+  }
+
+  @override
+  void dispose() {
+    RecentDeletes.instance.restored.removeListener(_reloadRules);
+    super.dispose();
   }
 
   Future<bool> _persist() async {
@@ -108,38 +131,7 @@ class _CleanRulesPageState extends State<CleanRulesPage> {
         }
         return;
       }
-      if (!mounted) return;
-      // 删错了还能救回来：这是用户一条一条敲出来的东西。撤销时按原位置
-      // 插回（期间新增/删除了别的规则就夹到合法范围），且不重复插入。
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 3),
-          persist: false,
-          content: Text('已删除「$gone」'),
-          action: SnackBarAction(
-            label: '撤销',
-            onPressed: () {
-              if (!mounted || _rules.contains(gone)) return;
-              unawaited(() async {
-                if (_busy) return;
-                _busy = true;
-                try {
-                  final at = i.clamp(0, _rules.length);
-                  setState(() => _rules.insert(at, gone));
-                  final restored = await _persist();
-                  if (!restored && mounted) {
-                    setState(() => _rules.remove(gone));
-                    ContentCleaner.applyUserRules(List<String>.from(_rules));
-                  }
-                } finally {
-                  _busy = false;
-                  if (mounted) setState(() {});
-                }
-              }());
-            },
-          ),
-        ),
-      );
+      _rememberRule(gone, i);
     } finally {
       _busy = false;
       if (mounted) setState(() {});
@@ -396,18 +388,18 @@ class _AddRuleDialogState extends State<_AddRuleDialog> {
                 horizontal: 12,
                 vertical: 10,
               ),
-              border: OutlineInputBorder(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              border: ShapedInputBorder(
+                shape: Ios27Radii.shape(Ios27Radii.sm),
                 borderSide: BorderSide.none,
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              enabledBorder: ShapedInputBorder(
+                shape: Ios27Radii.shape(Ios27Radii.sm),
                 borderSide: err == null
                     ? BorderSide.none
                     : BorderSide(color: AppColors.danger, width: 1),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+              focusedBorder: ShapedInputBorder(
+                shape: Ios27Radii.shape(Ios27Radii.sm),
                 borderSide: BorderSide(
                   color: err == null ? AppColors.accent : AppColors.danger,
                   width: 1.2,

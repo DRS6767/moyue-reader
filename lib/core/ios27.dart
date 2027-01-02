@@ -8,6 +8,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 /// 系统色板（浅色 / 暗色）。
 ///
@@ -136,21 +137,21 @@ class AppleSquircle {
 /// 路径按 `(rect, 半径, topOnly)` 记忆化（见 [_path]）：这条路径要采
 /// 52 个点、每个点两次 `pow`，而书架一屏二十格封面滚动时每帧都要求一次。
 class _PathKey {
-  const _PathKey(this.rect, this.radius, this.topOnly);
+  const _PathKey(this.rect, this.corners, this.exponent);
 
   final Rect rect;
-  final double radius;
-  final bool topOnly;
+  final BorderRadius corners;
+  final double exponent;
 
   @override
   bool operator ==(Object other) =>
       other is _PathKey &&
-      other.radius == radius &&
-      other.topOnly == topOnly &&
+      other.corners == corners &&
+      other.exponent == exponent &&
       other.rect == rect;
 
   @override
-  int get hashCode => Object.hash(rect, radius, topOnly);
+  int get hashCode => Object.hash(rect, corners, exponent);
 }
 
 class AppleSquircleBorder extends OutlinedBorder {
@@ -159,85 +160,60 @@ class AppleSquircleBorder extends OutlinedBorder {
     this.radius = AppleSquircle.cell,
     this.exponent = AppleSquircle.exponent,
     this.topOnly = false,
+    this.corners,
   });
 
   final double radius;
   final double exponent;
   final bool topOnly;
+  final BorderRadius? corners;
 
   static double _signedPow(double v, double p) =>
       v == 0 ? 0 : (v > 0 ? 1 : -1) * math.pow(v.abs(), p).toDouble();
 
-  Path _path(Rect rect) {
-    final r = math.max(
-      0.0,
-      math.min(radius, math.min(rect.width, rect.height) / 2),
+  BorderRadius resolved(Size size) {
+    final all = corners ?? BorderRadius.all(Radius.circular(radius));
+    final limit = math.max(0.0, size.shortestSide / 2);
+    Radius fit(Radius r) => Radius.elliptical(
+      r.x.clamp(0.0, limit), r.y.clamp(0.0, limit),
     );
-    // 【为什么要缓存】这条路径是 4 段角弧 × 每段 13 点、还有 `pow` 调用，
-    // 一次约 52 次三角函数 + 52 次 `math.pow`。书架一屏二十格封面，滚动时
-    // 每个 `ClipPath` 每帧都要重算一次（`ShapeBorderClipper` 不缓存路径），
-    // 一轮就是上千次 `pow` —— 「划不动、不跟手」里纯 CPU 的那部分。
-    // 同一个 rect + 半径的路径是确定的，记下来即可（书架格子尺寸全场相同，
-    // 命中率接近 100%）。
-    final key = _PathKey(rect, r, topOnly);
-    final hit = _pathCache[key];
-    if (hit != null) return hit;
-    if (_pathCache.length > 32) _pathCache.clear();
-    final built = _buildPath(rect, r);
-    _pathCache[key] = built;
-    return built;
+    return BorderRadius.only(
+      topLeft: fit(all.topLeft), topRight: fit(all.topRight),
+      bottomLeft: topOnly ? Radius.zero : fit(all.bottomLeft),
+      bottomRight: topOnly ? Radius.zero : fit(all.bottomRight),
+    );
   }
 
-  /// 路径形状只由 rect / 半径 / 是否只圆上两角决定。
-  static final Map<_PathKey, Path> _pathCache = <_PathKey, Path>{};
+  static final _pathCache = <_PathKey, Path>{};
 
-  Path _buildPath(Rect rect, double r) {
-    final n = 2.0 / exponent;
-    final left = rect.left;
-    final top = rect.top;
-    final right = rect.right;
-    final bottom = rect.bottom;
-    final rb = topOnly ? 0.0 : r;
-    const steps = 12;
-
-    void corner(
-      Path p,
-      double cx,
-      double cy,
-      double cr,
-      double from,
-      double to,
-    ) {
-      if (cr <= 0) {
-        p.lineTo(cx + cr, cy);
-        return;
-      }
-      for (var i = 0; i <= steps; i++) {
-        final t = from + (to - from) * i / steps;
-        final x = cx + cr * _signedPow(math.cos(t), n);
-        final y = cy + cr * _signedPow(math.sin(t), n);
-        if (i == 0) {
-          p.lineTo(x, y);
-        } else {
-          p.lineTo(x, y);
-        }
+  Path _path(Rect rect, [double inset = 0]) {
+    final box = rect.deflate(inset);
+    if (box.isEmpty) return Path();
+    final outer = resolved(rect.size);
+    final radii = inset == 0 ? outer : Ios27Radii.insetCorners(
+      outer, EdgeInsets.all(inset), size: box.size, minimum: 0,
+    );
+    final key = _PathKey(box, radii, exponent);
+    final cached = _pathCache[key];
+    if (cached != null) return cached;
+    if (_pathCache.length >= 96) _pathCache.clear();
+    final path = Path()..moveTo(box.left + radii.topLeft.x, box.top);
+    void corner(Offset point, Radius r, int sx, int sy, int quadrant) {
+      final cx = point.dx - sx * r.x;
+      final cy = point.dy - sy * r.y;
+      for (var i = 0; i <= 12; i++) {
+        final angle = (quadrant + i / 12) * math.pi / 2;
+        path.lineTo(
+          cx + r.x * _signedPow(math.cos(angle), 2 / exponent),
+          cy + r.y * _signedPow(math.sin(angle), 2 / exponent),
+        );
       }
     }
-
-    final p = Path()..moveTo(left + r, top);
-    p.lineTo(right - r, top);
-    // 右上：-π/2 → 0
-    corner(p, right - r, top + r, r, -math.pi / 2, 0);
-    p.lineTo(right, bottom - rb);
-    // 右下：0 → π/2
-    corner(p, right - rb, bottom - rb, rb, 0, math.pi / 2);
-    p.lineTo(left + rb, bottom);
-    // 左下：π/2 → π
-    corner(p, left + rb, bottom - rb, rb, math.pi / 2, math.pi);
-    p.lineTo(left, top + r);
-    // 左上：π → 3π/2
-    corner(p, left + r, top + r, r, math.pi, 3 * math.pi / 2);
-    return p..close();
+    corner(box.topRight, radii.topRight, 1, -1, -1);
+    corner(box.bottomRight, radii.bottomRight, 1, 1, 0);
+    corner(box.bottomLeft, radii.bottomLeft, -1, 1, 1);
+    corner(box.topLeft, radii.topLeft, -1, -1, 2);
+    return _pathCache[key] = path..close();
   }
 
   @override
@@ -245,7 +221,7 @@ class AppleSquircleBorder extends OutlinedBorder {
 
   @override
   Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      _path(rect.deflate(side.strokeInset));
+      _path(rect, side.strokeInset);
 
   @override
   void paint(
@@ -257,7 +233,7 @@ class AppleSquircleBorder extends OutlinedBorder {
   }) {
     if (side == BorderSide.none || side.width <= 0) return;
     canvas.drawPath(
-      getOuterPath(rect, textDirection: textDirection),
+      _path(rect, -side.strokeOffset / 2),
       Paint()
         ..color = side.color
         ..style = PaintingStyle.stroke
@@ -272,6 +248,7 @@ class AppleSquircleBorder extends OutlinedBorder {
     double? exponent,
     bool? topOnly,
   }) => AppleSquircleBorder(
+    corners: corners,
     side: side ?? this.side,
     radius: radius ?? this.radius,
     exponent: exponent ?? this.exponent,
@@ -280,17 +257,24 @@ class AppleSquircleBorder extends OutlinedBorder {
 
   @override
   ShapeBorder scale(double t) => AppleSquircleBorder(
+    corners: corners == null ? null : corners! * t,
     side: side.scale(t),
     radius: radius * t,
     exponent: exponent,
     topOnly: topOnly,
   );
 
+  BorderRadius? _interpolate(AppleSquircleBorder other, double t) =>
+      corners == null && other.corners == null ? null : BorderRadius.lerp(
+        corners ?? BorderRadius.all(Radius.circular(radius)),
+        other.corners ?? BorderRadius.all(Radius.circular(other.radius)), t);
+
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
     if (a is AppleSquircleBorder) {
       return AppleSquircleBorder(
         side: BorderSide.lerp(a.side, side, t),
+        corners: a._interpolate(this, t),
         radius: a.radius + (radius - a.radius) * t,
         exponent: a.exponent + (exponent - a.exponent) * t,
         topOnly: t < 0.5 ? a.topOnly : topOnly,
@@ -304,6 +288,7 @@ class AppleSquircleBorder extends OutlinedBorder {
     if (b is AppleSquircleBorder) {
       return AppleSquircleBorder(
         side: BorderSide.lerp(side, b.side, t),
+        corners: _interpolate(b, t),
         radius: radius + (b.radius - radius) * t,
         exponent: exponent + (b.exponent - exponent) * t,
         topOnly: t < 0.5 ? topOnly : b.topOnly,
@@ -313,13 +298,14 @@ class AppleSquircleBorder extends OutlinedBorder {
   }
 
   @override
-  int get hashCode => Object.hash(side, radius, exponent, topOnly);
+  int get hashCode => Object.hash(side, radius, exponent, topOnly, corners);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AppleSquircleBorder &&
           other.side == side &&
+          other.corners == corners &&
           other.radius == radius &&
           other.exponent == exponent &&
           other.topOnly == topOnly;
@@ -345,6 +331,39 @@ class Ios27Radii {
   static const double alert = AppleSquircle.alert;
   static const double sheetBottom = AppleSquircle.sheetBottom;
   static const double pill = 999;
+
+  /// 输入父形状的实际半径和从外沿量到外沿的距离。描边已算在距离内。
+  static double inner(double outer, double inset, {double minimum = 4,
+      double shortSide = double.infinity}) =>
+      math.min(math.max(0, shortSide / 2), math.max(minimum, outer - inset));
+
+  /// 横竖内缩不一致时分别扣减 x/y 半轴，保留每角原有的曲率中心。
+  /// 传入上一次的返回值即可逐层推导。方角（如半屏弹层底部）保持方角。
+  static BorderRadius insetCorners(BorderRadius outer, EdgeInsets insets,
+      {required Size size, double minimum = 4}) {
+    Radius inset(Radius r, double dx, double dy) => r == Radius.zero
+        ? Radius.zero : Radius.elliptical(
+          inner(r.x, dx, minimum: minimum, shortSide: size.shortestSide),
+          inner(r.y, dy, minimum: minimum, shortSide: size.shortestSide),
+        );
+    return BorderRadius.only(
+      topLeft: inset(outer.topLeft, insets.left, insets.top),
+      topRight: inset(outer.topRight, insets.right, insets.top),
+      bottomLeft: inset(outer.bottomLeft, insets.left, insets.bottom),
+      bottomRight: inset(outer.bottomRight, insets.right, insets.bottom),
+    );
+  }
+
+  static AppleSquircleBorder nested(double outer, EdgeInsets insets,
+      {double minimum = 4, Size parent = Size.infinite}) {
+    final corners = AppleSquircleBorder(radius: outer).resolved(parent);
+    return AppleSquircleBorder(corners: insetCorners(corners, insets,
+        size: insets.deflateSize(parent), minimum: minimum));
+  }
+
+  static ShapedInputBorder field(double radius) => ShapedInputBorder(
+    shape: shape(radius), borderSide: BorderSide.none,
+  );
 
   static BorderRadius radius(double r) => BorderRadius.circular(r);
 
@@ -572,6 +591,26 @@ class Ios27Motion {
   static const Cubic standard = Cubic(0.4, 0.0, 0.2, 1.0);
   static const Cubic sheet = Cubic(0.32, 0.72, 0.0, 1.0);
 
+  /// A critically damped spring reaches the endpoint without crossing it
+  /// when the initial velocity towards it does not exceed ω × distance.
+  static final control = SpringDescription.withDampingRatio(
+    mass: 1, stiffness: 625, ratio: 1,
+  );
+
+  static void settle(AnimationController controller, double target,
+      {required bool reduced, double? velocity}) {
+    final delta = target - controller.value;
+    if (reduced || delta.abs() < 0.0001) {
+      controller.value = target;
+      return;
+    }
+    final speed = velocity ?? controller.velocity;
+    final limit = delta * math.sqrt(control.stiffness / control.mass);
+    controller.animateWith(SpringSimulation(control, controller.value,
+        target, delta > 0 ? math.min(speed, limit) : math.max(speed, limit),
+        snapToEnd: true));
+  }
+
   static const Duration fast = Duration(milliseconds: 100);
   static const Duration base = Duration(milliseconds: 300);
   static const Duration slow = Duration(milliseconds: 380);
@@ -606,5 +645,26 @@ class Ios27ScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
-      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+      MediaQuery.maybeDisableAnimationsOf(context) == true
+          ? const ClampingScrollPhysics(parent: RangeMaintainingScrollPhysics())
+          : const ReaderListPhysics(parent: RangeMaintainingScrollPhysics());
+}
+
+/// Keep Flutter's single ballistic simulation and gesture arbitration, including
+/// pull-to-refresh and direct recapture. Only adjust outward edge resistance.
+class ReaderListPhysics extends BouncingScrollPhysics {
+  const ReaderListPhysics({super.parent});
+
+  @override
+  ReaderListPhysics applyTo(ScrollPhysics? ancestor) =>
+      ReaderListPhysics(parent: buildParent(ancestor));
+
+  @override
+  double frictionFactor(double overscrollFraction) {
+    final remaining = 1 - overscrollFraction.clamp(0.0, 1.0);
+    return 0.52 * remaining * remaining * remaining;
+  }
+
+  @override
+  SpringDescription get spring => Ios27Motion.control;
 }

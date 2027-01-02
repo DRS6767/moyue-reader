@@ -985,9 +985,9 @@ class _ShelfPageState extends State<ShelfPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: on ? AppColors.accentSoft : AppColors.surfaceAlt,
-            borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+            shape: Ios27Radii.shape(Ios27Radii.pill),
           ),
           child: Text(
             label,
@@ -1964,7 +1964,7 @@ Widget _shelfSheetTile(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
       child: Row(
         children: [
-          Icon(
+          IosIcon(
             icon,
             size: 20,
             color: danger ? AppColors.danger : AppColors.inkSoft,
@@ -2852,7 +2852,7 @@ class _ShelfListCell extends StatelessWidget {
       width: 44,
       height: 58,
       referer: item.book.bookUrl,
-      radius: 8,
+      radius: Ios27Radii.inner(Ios27Radii.md, 10),
       cellWidth: 44,
       order: order,
     );
@@ -2860,7 +2860,7 @@ class _ShelfListCell extends StatelessWidget {
     if (!sharedCover) return cover;
     return SharedOrigin(
       tag: SharedTag.shelfListCell(item.book.id),
-      radius: 8,
+      radius: Ios27Radii.inner(Ios27Radii.md, 10),
       child: Hero(
         tag: SharedTag.shelfListCover(item.book.id),
         flightShuttleBuilder: heroFlightCover,
@@ -2899,7 +2899,7 @@ class _ImportRow extends StatelessWidget {
               width: 44,
               height: 58,
               decoration: ShapeDecoration(
-                shape: Ios27Radii.shape(8),
+                shape: Ios27Radii.shape(Ios27Radii.inner(Ios27Radii.md, 10)),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -3178,7 +3178,7 @@ class _ContinueCard extends StatelessWidget {
             // tag 必须带自己的前缀，否则同一页里出现两个同 tag 的 Hero。
             SharedOrigin(
               tag: SharedTag.shelfContinueCell(item.book.id),
-              radius: _shelfCoverRadius,
+              radius: Ios27Radii.inner(Ios27Radii.lg, 16),
               child: Hero(
                 tag: SharedTag.shelfContinueCover(item.book.id),
                 flightShuttleBuilder: heroFlightCover,
@@ -3191,7 +3191,7 @@ class _ContinueCard extends StatelessWidget {
                   width: 52,
                   height: 72,
                   referer: item.book.bookUrl,
-                  radius: _shelfCoverRadius,
+                  radius: Ios27Radii.inner(Ios27Radii.lg, 16),
                   // 固定 52dp，直接给档位，省掉一次 LayoutBuilder 回调。
                   cellWidth: 52,
                   // 续读卡永远排在最前：让它的封面先出图。
@@ -3245,8 +3245,8 @@ class _ContinueCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: Ios27Radii.radius(2),
+                  ClipPath(
+                    clipper: Ios27Radii.clipper(2),
                     child: _FlatProgress(
                       value: progress,
                       height: 4,

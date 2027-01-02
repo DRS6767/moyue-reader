@@ -408,6 +408,7 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
 
   Future<void> _submitSearch([String? keyword]) async {
     final q = (keyword ?? _searchController.text).trim();
+    if (_searching && q == _lastSubmittedQuery) return;
     if (q.isEmpty) return;
     _suggestTimer?.cancel();
     _searchController.text = q;
@@ -482,6 +483,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
   Future<void> _switchSearchType(int type) async {
     if (type == _searchType) return;
     setState(() {
+      _searchSeq++;
+      _loadingMore = false;
+      _searching = false;
       _searchType = type;
       _results = const <FanqieBookItem>[];
       _cursor = '';
@@ -913,7 +917,10 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
               style: T.body.copyWith(fontSize: 14),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: '小说 / 听书 / 漫画 / 短剧',
@@ -1305,9 +1312,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.accentSoft,
-                borderRadius: Ios27Radii.radius(10),
+                shape: Ios27Radii.shape(10),
               ),
               child: Text(
                 '已匹配作者「${authorMatches.take(2).join('、')}」，优先展示其作品',
@@ -1372,9 +1379,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           Container(
             width: 58,
             height: 58,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: AppColors.accentSoft,
-              borderRadius: Ios27Radii.radius(18),
+              shape: Ios27Radii.shape(18),
             ),
             child: Icon(IosIcons.qr_code_2_rounded,
                 color: AppColors.accent, size: 30),
@@ -1411,9 +1418,9 @@ class _FanqieStorePageState extends State<FanqieStorePage> {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: AppColors.accentSoft,
-              borderRadius: Ios27Radii.radius(14),
+              shape: Ios27Radii.shape(14),
             ),
             child: Icon(IosIcons.person_rounded,
                 color: AppColors.accent, size: 22),
@@ -1761,9 +1768,9 @@ class _LoadingBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surface.withValues(alpha: 0.55),
-        borderRadius: Ios27Radii.radius(18),
+        shape: Ios27Radii.shape(18),
       ),
       child: const Center(
         child: SizedBox(
@@ -1824,9 +1831,9 @@ class _TypeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.accentSoft,
-        borderRadius: Ios27Radii.radius(8),
+        shape: Ios27Radii.shape(8),
       ),
       child: Text(
         label,
@@ -2079,9 +2086,9 @@ class _MetaSheet extends StatelessWidget {
             child: Container(
               width: 42,
               height: 5,
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: AppColors.line,
-                borderRadius: Ios27Radii.radius(999),
+                shape: Ios27Radii.shape(999),
               ),
             ),
           ),
@@ -2122,9 +2129,9 @@ class _MetaSheet extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: AppColors.accentSoft,
-              borderRadius: Ios27Radii.radius(14),
+              shape: Ios27Radii.shape(14),
             ),
             child: Row(
               children: <Widget>[

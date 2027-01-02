@@ -7,6 +7,7 @@
 /// 重新生成会给同一轮再加一个分支，UI 上可以前后切换。见 `session.dart`。
 library;
 
+import '../../core/recent_deletes.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -311,7 +312,16 @@ class SessionStore extends ChangeNotifier {
     final s = byId(sessionId);
     if (s == null) return;
     if (turnIndex < 0 || turnIndex >= s.turns.length) return;
-    s.turns.removeAt(turnIndex);
+    final removed = s.turns.removeAt(turnIndex);
+    RecentDeletes.instance.record('对话轮次', () async {
+      final session = byId(sessionId);
+      if (session == null) throw StateError('请先恢复会话');
+      if (!session.turns.contains(removed)) {
+        session.turns.insert(turnIndex.clamp(0, session.turns.length), removed);
+      }
+      notifyListeners();
+      await _persist(session);
+    });
     s.updatedAt = DateTime.now().millisecondsSinceEpoch;
     notifyListeners();
     await _persist(s);
@@ -365,12 +375,16 @@ class SessionStore extends ChangeNotifier {
   }
 
   Future<void> deleteSession(String id) async {
-    _sessions.removeWhere((s) => s.id == id);
+    final removed = byId(id);
+    if (removed == null) return;
+    final index = _sessions.indexOf(removed);
+    _sessions.remove(removed);
     if (_current?.id == id) _current = null;
     // 先把界面状态通知出去：摘要清理只是附带动作，失败也不能让会话
     // 在列表里删不掉。
     notifyListeners();
     // 摘要跟着会话走：会话没了，摘要留着就是纯垃圾（还会被同名新会话误用）。
+    final summary = await ContextSummaryStore.instance.get(id);
     try {
       await ContextSummaryStore.instance.drop(id);
     } catch (_) {}
@@ -381,6 +395,14 @@ class SessionStore extends ChangeNotifier {
       final f = File('${_dir!.path}/$id.json');
       if (await f.exists()) await f.delete();
     } catch (_) {}
+    RecentDeletes.instance.record('AI 会话', () async {
+      if (byId(id) != null && byId(id) != removed) throw StateError('会话已存在');
+      if (byId(id) == null) _sessions.insert(index.clamp(0, _sessions.length), removed);
+      _current ??= removed;
+      if (summary != null) await ContextSummaryStore.instance.put(id, summary);
+      notifyListeners();
+      await _persist(removed);
+    });
   }
 
   /// 测试隔离：清空内存状态、等在途写盘结束、回到未加载状态。
@@ -400,8 +422,23 @@ class SessionStore extends ChangeNotifier {
     final s = _current;
     if (s == null) return;
     // 清空历史 = 摘要所依据的内容不存在了，顺手丢掉。
+    final summary = await ContextSummaryStore.instance.get(s.id);
+    final old = List.of(s.turns);
+    final title = s.title;
     await ContextSummaryStore.instance.drop(s.id);
     s.turns.clear();
+    if (old.isNotEmpty) {
+      RecentDeletes.instance.record('AI 会话内容', () async {
+        if (byId(s.id) != s) throw StateError('请先恢复会话');
+        if (s.turns.isEmpty) s.title = title;
+        s.turns.insertAll(0, old.where((turn) => !s.turns.contains(turn)).toList());
+        if (summary != null && s.turns.length == old.length) {
+          await ContextSummaryStore.instance.put(s.id, summary);
+        }
+        notifyListeners();
+        await _persist(s);
+      });
+    }
     s.title = '新对话';
     s.updatedAt = DateTime.now().millisecondsSinceEpoch;
     notifyListeners();

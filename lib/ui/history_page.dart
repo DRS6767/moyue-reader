@@ -615,9 +615,10 @@ class _HistoryTile extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                ClipRRect(
-                  borderRadius: Ios27Radii.radius(Ios27Radii.sm),
+                ClipPath(
+                  clipper: Ios27Radii.clipper(Ios27Radii.sm),
                   child: Cover(
+                  radius: Ios27Radii.inner(Ios27Radii.md, 10),
                     url: entry.coverUrl,
                     title: entry.title,
                     width: 44,
@@ -706,8 +707,8 @@ class _HistoryTile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                  ClipPath(
+                    clipper: Ios27Radii.clipper(Ios27Radii.xs),
                     child: LinearProgressIndicator(
                       value: entry.progress,
                       minHeight: 3,

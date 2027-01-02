@@ -9,6 +9,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../ui/ios27/spring_slider.dart';
+
 import '../../core/bus.dart' show toast;
 import '../../core/ios27.dart';
 import '../../core/layout.dart';
@@ -926,7 +928,7 @@ class _AssistantSettingsPageState extends State<AssistantSettingsPage> {
             inactiveTrackColor: AppColors.line,
             thumbColor: Colors.white,
           ),
-          child: Slider(
+          child: SpringSlider(
             value: value.clamp(min, max),
             min: min,
             max: max,
@@ -1634,7 +1636,7 @@ class _ProfileEditPageState extends State<_ProfileEditPage> {
                           padding: const EdgeInsets.all(4),
                           constraints: const BoxConstraints(),
                           tooltip: '拉取模型列表（可多选，一次加多份档案）',
-                          icon: Icon(
+                          icon: IosIcon(
                             IosIcons.download_rounded,
                             size: 16,
                             color: AppColors.accent,

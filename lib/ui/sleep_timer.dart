@@ -15,6 +15,8 @@ import 'package:moyue_reader/ui/ios27/icons.dart';
 
 import 'package:flutter/material.dart';
 
+import 'ios27/spring_slider.dart';
+
 import '../core/theme.dart';
 import 'motion/rolling_number.dart';
 import 'motion/stagger.dart';
@@ -112,7 +114,7 @@ class _SleepTimerControlState extends State<SleepTimerControl> {
             inactiveTrackColor: AppColors.line,
             thumbColor: active ? AppColors.accent : AppColors.inkSoft,
           ),
-          child: Slider(
+          child: SpringSlider(
             min: 1,
             max: kSleepMaxMinutes.toDouble(),
             // 未设置时停在 30 分钟，拖一下就直接生效
@@ -187,7 +189,7 @@ class _SleepTimerControlState extends State<SleepTimerControl> {
           color: AppColors.surfaceAlt,
           shape: Ios27Radii.shape(Ios27Radii.sm),
         ),
-        child: Icon(icon, size: 15, color: AppColors.ink),
+        child: IosIcon(icon, size: 15, color: AppColors.ink),
       ),
     );
   }

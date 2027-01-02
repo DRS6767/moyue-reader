@@ -473,7 +473,7 @@ class _DetailPageState extends State<DetailPage> {
               onTap: _cacheAll,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                child: Icon(IosIcons.download_rounded, size: 19),
+                child: IosIcon(IosIcons.download_rounded, size: 19),
               ),
             ),
           if (widget.alternatives.length > 1)
@@ -842,7 +842,7 @@ class _DetailPageState extends State<DetailPage> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
+                                    IosIcon(
                                       IosIcons.star_rounded,
                                       size: 12,
                                       color: AppColors.accent,
@@ -902,11 +902,11 @@ class _DetailPageState extends State<DetailPage> {
                                 horizontal: 9,
                                 vertical: 4,
                               ),
-                              decoration: BoxDecoration(
+                              decoration: ShapeDecoration(
                                 color: n > 0
                                     ? AppColors.accentSoft
                                     : AppColors.surfaceAlt,
-                                borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                                shape: Ios27Radii.shape(Ios27Radii.xs),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -1220,8 +1220,8 @@ class _DetailPageState extends State<DetailPage> {
                     Text('下载中 $_cacheDone / $_cacheTotal', style: T.caption),
                     SizedBox(width: 10),
                     Expanded(
-                      child: ClipRRect(
-                        borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                      child: ClipPath(
+                        clipper: Ios27Radii.clipper(Ios27Radii.xs),
                         child: LinearProgressIndicator(
                           value: _cacheTotal == 0
                               ? 0

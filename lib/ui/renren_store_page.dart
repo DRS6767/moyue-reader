@@ -120,6 +120,12 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
 
   Future<void> _submitSearch([String? keyword]) async {
     final key = (keyword ?? _searchController.text).trim();
+    if (_searching && key == _lastSubmittedQuery) return;
+    if (key.length < 2) {
+      ++_searchSeq;
+      _searching = false;
+      _loadingMore = false;
+    }
     if (key.isEmpty) {
       setState(() {
         _searchNotice = '请输入作者或书名';
@@ -311,10 +317,9 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
   Widget _buildSearchField() {
     return Container(
       height: 42,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surfaceAlt,
-        borderRadius: Ios27Radii.radius(14),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.45)),
+        shape: Ios27Radii.shape(14).copyWith(side: BorderSide(color: AppColors.line.withValues(alpha: 0.45))),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
@@ -330,7 +335,10 @@ class _RenrenStorePageState extends State<RenrenStorePage> {
               style: T.body.copyWith(fontSize: 14),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: '作者 / 书名（至少 2 个字）',
@@ -625,9 +633,9 @@ class _RrLoadingBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: AppColors.surface.withValues(alpha: 0.55),
-        borderRadius: Ios27Radii.radius(18),
+        shape: Ios27Radii.shape(18),
       ),
       child: const Center(
         child: SizedBox(
@@ -735,10 +743,9 @@ class _RrBookRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: AppColors.surface,
-          borderRadius: Ios27Radii.radius(16),
-          border: Border.all(color: AppColors.line.withValues(alpha: 0.35)),
+          shape: Ios27Radii.shape(16).copyWith(side: BorderSide(color: AppColors.line.withValues(alpha: 0.35))),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

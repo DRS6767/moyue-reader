@@ -7,7 +7,6 @@ library;
 import 'dart:ui' show ColorFilter, ImageFilter;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassIconButton;
 
@@ -89,34 +88,38 @@ class _IosPressableState extends State<IosPressable>
   /// 没按下时 build 连 `AnimatedBuilder` 都不挂（少一层 widget + 一个监听）。
   AnimationController? _scale;
 
-  AnimationController _ensure() {
-    final old = _scale;
-    if (old != null) return old;
-    return _scale = AnimationController.unbounded(vsync: this, value: 1.0);
+  // Keep the child's element (including any nested recognizer) across the
+  // lazy insertion of feedback widgets on the first pointer-down.
+  final _content = GlobalKey();
+  int? _pointer;
+  Offset _origin = Offset.zero;
+  bool get _enabled => widget.onTap != null || widget.onLongPress != null;
+
+  void _down(PointerDownEvent event) {
+    if (!_enabled || _pointer != null || event.buttons != 1) return;
+    _pointer = event.pointer;
+    _origin = event.position;
+    final c = _scale ??= AnimationController(vsync: this);
+    setState(() {});
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    // Give feedback even on a tap shorter than the gesture arena's timeout.
+    if (c.value < 0.35) c.value = 0.35;
+    Ios27Motion.settle(c, 1, reduced: reduced);
   }
 
-  void _to(double target) {
-    final c = _scale;
-    if (c == null) {
-      // 还没按过：松手 / 取消（target == 1.0）时无事可做，不建控制器。
-      if (target == 1.0) return;
-      final created = _ensure();
-      // 让下一次 build 把 `AnimatedBuilder` 挂上，再从 1.0 弹到按下值。
-      setState(() {});
-      created.animateWith(
-        SpringSimulation(
-          Ios27Motion.spring,
-          created.value,
-          target,
-          created.velocity,
-        ),
-      );
-      return;
+  void _release([PointerEvent? event]) {
+    if (_pointer == null || event != null && event.pointer != _pointer) return;
+    _pointer = null;
+    Ios27Motion.settle(_scale!, 0, reduced: MediaQuery.disableAnimationsOf(context));
+  }
+
+  @override
+  void didUpdateWidget(IosPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_enabled) {
+      _pointer = null;
+      _scale?.value = 0;
     }
-    if (!c.isAnimating && c.value == target) return;
-    c.animateWith(
-      SpringSimulation(Ios27Motion.spring, c.value, target, c.velocity),
-    );
   }
 
   @override
@@ -128,7 +131,7 @@ class _IosPressableState extends State<IosPressable>
   @override
   Widget build(BuildContext context) {
     ThemeScope.watch(context);
-    final active = widget.onTap != null || widget.onLongPress != null;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final scale = _scale;
 
     // 触感只在动作真正发生时给一次（与按压弹簧同帧）：
@@ -145,24 +148,38 @@ class _IosPressableState extends State<IosPressable>
       widget.onLongPress?.call();
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: active ? (_) => _to(widget.pressedScale) : null,
-      onTapUp: active ? (_) => _to(1.0) : null,
-      onTapCancel: active ? () => _to(1.0) : null,
-      onLongPress: widget.onLongPress == null ? null : fireLongPress,
-      onTap: widget.onTap == null ? null : fireTap,
-      // 没按过就直出 child，不挂 AnimatedBuilder。
-      child: scale == null
-          ? widget.child
-          : AnimatedBuilder(
-              animation: scale,
-              builder: (_, child) => Transform.scale(
-                scale: scale.value.clamp(0.90, 1.04),
-                child: child,
+    final content = KeyedSubtree(key: _content, child: widget.child);
+    return Listener(
+      onPointerDown: _down,
+      onPointerUp: _release,
+      onPointerCancel: _release,
+      onPointerMove: (e) {
+        if ((e.position - _origin).distance > 18) _release(e);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapCancel: _enabled ? _release : null,
+        onLongPress: widget.onLongPress == null ? null : fireLongPress,
+        onTap: widget.onTap == null ? null : fireTap,
+        child: scale == null ? content : AnimatedBuilder(
+          animation: scale,
+          builder: (_, child) {
+            final p = scale.value;
+            return Transform.scale(
+              transformHitTests: false,
+              scale: reduced ? 1 : 1 - (1 - widget.pressedScale) * p,
+              child: p == 0 ? child : ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  Ios27Colors.scrim.withValues(alpha: 0.11 * p),
+                  BlendMode.srcATop,
+                ),
+                child: child!,
               ),
-              child: widget.child,
-            ),
+            );
+          },
+          child: content,
+        ),
+      ),
     );
   }
 }
@@ -434,7 +451,7 @@ class IosGroupSeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 58),
+    padding: const EdgeInsets.only(left: Ios27Spacing.cell * 2 + 28),
     child: Container(height: 0.5, color: AppColors.line),
   );
 }
@@ -444,6 +461,7 @@ class IosIconTile extends StatelessWidget {
   final IconData icon;
   final Color? tint;
   final double boxSize;
+  final OutlinedBorder? shape;
   final double iconSize;
 
   const IosIconTile(
@@ -451,6 +469,7 @@ class IosIconTile extends StatelessWidget {
     super.key,
     this.tint,
     this.boxSize = 36,
+    this.shape,
     this.iconSize = 19,
   });
 
@@ -464,7 +483,7 @@ class IosIconTile extends StatelessWidget {
       alignment: Alignment.center,
       decoration: ShapeDecoration(
         // 图标方块：比 App 图标更方一点，11pt 圆角与 RiseDiary 对齐。
-        shape: Ios27Radii.shape(11),
+        shape: shape ?? Ios27Radii.shape(AppleSquircle.radiusFor(boxSize)),
         color:
             tint ??
             (dark ? Ios27Colors.iconTintDark : Ios27Colors.iconTintLight),
@@ -502,7 +521,7 @@ class IosCell extends StatelessWidget {
       onTap: onTap,
       pressedScale: 0.985,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: Ios27Spacing.cell, vertical: 15),
         child: LayoutBuilder(
           builder: (context, box) {
             // 右侧文案最多占半行，超出截断。
@@ -520,7 +539,9 @@ class IosCell extends StatelessWidget {
                 : 240.0;
             return Row(
               children: [
-                IosIconTile(icon, boxSize: 28, iconSize: 17),
+                IosIconTile(icon, boxSize: 28, iconSize: 17,
+                  shape: Ios27Radii.nested(Ios27Radii.lg,
+                    const EdgeInsets.symmetric(horizontal: Ios27Spacing.cell, vertical: 15))),
                 const SizedBox(width: Ios27Spacing.cell),
                 Expanded(
                   child: Column(
@@ -698,8 +719,8 @@ class IosPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(
-              icon,
+            IosIcon(
+              icon!,
               size: 15,
               color: active ? Colors.white : AppColors.inkSoft,
             ),
@@ -816,15 +837,9 @@ class _IosSegmentedState<T> extends State<IosSegmented<T>>
   void didUpdateWidget(covariant IosSegmented<T> old) {
     super.didUpdateWidget(old);
     final target = _index.toDouble();
-    if (_slide.value != target) {
-      _slide.animateWith(
-        SpringSimulation(
-          Ios27Motion.expressiveSpring,
-          _slide.value,
-          target,
-          _slide.velocity,
-        ),
-      );
+    if (old.groupValue != widget.groupValue || old.values != widget.values) {
+      Ios27Motion.settle(_slide, target,
+          reduced: MediaQuery.disableAnimationsOf(context));
     }
   }
 
@@ -899,7 +914,7 @@ class _IosSegmentedState<T> extends State<IosSegmented<T>>
                     },
                     pressedScale: 0.96,
                     child: Center(
-                      child: Row(
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (widget.icon != null &&
@@ -923,7 +938,7 @@ class _IosSegmentedState<T> extends State<IosSegmented<T>>
                             ),
                           ),
                         ],
-                      ),
+                      )),
                     ),
                   ),
                 ),
@@ -963,15 +978,16 @@ class GlasmioHeaderAction extends StatelessWidget {
     // 避免顶部动作钮比返回键小一圈、玻璃高光显得局促。
     final hit = size < Ios27Sizes.headerAction ? Ios27Sizes.headerAction : size;
     final button = GlassIconButton(
-      icon: Icon(icon, size: Ios27Sizes.iconLg),
+      icon: IosIcon(icon, size: Ios27Sizes.iconLg),
       iconSize: Ios27Sizes.iconLg,
       iconColor: iconColor ?? AppColors.ink,
       size: hit,
       useOwnLayer: true,
-      onPressed: onTap ?? () {},
+      onPressed: onTap,
     );
     return Semantics(
       button: true,
+      enabled: onTap != null,
       label: semanticLabel,
       child: semanticLabel == null
           ? button
@@ -1014,7 +1030,7 @@ class GlasmioCapsuleAction extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 15, color: AppColors.inkSoft),
+              IosIcon(icon!, size: 15, color: AppColors.inkSoft),
               const SizedBox(width: 5),
             ],
             Text(
@@ -1087,7 +1103,7 @@ class _GlasmioSearchBarState extends State<GlasmioSearchBar> {
         children: [
           Positioned.fill(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Ios27Motion.fast,
               curve: Curves.fastOutSlowIn,
               decoration: ShapeDecoration(
                 shape: Ios27Radii.shape(Ios27Radii.pill),
@@ -1117,7 +1133,10 @@ class _GlasmioSearchBarState extends State<GlasmioSearchBar> {
                       cursorColor: AppColors.accent,
                       decoration: InputDecoration(
                         isDense: true,
+                        filled: false,
                         border: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        enabledBorder: InputBorder.none,
                         hintText: widget.hintText,
                         hintStyle: Ios27Type.body.copyWith(
                           fontSize: 17,

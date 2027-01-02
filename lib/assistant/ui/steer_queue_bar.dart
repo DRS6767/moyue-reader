@@ -143,7 +143,7 @@ class _BubbleState extends State<_Bubble> {
         padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
         decoration: ShapeDecoration(
           color: AppColors.surface,
-          shape: Ios27Radii.shape(Ios27Radii.sm)
+          shape: Ios27Radii.nested(Ios27Radii.md, const EdgeInsets.symmetric(horizontal: 6.5, vertical: 7.5))
               .copyWith(side: BorderSide(color: AppColors.line, width: 0.5)),
         ),
         child: Row(
@@ -275,7 +275,7 @@ class _BubbleState extends State<_Bubble> {
           onTap: () => SteerQueue.instance.sendNow(it.id),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(
+            child: IosIcon(
               IosIcons.play_arrow_rounded,
               size: 16,
               color: AppColors.accent,

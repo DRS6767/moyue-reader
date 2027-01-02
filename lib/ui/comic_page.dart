@@ -2655,7 +2655,7 @@ class _ComicPageState extends State<ComicPage> {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              Icon(icon, size: 21, color: Colors.white.withValues(alpha: 0.86)),
+              IosIcon(icon, size: 21, color: Colors.white.withValues(alpha: 0.86)),
               const SizedBox(height: 5),
               Text(
                 label,

@@ -10,12 +10,14 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import '../../core/haptics.dart';
 import '../../core/ios27.dart';
 import '../../core/theme.dart';
+import '../ios27/spring_slider.dart';
 import 'glass_motion.dart';
 import 'glass_surface.dart';
 import 'lens.dart';
@@ -527,130 +529,121 @@ class GlassToggle extends StatefulWidget {
 }
 
 class _GlassToggleState extends State<GlassToggle>
-    with TickerProviderStateMixin {
-  static const double _trackW = 64;
-  static const double _trackH = 28;
-  static const double _knobW = 40;
-  static const double _knobH = 24;
-  static const double _dragWidth = 20;
-
-  bool _didDrag = false;
-
-  late final DampedDrag _drag = DampedDrag(
-    vsync: this,
-    minValue: 0,
-    maxValue: 1,
-    initialValue: widget.value ? 1 : 0,
-    pressedScale: 1.5,
-    onDragStopped: () {
-      if (_didDrag) {
-        _didDrag = false;
-        final next = _drag.targetValue >= 0.5;
-        if (next != widget.value) {
-          AppHaptics.light();
-          widget.onChanged?.call(next);
-        }
-      } else {
-        final next = !widget.value;
-        AppHaptics.light();
-        widget.onChanged?.call(next);
-      }
-    },
+    with SingleTickerProviderStateMixin {
+  static const _trackW = 64.0;
+  static const _trackH = 28.0;
+  static const _knobW = 40.0;
+  static const _gap = 2.0;
+  static const _travel = _trackW - _knobW - 2 * _gap;
+  late final _position = AnimationController(
+    vsync: this, value: widget.value ? 1 : 0,
   );
+  bool _dragging = false;
+  bool _cancelled = false;
+  bool get _enabled => widget.onChanged != null;
+  double get _direction => Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+
+  void _settle(bool value, [double? velocity]) {
+    Ios27Motion.settle(_position, value ? 1 : 0,
+      reduced: MediaQuery.disableAnimationsOf(context), velocity: velocity);
+  }
+
+  void _commit(bool value, [double? velocity]) {
+    _dragging = false;
+    _settle(value, velocity);
+    if (!_enabled || value == widget.value) return;
+    AppHaptics.tick();
+    widget.onChanged!(value);
+    // A controlled toggle may be rejected by its owner (e.g. permissions).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_dragging && widget.value != value) _settle(widget.value);
+    });
+  }
+
+  void _cancel() {
+    _cancelled = true;
+    _dragging = false;
+    _settle(widget.value);
+  }
 
   @override
   void didUpdateWidget(covariant GlassToggle old) {
     super.didUpdateWidget(old);
-    if (old.value != widget.value) {
-      _drag.animateToValue(widget.value ? 1 : 0);
+    if (!_enabled || old.value != widget.value) {
+      if (!_enabled) return _cancel();
+      if (!_dragging) _settle(widget.value);
     }
   }
 
   @override
   void dispose() {
-    _drag.dispose();
+    _position.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ThemeScope.watch(context);
-    final dark = AppColors.isDark;
-    // 开关打开固定系统绿（不随强调色变），取值走设计令牌。
-    final accent = dark
-        ? Ios27Colors.switchGreenDark
-        : Ios27Colors.switchGreenLight;
-    final trackColor = dark
-        ? const Color(0xFF787880).withValues(alpha: 0.36)
-        : const Color(0xFF787878).withValues(alpha: 0.2);
-
-    return AnimatedBuilder(
-      animation: _drag,
-      builder: (context, _) {
-        final fraction = _drag.value.clamp(0.0, 1.0);
-
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => _drag.press(),
-          onTapUp: (_) {
-            _didDrag = false;
-            _drag.release();
-          },
-          onTapCancel: () => _drag.release(),
-          onHorizontalDragStart: (_) => _drag.press(),
-          onHorizontalDragUpdate: (d) {
-            _didDrag = true;
-            _drag.updateValue(_drag.targetValue + d.delta.dx / _dragWidth);
-          },
-          onHorizontalDragEnd: (_) {
-            final target = _drag.targetValue >= 0.5 ? 1.0 : 0.0;
-            _drag.animateToValue(target);
-          },
-          child: SizedBox(
-            width: _trackW,
-            height: _trackH,
-            child: Stack(
-              children: [
-                // 轨道：灰 → 绿的实色胶囊。
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      shape: StadiumBorder(),
-                      color: Color.lerp(trackColor, accent, fraction),
-                    ),
+    final accent = AppColors.isDark
+        ? Ios27Colors.switchGreenDark : Ios27Colors.switchGreenLight;
+    final track = AppColors.inkSoft.withValues(alpha: AppColors.isDark ? 0.36 : 0.2);
+    final media = MediaQuery.of(context);
+    void tap() => _commit(!widget.value);
+    // Keep the existing 64×28 visual. A 20dp travel cannot use Android's
+    // default 18dp horizontal slop. A vertical scroll never commits a tap.
+    return Semantics(
+      toggled: widget.value, enabled: _enabled, onTap: _enabled ? tap : null,
+      child: MediaQuery(
+        data: media.copyWith(gestureSettings: const DeviceGestureSettings(touchSlop: 3)),
+        child: Listener(
+          onPointerDown: (_) => _cancelled = false,
+          onPointerCancel: (_) => _cancel(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque, excludeFromSemantics: true,
+            onTap: _enabled ? tap : null,
+            dragStartBehavior: DragStartBehavior.down,
+            onHorizontalDragStart: !_enabled ? null : (_) {
+              _position.stop();
+              _dragging = true;
+            },
+            onHorizontalDragUpdate: !_enabled ? null : (d) {
+              if (_dragging) _position.value += _direction * d.delta.dx / _travel;
+            },
+            onHorizontalDragCancel: !_enabled ? null : () { if (_dragging) _cancel(); },
+            onHorizontalDragEnd: !_enabled ? null : (d) {
+              if (_cancelled || !_dragging) return;
+              final v = _direction * d.velocity.pixelsPerSecond.dx / _travel;
+              _commit(_position.value + v.clamp(-4, 4) * 0.04 >= 0.5, v);
+            },
+            child: SizedBox(
+              width: _trackW, height: _trackH,
+              child: AnimatedBuilder(
+                animation: _position,
+                builder: (context, knob) => Stack(children: [
+                  Positioned.fill(child: DecoratedBox(decoration: ShapeDecoration(
+                    shape: Ios27Radii.shape(Ios27Radii.pill),
+                    color: Color.lerp(track, accent, _position.value),
+                  ))),
+                  PositionedDirectional(
+                    start: _gap + _travel * _position.value,
+                    top: _gap, bottom: _gap, width: _knobW, child: knob!,
                   ),
-                ),
-                // 钮：纯白圆角胶囊 + 一层极轻投影，仅此而已。
-                AnimatedPositioned(
-                  duration: Duration.zero,
-                  left: 2 + (_trackW - _knobW - 4) * fraction,
-                  top: (_trackH - _knobH) / 2,
-                  child: Container(
-                    width: _knobW,
-                    height: _knobH,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(_knobH / 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 2,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+                ]),
+                child: DecoratedBox(decoration: ShapeDecoration(
+                  shape: Ios27Radii.shape(Ios27Radii.pill),
+                  color: Ios27Colors.light['surface'],
+                  shadows: Ios27Shadow.forSurface(AppColors.isDark),
+                )),
+              ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-/// 玻璃滑杆：6dp 轨道 + 40×24 玻璃钮，拖动时钮按速度拉伸。
+/// 兼容已有玻璃滑杆接口，手势与设置页共用一份。
 class GlassSlider extends StatefulWidget {
   final double value;
   final double min;
@@ -671,167 +664,17 @@ class GlassSlider extends StatefulWidget {
   State<GlassSlider> createState() => _GlassSliderState();
 }
 
-class _GlassSliderState extends State<GlassSlider>
-    with TickerProviderStateMixin {
-  static const double _knobW = 40;
-  static const double _knobH = 24;
-  static const double _trackH = 6;
-
-  double _trackWidth = 1;
-
-  late final DampedDrag _drag = DampedDrag(
-    vsync: this,
-    minValue: widget.min,
-    maxValue: widget.max,
-    initialValue: widget.value,
-    pressedScale: 1.5,
-    visibilityThreshold: (widget.max - widget.min) * 0.001,
-  );
-
+class _GlassSliderState extends State<GlassSlider> {
   @override
-  void didUpdateWidget(covariant GlassSlider old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value &&
-        (widget.value - _drag.targetValue).abs() > 1e-6) {
-      _drag.updateValue(widget.value);
-    }
-  }
-
-  @override
-  void dispose() {
-    _drag.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ThemeScope.watch(context);
-    final dark = AppColors.isDark;
-    // 强调色走全局令牌（浅 #0088FF / 深 #0091FF），不再各写一份。
-    final accent = AppColors.accent;
-    final trackColor = dark
-        ? const Color(0xFF787880).withValues(alpha: 0.36)
-        : const Color(0xFF787878).withValues(alpha: 0.2);
-
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          _trackWidth = c.maxWidth;
-          return AnimatedBuilder(
-            animation: _drag,
-            builder: (context, _) {
-              final progress = _drag.pressProgress;
-              final t = _drag.progress;
-              final v = _drag.velocity / 10;
-              final vx = (v * 0.75).clamp(-0.2, 0.2);
-              final vy = (v * 0.25).clamp(-0.2, 0.2);
-
-              final knobLeft = (-_knobW / 2 + _trackWidth * t).clamp(
-                -_knobW / 4,
-                _trackWidth - _knobW * 3 / 4,
-              );
-
-              void seek(double localX) {
-                final value =
-                    widget.min +
-                    (localX / _trackWidth).clamp(0.0, 1.0) *
-                        (widget.max - widget.min);
-                _drag.animateToValue(value);
-                widget.onChanged?.call(value);
-              }
-
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (d) => seek(d.localPosition.dx),
-                onHorizontalDragStart: (_) => _drag.press(),
-                onHorizontalDragUpdate: (d) {
-                  final delta =
-                      (widget.max - widget.min) * (d.delta.dx / _trackWidth);
-                  final next = (_drag.targetValue + delta).clamp(
-                    widget.min,
-                    widget.max,
-                  );
-                  _drag.updateValue(next);
-                  widget.onChanged?.call(next);
-                },
-                onHorizontalDragEnd: (_) => _drag.release(),
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      child: Container(
-                        height: _trackH,
-                        decoration: ShapeDecoration(
-                          shape: StadiumBorder(),
-                          color: trackColor,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      width: _trackWidth * t,
-                      child: Container(
-                        height: _trackH,
-                        decoration: ShapeDecoration(
-                          shape: StadiumBorder(),
-                          color: accent,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: knobLeft,
-                      top: (widget.height - _knobH) / 2,
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..scale(
-                            _drag.scaleX / (1 - vx),
-                            _drag.scaleY * (1 - vy),
-                          ),
-                        child: SizedBox(
-                          width: _knobW,
-                          height: _knobH,
-                          child: GlassSurface(
-                            radius: _knobH / 2,
-                            effects: <GlassEffect>[
-                              const GlassVibrancy(),
-                              GlassBlur(8 * (1 - progress)),
-                            ],
-                            refractionHeight: 10 * progress,
-                            refractionAmount: 14 * progress,
-                            chromatic: progress > 0.02,
-                            surfaceColor: Colors.white.withValues(
-                              alpha: 1 - 0.15 * progress,
-                            ),
-                            fallbackColor: Colors.white,
-                            highlight: GlassHighlight(
-                              color: Colors.white,
-                              alpha: 0.38 * progress,
-                              width: 0.35,
-                            ),
-                            innerShadow: GlassInnerShadow(
-                              radius: 4 * progress,
-                              offset: const Offset(0, 0),
-                              alpha: progress,
-                            ),
-                            shadowColor: Colors.black.withValues(alpha: 0.05),
-                            shadowBlur: 8,
-                            shadowOffset: const Offset(0, 2),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
+  Widget build(BuildContext context) => SizedBox(
+    height: widget.height,
+    child: SliderTheme(
+      data: SliderTheme.of(context).copyWith(trackHeight: 6,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12)),
+      child: SpringSlider(
+        min: widget.min, max: widget.max, value: widget.value,
+        onChanged: widget.onChanged,
       ),
-    );
-  }
+    ),
+  );
 }

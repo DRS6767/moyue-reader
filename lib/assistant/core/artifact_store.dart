@@ -9,6 +9,7 @@
 /// 索引只记元信息。
 library;
 
+import '../../core/recent_deletes.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -380,10 +381,18 @@ class ArtifactStore extends ChangeNotifier {
   }
 
   Future<void> remove(Artifact a) async {
-    try {
-      final f = File(a.path);
-      if (await f.exists()) await f.delete();
-    } catch (_) {}
+    final index = _items.indexWhere((x) => x.id == a.id);
+    if (index < 0) return;
+    Future<void> restore() async {
+      if (!_items.any((x) => x.id == a.id)) {
+        _items.insert(index.clamp(0, _items.length), a);
+      }
+      await _persist();
+      notifyListeners();
+    }
+    final staged = await RecentDeletes.instance.stage('AI 产物', [File(a.path)],
+      afterRestore: restore);
+    if (staged == 0) RecentDeletes.instance.record('AI 产物索引', restore);
     _items.removeWhere((x) => x.id == a.id);
     await _persist();
     notifyListeners();

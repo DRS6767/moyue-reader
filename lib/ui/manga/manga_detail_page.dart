@@ -621,8 +621,8 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
           createRectTween: heroCoverRectTween(
             widget.coverHeroTag ?? 'manga-cover:$id',
           ),
-          child: ClipRRect(
-            borderRadius: Ios27Radii.radius(Ios27Radii.md),
+          child: ClipPath(
+            clipper: Ios27Radii.clipper(Ios27Radii.md),
             child: Cover(
               url: cover,
               title: title,
@@ -733,7 +733,7 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
       padding: const EdgeInsets.only(bottom: 5),
       child: Row(
         children: [
-          Icon(icon, size: 13, color: AppColors.inkSoft),
+          IosIcon(icon, size: 13, color: AppColors.inkSoft),
           const SizedBox(width: 5),
           Expanded(
             child: Text(
@@ -857,7 +857,7 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: color),
+            IosIcon(icon, size: 20, color: color),
             const SizedBox(height: 4),
             Text(
               label,
@@ -916,9 +916,9 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
                       horizontal: 11,
                       vertical: 6,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: AppColors.accentSoft,
-                      borderRadius: Ios27Radii.radius(Ios27Radii.pill),
+                      shape: Ios27Radii.shape(Ios27Radii.pill),
                     ),
                     child: Text(
                       tag,

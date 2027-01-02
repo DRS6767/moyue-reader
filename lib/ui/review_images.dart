@@ -171,8 +171,8 @@ class ReviewImageGrid extends StatelessWidget {
               initialIndex: i,
               referer: referer,
             ),
-            child: ClipRRect(
-              borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+            child: ClipPath(
+              clipper: Ios27Radii.clipper(Ios27Radii.xs),
               child: SizedBox(
                 width: size,
                 height: size,
@@ -364,11 +364,11 @@ class _ReviewImageViewerState extends State<ReviewImageViewer> {
                         width: i == _index ? 16 : 6,
                         height: 6,
                         margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: i == _index
                               ? Colors.white
                               : Colors.white.withValues(alpha: 0.4),
-                          borderRadius: Ios27Radii.radius(Ios27Radii.xs),
+                          shape: Ios27Radii.shape(Ios27Radii.xs),
                         ),
                       ),
                   ],

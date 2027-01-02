@@ -7,6 +7,7 @@
 /// ⚠️ 密钥只写本地文件，代码里**没有任何网络上报路径**。UI 明确提示用户。
 library;
 
+import '../../core/recent_deletes.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -169,7 +170,18 @@ class ProfileStore extends ChangeNotifier {
   }
 
   Future<void> remove(String id) async {
-    _profiles.removeWhere((p) => p.id == id);
+    final index = _profiles.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final old = _profiles.removeAt(index);
+    final wasActive = _activeId == id;
+    RecentDeletes.instance.record('AI 配置', () async {
+      if (!_profiles.any((p) => p.id == id)) {
+        _profiles.insert(index.clamp(0, _profiles.length), old);
+        if (wasActive && _activeId == null) _activeId = id;
+      }
+      notifyListeners();
+      await _persist();
+    });
     if (_profiles.isEmpty) {
       seedFreeSources(notify: false);
       return;

@@ -346,7 +346,7 @@ class _HitTile extends StatelessWidget {
                   ),
                 ),
                 if (active)
-                  Icon(
+                  IosIcon(
                     IosIcons.play_arrow_rounded,
                     size: 14,
                     color: AppColors.accent,
