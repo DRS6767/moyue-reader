@@ -27,6 +27,7 @@ import 'file_kind.dart';
 import 'importer.dart';
 import 'models.dart';
 import 'net.dart';
+import 'undo_records.dart';
 import 'zip_native.dart' as zn;
 
 final RegExp _kBadFileNameRe = RegExp(r'[\\/:*?"<>|]');
@@ -361,6 +362,45 @@ class ReaderSettings {
 class AppState extends ChangeNotifier {
   final List<ShelfItem> shelf = [];
 
+  // ---------- 最近删除（撤销） ----------
+  //
+  // 每次可撤销的删除都在这里留一条完整快照（书架条目 / 书签 / 划线 / 搜索历史），
+  // 随 state.json 一起落盘：SnackBar 那几秒过去、换了页面、甚至杀进程重开之后，
+  // 仍然可以从书架页的「最近删除」里恢复。只存恢复所需的内容，不存任何缓存。
+  final List<UndoRecord> _recentDeletes = <UndoRecord>[];
+  List<UndoRecord> get recentDeletes =>
+      List<UndoRecord>.unmodifiable(_recentDeletes);
+  int _undoSeq = 0;
+
+  /// 最近一条可撤销的删除（没有就是 null）。
+  UndoRecord? get lastDelete =>
+      _recentDeletes.isEmpty ? null : _recentDeletes.first;
+
+  UndoRecord _recordDelete(
+    UndoKind kind,
+    String label,
+    List<Map<String, dynamic>> items,
+  ) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final rec = UndoRecord(
+      id: '$now-${kind.name}-${_undoSeq++}',
+      kind: kind,
+      label: label,
+      at: now,
+      items: items,
+    );
+    _recentDeletes.insert(0, rec);
+    _pruneRecentDeletes(now);
+    return rec;
+  }
+
+  void _pruneRecentDeletes(int now) {
+    _recentDeletes.removeWhere((r) => now - r.at > UndoPolicy.ttlMs);
+    if (_recentDeletes.length > UndoPolicy.maxItems) {
+      _recentDeletes.removeRange(UndoPolicy.maxItems, _recentDeletes.length);
+    }
+  }
+
   // 书架 ID 和磁盘缓存键是两套命名空间。只有下载管理才需要算哈希。
   Map<String, ShelfItem>? _keyIndex;
   Map<String, ShelfItem>? _byIdIndex;
@@ -554,6 +594,15 @@ class AppState extends ChangeNotifier {
               (e) => UnderlineMark.fromJson(e as Map<String, dynamic>),
             ),
           );
+        _recentDeletes.clear();
+        final rawUndo = j['recentDeletes'];
+        if (rawUndo is List) {
+          for (final e in rawUndo) {
+            final r = UndoRecord.tryParse(e);
+            if (r != null) _recentDeletes.add(r);
+          }
+          _pruneRecentDeletes(DateTime.now().millisecondsSinceEpoch);
+        }
         themeMode = j['themeMode'] as int? ?? 0;
         shelfSort = j['shelfSort'] as int? ?? 0;
         shelfListMode = j['shelfListMode'] as bool? ?? false;
@@ -753,6 +802,7 @@ class AppState extends ChangeNotifier {
       },
       'bookmarks': [for (final e in _bookmarks) e.toJson()],
       'underlines': [for (final e in _underlines) e.toJson()],
+      'recentDeletes': [for (final e in _recentDeletes) e.toJson()],
       'themeMode': themeMode,
       'shelfSort': shelfSort,
       'shelfListMode': shelfListMode,
@@ -865,17 +915,31 @@ class AppState extends ChangeNotifier {
     _bookmarksByBook = null;
     if (i >= 0) {
       _bookmarks.removeAt(i);
+      _recordDelete(
+        UndoKind.bookmark,
+        '书签 · 《${bm.bookName}》${bm.chapterName.isEmpty ? '' : ' · ${bm.chapterName}'}',
+        [{'id': id, 'index': i, 'mark': bm.toJson()}],
+      );
     } else {
       _bookmarks.insert(0, bm);
     }
     await save();
   }
 
-  Future<void> removeBookmark(Bookmark bm) async {
+  /// 删除一条书签（含备注）。返回「最近删除」记录，供撤销；没找到返回 null。
+  Future<UndoRecord?> removeBookmark(Bookmark bm) async {
     final id = bm.id;
-    _bookmarks.removeWhere((e) => e.id == id);
+    final i = _bookmarks.indexWhere((e) => e.id == id);
+    if (i < 0) return null;
+    _bookmarks.removeAt(i);
     _bookmarksByBook = null;
+    final rec = _recordDelete(
+      UndoKind.bookmark,
+      '书签 · 《${bm.bookName}》${bm.chapterName.isEmpty ? '' : ' · ${bm.chapterName}'}',
+      [{'id': id, 'index': i, 'mark': bm.toJson()}],
+    );
     await save();
+    return rec;
   }
 
   Future<void> updateBookmarkNote(Bookmark bm, String note) async {
@@ -912,6 +976,11 @@ class AppState extends ChangeNotifier {
     _marksByChapter = null;
     if (i >= 0) {
       _underlines.removeAt(i);
+      _recordDelete(
+        UndoKind.underline,
+        '划线 · 《${mark.bookName}》${mark.note.trim().isEmpty ? '' : '（含想法）'}',
+        [{'id': id, 'index': i, 'mark': mark.toJson()}],
+      );
       await save();
       return false;
     }
@@ -923,11 +992,20 @@ class AppState extends ChangeNotifier {
   List<UnderlineMark> underlinesOf(String bookId, int chapterIndex) =>
       _marksFor(bookId, chapterIndex).toList();
 
-  Future<void> removeUnderline(UnderlineMark mark) async {
+  /// 删除一条划线（连同写下的想法）。返回「最近删除」记录，供撤销；没找到返回 null。
+  Future<UndoRecord?> removeUnderline(UnderlineMark mark) async {
     final id = mark.id;
-    _underlines.removeWhere((e) => e.id == id);
+    final i = _underlines.indexWhere((e) => e.id == id);
+    if (i < 0) return null;
+    _underlines.removeAt(i);
     _marksByChapter = null;
+    final rec = _recordDelete(
+      UndoKind.underline,
+      '划线 · 《${mark.bookName}》${mark.note.trim().isEmpty ? '' : '（含想法）'}',
+      [{'id': id, 'index': i, 'mark': mark.toJson()}],
+    );
     await save();
+    return rec;
   }
 
   /// 这一段当前的划线记录（没划过 / 不在当前章则为 null）。
@@ -974,20 +1052,41 @@ class AppState extends ChangeNotifier {
     await save();
   }
 
-  Future<void> removeHistory(String kw, {String scope = 'novel'}) async {
-    final list = historyOf(scope)..remove(kw);
+  Future<UndoRecord?> removeHistory(String kw, {String scope = 'novel'}) async {
+    final list = historyOf(scope);
+    final i = list.indexOf(kw);
+    if (i < 0) return null;
+    list.removeAt(i);
     if (scope == 'novel') {
       history
         ..clear()
         ..addAll(list);
     }
+    final rec = _recordDelete(
+      UndoKind.searchHistory,
+      '搜索词「$kw」',
+      [{'scope': scope, 'kw': kw, 'index': i}],
+    );
     await save();
+    return rec;
   }
 
-  Future<void> clearHistory({String scope = 'novel'}) async {
-    historyOf(scope).clear();
+  Future<UndoRecord?> clearHistory({String scope = 'novel'}) async {
+    final list = historyOf(scope);
+    if (list.isEmpty) return null;
+    final snap = <Map<String, dynamic>>[
+      for (var i = 0; i < list.length; i++)
+        {'scope': scope, 'kw': list[i], 'index': i},
+    ];
+    list.clear();
     if (scope == 'novel') history.clear();
+    final rec = _recordDelete(
+      UndoKind.searchHistory,
+      '搜索历史 ${snap.length} 条',
+      snap,
+    );
     await save();
+    return rec;
   }
 
   // ---------- 书架 ----------
@@ -1120,12 +1219,147 @@ class AppState extends ChangeNotifier {
       if (it.group.trim().isNotEmpty) it.group.trim(),
   }.toList();
 
-  Future<void> removeFromShelf(Book book) => removeShelfItems({book.id});
+  Future<UndoRecord?> removeFromShelf(Book book) =>
+      removeShelfItems({book.id});
 
-  Future<void> removeShelfItems(Set<String> ids) async {
-    final before = shelf.length;
+  /// 从书架移除（可撤销）。
+  ///
+  /// 只移书架条目，不删任何东西：`toc/` 章节表、封面与正文缓存、下载文件、
+  /// 书签、划线、阅读历史全部原样保留。所以撤销时把快照插回原来的位次，
+  /// 阅读进度、置顶、分组、更新时间会一起回来。
+  ///
+  /// 返回这次的「最近删除」记录（没有任何命中的 id 时返回 null）。
+  Future<UndoRecord?> removeShelfItems(Set<String> ids) async {
+    final snap = <Map<String, dynamic>>[];
+    final names = <String>[];
+    for (var i = 0; i < shelf.length; i++) {
+      final it = shelf[i];
+      if (!ids.contains(it.book.id)) continue;
+      snap.add({'id': it.book.id, 'index': i, 'item': it.toJson()});
+      names.add(it.book.name);
+    }
+    if (snap.isEmpty) return null;
     shelf.removeWhere((e) => ids.contains(e.book.id));
-    if (shelf.length != before) await save();
+    _invalidateShelfIndex();
+    final label = names.length == 1
+        ? '《${names.first}》'
+        : '《${names.first}》等 ${names.length} 本';
+    final rec = _recordDelete(UndoKind.shelf, label, snap);
+    await save();
+    return rec;
+  }
+
+  /// 撤销一条「最近删除」。不传 [record] 就撤销最近一条。
+  ///
+  /// 返回真正撤销掉的记录（调用方据此提示）；没有可撤销的返回 null。
+  /// · 已经手动回到书架（或书签/划线已重新加过）的条目**不会**用旧快照覆盖，
+  ///   保留用户更新的那份，其余条目照常恢复；
+  /// · 恢复后立即 `save()`：落盘的是恢复后的状态，同时把这条记录从
+  ///   「最近删除」里拿掉；
+  /// · 找不到内容 / 数据损坏：不抛错，丢掉这条记录返回 null。
+  Future<UndoRecord?> undoDelete([UndoRecord? record]) async {
+    final rec = record ?? lastDelete;
+    if (rec == null) return null;
+    final pos = _recentDeletes.indexWhere((r) => r.id == rec.id);
+    if (pos < 0) return null;
+    var restored = 0;
+    switch (rec.kind) {
+      case UndoKind.shelf:
+        final items = [...rec.items]..sort(
+            (a, b) => ((a['index'] as int?) ?? 0)
+                .compareTo((b['index'] as int?) ?? 0),
+          );
+        for (final m in items) {
+          try {
+            final raw = m['item'];
+            if (raw is! Map) continue;
+            final item = ShelfItem.fromJson(raw.cast<String, dynamic>());
+            // 已经手动加回来了：保留用户现在这份（进度可能更新），不覆盖。
+            if (shelfItemForId(item.book.id) != null) continue;
+            final at = ((m['index'] as int?) ?? shelf.length)
+                .clamp(0, shelf.length);
+            shelf.insert(at, item);
+            restored++;
+          } catch (_) {
+            // 单条坏数据跳过，不拖累同批其它书。
+          }
+        }
+        _invalidateShelfIndex();
+        break;
+      case UndoKind.bookmark:
+        final items = [...rec.items]..sort(
+            (a, b) => ((a['index'] as int?) ?? 0)
+                .compareTo((b['index'] as int?) ?? 0),
+          );
+        for (final m in items) {
+          try {
+            final raw = m['mark'];
+            if (raw is! Map) continue;
+            final bm = Bookmark.fromJson(raw.cast<String, dynamic>());
+            if (_bookmarks.any((e) => e.id == bm.id)) continue;
+            final at = ((m['index'] as int?) ?? _bookmarks.length)
+                .clamp(0, _bookmarks.length);
+            _bookmarks.insert(at, bm);
+            restored++;
+          } catch (_) {}
+        }
+        _bookmarksByBook = null;
+        break;
+      case UndoKind.underline:
+        final items = [...rec.items]..sort(
+            (a, b) => ((a['index'] as int?) ?? 0)
+                .compareTo((b['index'] as int?) ?? 0),
+          );
+        for (final m in items) {
+          try {
+            final raw = m['mark'];
+            if (raw is! Map) continue;
+            final mk = UnderlineMark.fromJson(raw.cast<String, dynamic>());
+            if (_underlines.any((e) => e.id == mk.id)) continue;
+            final at = ((m['index'] as int?) ?? _underlines.length)
+                .clamp(0, _underlines.length);
+            _underlines.insert(at, mk);
+            restored++;
+          } catch (_) {}
+        }
+        _marksByChapter = null;
+        break;
+      case UndoKind.searchHistory:
+        final byScope = <String, List<Map<String, dynamic>>>{};
+        for (final m in rec.items) {
+          final scope = (m['scope'] as String?) ?? 'novel';
+          byScope.putIfAbsent(scope, () => []).add(m);
+        }
+        for (final e in byScope.entries) {
+          final list = historyOf(e.key);
+          final ms = [...e.value]..sort(
+              (a, b) => ((a['index'] as int?) ?? 0)
+                  .compareTo((b['index'] as int?) ?? 0),
+            );
+          for (final m in ms) {
+            final kw = (m['kw'] as String?) ?? '';
+            if (kw.isEmpty || list.contains(kw)) continue;
+            final at = ((m['index'] as int?) ?? list.length)
+                .clamp(0, list.length);
+            list.insert(at, kw);
+            restored++;
+          }
+          while (list.length > _historyMax) {
+            list.removeLast();
+          }
+          if (e.key == 'novel') {
+            history
+              ..clear()
+              ..addAll(list);
+          }
+        }
+        break;
+    }
+    // 无论恢复了几条，这条记录都消费掉：反复点同一条没有意义，
+    // 也会让「最近删除」里留一堆点了没反应的僵尸项。
+    _recentDeletes.removeAt(pos);
+    await save();
+    return restored > 0 ? rec : null;
   }
 
   /// 详情页抓到新的书名/封面/简介后回写书架，让书架也能显示真实封面。

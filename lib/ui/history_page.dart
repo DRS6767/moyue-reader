@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/bus.dart';
 import '../core/ios27.dart';
 import '../core/layout.dart';
 import '../core/theme.dart';
@@ -273,10 +274,33 @@ class _HistoryPageState extends State<HistoryPage> {
     );
     if (ok != true || !mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
-    await AppHistory.instance.clear();
+    final removed = await AppHistory.instance.clear();
     if (!mounted) return;
     setState(() => _filter = null);
-    _toast('历史记录已清空');
+    if (removed.isEmpty) {
+      _toast('历史记录已清空');
+      return;
+    }
+    // 不是只弹「已清空」：把清空前的整份历史攥在手里，给一条真正能用的撤销。
+    final m =
+        rootMessengerKey.currentState ?? ScaffoldMessenger.maybeOf(context);
+    if (m == null) {
+      _toast('历史记录已清空');
+      return;
+    }
+    m
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          duration: _historySnackDuration,
+          persist: false,
+          content: Text('已清空 ${removed.length} 条历史记录'),
+          action: SnackBarAction(
+            label: '撤销',
+            onPressed: () => AppHistory.instance.restoreAll(removed),
+          ),
+        ),
+      );
   }
 
   void _delete(HistoryEntry entry) {

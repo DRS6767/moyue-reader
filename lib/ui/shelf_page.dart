@@ -1,12 +1,15 @@
 import 'package:moyue_reader/ui/ios27/icons.dart';
 import 'package:flutter/material.dart';
 
+import '../core/bus.dart';
 import '../core/ios27.dart';
 import '../core/native.dart';
 import '../core/theme.dart';
+import '../core/undo_ui.dart';
 import '../data/cover_store.dart';
 import '../data/models.dart';
 import '../data/reading_stats.dart';
+import '../data/undo_records.dart';
 import '../main.dart';
 import 'listen_book_page.dart';
 import '../shelf/shelf_sync.dart';
@@ -692,6 +695,23 @@ class _ShelfPageState extends State<ShelfPage> {
                                   ),
                                 ),
                                 const SizedBox(width: Ios27Spacing.tight),
+                                if (app.recentDeletes.isNotEmpty && !_selecting) ...[
+                                  IosPressable(
+                                    onTap: _openRecentDeletes,
+                                    child: SizedBox(
+                                      height: Ios27Sizes.button,
+                                      child: Center(
+                                        child: Text(
+                                          '最近删除',
+                                          style: Ios27Type.label.copyWith(
+                                            color: AppColors.inkSoft,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: Ios27Spacing.tight),
+                                ],
                                 IosPressable(
                                   onTap: _openReadingQueue,
                                   child: SizedBox(
@@ -1676,7 +1696,8 @@ class _ShelfPageState extends State<ShelfPage> {
               }),
             _shelfSheetTile(IosIcons.delete_outline_rounded, '移出书架', () async {
               Navigator.pop(context);
-              await app.removeFromShelf(item.book);
+              final rec = await app.removeFromShelf(item.book);
+              _snackUndo(rec, '已将《${item.book.name}》移出书架');
             }, danger: true),
           ],
         ),
@@ -1764,8 +1785,86 @@ class _ShelfPageState extends State<ShelfPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    await app.removeShelfItems(picked);
+    final rec = await app.removeShelfItems(picked);
     if (mounted) _endSelect();
+    _snackUndo(rec, '已将 $n 本移出书架');
+  }
+
+  /// 删除后的「撤销」条：挂在根 ScaffoldMessenger 上，离开书架页也还在；
+  /// 同时这条记录会留在「最近删除」里（随 state.json 持久化，重启后仍在）。
+  void _snackUndo(UndoRecord? rec, String message) {
+    if (rec == null) return;
+    showUndoSnack(rec: rec, message: message, onUndo: (r) => app.undoDelete(r));
+  }
+
+  String _undoKindLabel(UndoKind k) => switch (k) {
+    UndoKind.shelf => '书架',
+    UndoKind.bookmark => '书签',
+    UndoKind.underline => '划线',
+    UndoKind.searchHistory => '搜索历史',
+  };
+
+  /// 「最近删除」面板：列出仍可恢复的删除记录，点一条就恢复。
+  Future<void> _openRecentDeletes() async {
+    await showSheet<void>(
+      context,
+      StatefulBuilder(
+        builder: (sheetCtx, setSheet) {
+          final list = app.recentDeletes;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  child: Row(
+                    children: [
+                      Text('最近删除', style: T.section),
+                      const Spacer(),
+                      Text('点一条即可恢复', style: T.caption),
+                    ],
+                  ),
+                ),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 16, 4, 16),
+                    child: Text('没有可恢复的内容', style: T.caption),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final r in list)
+                            _shelfSheetTile(
+                              IosIcons.undo_rounded,
+                              '${_undoKindLabel(r.kind)} · ${r.label}',
+                              () async {
+                                final done = await app.undoDelete(r);
+                                if (sheetCtx.mounted) setSheet(() {});
+                                toast(done != null
+                                    ? '已恢复：${r.label}'
+                                    : '这条已无法恢复');
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                _shelfSheetTile(
+                  IosIcons.close_rounded,
+                  '关闭',
+                  () => Navigator.of(sheetCtx).pop(),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Widget _selectionBar(double listInset) {

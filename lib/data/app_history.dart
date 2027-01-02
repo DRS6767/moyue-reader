@@ -495,12 +495,43 @@ class AppHistory extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> clear() async {
-    if (_entries.isEmpty) return;
+  /// 清空全部历史，返回被清掉的条目。
+  ///
+  /// 返回值给「撤销」用：调用方拿它调 [restoreAll] 就能把整份历史原样放回去
+  /// （时间戳、分组位置都由 [HistoryEntry.updatedAt] 恢复）。只是确认弹窗
+  /// 不算真的可撤销 —— 这里把恢复所需的原始内容一并交出去。
+  Future<List<HistoryEntry>> clear() async {
+    if (_entries.isEmpty) return const <HistoryEntry>[];
+    final removed = List<HistoryEntry>.of(_entries);
     _entries.clear();
     _dirty = true;
     notifyListeners();
     await flush();
+    return removed;
+  }
+
+  /// 「清空历史」的撤销：把 [clear] 返回的条目放回去。
+  ///
+  /// 清空之后用户又读过同一本（同 id 已重新出现）→ 保留**新的**那条，
+  /// 不用旧快照覆盖更新的进度；其余条目全部按原时间戳排回去。
+  /// 返回实际恢复的条数。
+  int restoreAll(List<HistoryEntry> entries) {
+    if (entries.isEmpty) return 0;
+    var restored = 0;
+    for (final e in entries) {
+      if (entryForId(e.id) != null) continue;
+      _entries.add(e);
+      restored++;
+    }
+    if (restored == 0) return 0;
+    _entries.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    if (_entries.length > maxEntries) {
+      _entries.removeRange(maxEntries, _entries.length);
+    }
+    _dirty = true;
+    _scheduleSave();
+    notifyListeners();
+    return restored;
   }
 
   void _scheduleSave() {

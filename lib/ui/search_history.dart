@@ -1,5 +1,7 @@
 import '../core/ios27.dart';
 import '../core/theme.dart';
+import '../core/undo_ui.dart';
+import '../data/undo_records.dart';
 import '../main.dart';
 import 'motion/stagger.dart';
 import 'widgets.dart';
@@ -11,6 +13,12 @@ import 'package:flutter/material.dart';
 /// 三处各自独立：在「漫画书城」搜过的词不该出现在「找书」的历史里，
 /// 反过来也一样 —— 它们搜的是完全不同的东西（漫画站 / 文库 / 通用书源），
 /// 混在一张表里只会让用户每点一次都要先辨认这是哪来的。
+/// 搜索历史删除 / 清空后的「撤销」条。
+void _undoSnack(UndoRecord? rec, String message) {
+  if (rec == null) return;
+  showUndoSnack(rec: rec, message: message, onUndo: (r) => app.undoDelete(r));
+}
+
 class SearchScope {
   const SearchScope._();
 
@@ -78,8 +86,9 @@ class SearchHistoryBoard extends StatelessWidget {
             const Spacer(),
             Pressable(
               onTap: () async {
-                await app.clearHistory(scope: scope);
+                final rec = await app.clearHistory(scope: scope);
                 onChanged?.call();
+                _undoSnack(rec, '已清空搜索历史');
               },
               child: Padding(
                 padding: const EdgeInsets.all(6),
@@ -101,10 +110,12 @@ class SearchHistoryBoard extends StatelessWidget {
                 track: false,
                 child: Pressable(
                   onTap: () => onPick(h[i]),
-                  // 长按删单条：删除是低频且不可撤销的动作，不该占一次点击。
+                  // 长按删单条：删除是低频动作，不该占一次点击；删完给「撤销」条，
+                  // 这条记录同时留在 AppState 的「最近删除」里（重启后仍可恢复）。
                   onLongPress: () async {
-                    await app.removeHistory(h[i], scope: scope);
+                    final rec = await app.removeHistory(h[i], scope: scope);
                     onChanged?.call();
+                    _undoSnack(rec, '已删除搜索词「${h[i]}」');
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(

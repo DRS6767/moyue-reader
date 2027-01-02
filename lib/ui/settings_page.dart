@@ -46,6 +46,7 @@ import 'lit_page.dart';
 import 'manga/manga_search_page.dart';
 import 'rom_setup_page.dart';
 import 'settings_cache_stat.dart';
+import 'settings_home.dart';
 import 'sleep_timer.dart';
 import 'txt_toc_page.dart';
 import 'web_txt_page.dart';
@@ -62,6 +63,8 @@ import 'widgets.dart';
 
 import 'package:moyue_reader/ui/ios27/icons.dart';
 import 'package:moyue_reader/ui/glass/glass_kit.dart';
+
+export 'settings_home.dart' show SettingsSection;
 
 /// 书源登录徽标：SF / 刺猬猫走各自的 App 会话，其余看网页 Cookie。
 bool _goSiteLoggedIn(BookSource s) {
@@ -110,6 +113,12 @@ class _SettingsPageState extends State<SettingsPage> {
     active: settingsPageActive,
   );
   bool _routeBound = false;
+
+  /// 手机单列：其余分组是否已在「更多设置」里就地展开（渐进披露）。
+  ///
+  /// 状态放在页面 [State] 里、由 [SettingsHomeDisclosure] 受控显示：切到别的
+  /// Tab 再回来、或从子页返回，展开状态都还在（页面在 Shell 里是 KeepAlive）。
+  bool _moreExpanded = false;
 
   /// 机型标签（「小米 · HyperOS 2.0」这种）
   String _romLabel = '检测中…';
@@ -291,7 +300,15 @@ class _SettingsPageState extends State<SettingsPage> {
     ThemeScope.watch(context);
     final enabled = sources.enabled.length;
     final total = sources.visibleAll.length;
+    // 全量分组：平板双窗格照原样用（左栏本身就是分类目录，不必再折一层）。
     final sections = _sections(enabled: enabled, total: total);
+    // 手机单列的「更多设置」里只放其余项：常用那 4 行已经在首屏，
+    // 不再在展开后的原分组里重复出现（同一项一屏两份，会让人以为有两个开关）。
+    final restSections = _sections(
+      enabled: enabled,
+      total: total,
+      includePinned: false,
+    );
 
     // Glasmio 大标题：和系统「设置」一样，标题常驻，滚动内容从标题下穿过。
     const headH = 61.0;
@@ -321,39 +338,45 @@ class _SettingsPageState extends State<SettingsPage> {
               topInset: topInset,
               bottomInset: bottomInset,
             )
-          : ListView(
-              padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
-              children: [
-                // 【v1.32.0】分组错峰入场：整组按次序淡入 + 上移。
-                for (var i = 0; i < sections.length; i++)
-                  _group(
-                    sections[i].title,
-                    sections[i].children,
-                    badge: sections[i].badge,
-                    index: i,
-                  ),
+          // 【v1.36】设置首页渐进披露：首屏「常用」4 行 + 「更多设置」入口，
+          // 点一下就地展开其余分组（再点收起）。分组仍由 _group 铺，
+          // 也就是 IosGroup + 错峰入场，展开后的样子和原来的长列表完全一样。
+          : SettingsHomeDisclosure(
+              pinned: <Widget>[
+                _pinnedThemeRow(),
+                _pinnedSleepRow(),
+                _pinnedDownloadRow(),
+                _pinnedSourcesRow(enabled: enabled, total: total),
               ],
+              sections: restSections,
+              expanded: _moreExpanded,
+              onToggle: () => setState(() => _moreExpanded = !_moreExpanded),
+              topInset: topInset,
+              bottomInset: bottomInset,
+              groupBuilder:
+                  (
+                    String title,
+                    List<Widget> children, {
+                    String? badge,
+                    int? index,
+                  }) => _group(title, children, badge: badge, index: index),
             ),
     );
   }
 
   /// 全部分组，顺序即显示顺序（口径见 [SettingsPage.kTitlesInOrder]）。
+  ///
+  /// [includePinned] 为 false 时跳过「常用」区里的那 4 行（书源管理 / 深色模式 /
+  /// 定时关闭 / 下载）：手机单列展开「更多设置」时它们已在首屏，不再重复铺；
+  /// 平板双窗格与需要全量的地方仍按默认 true 拿完整分组。
   List<SettingsSection> _sections({
     required int enabled,
     required int total,
+    bool includePinned = true,
   }) => [
     SettingsSection('书源', IosIcons.hub_outlined, [
-      _row(
-        icon: IosIcons.hub_outlined,
-        title: '书源管理',
-        value: '$enabled / $total 启用',
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => SourcesPage()))
-                .then((_) {
-                  if (mounted) setState(() {});
-                }),
-      ),
+      if (includePinned)
+        _pinnedSourcesRow(enabled: enabled, total: total),
       _row(
         icon: IosIcons.add_link_rounded,
         title: '导入书源',
@@ -557,14 +580,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() {});
                 }),
       ),
-      _row(
-        icon: IosIcons.folder_open_rounded,
-        title: '下载',
-        value: _stats.ready
-            ? '${_stats.files} 项 · ${_fmt(_stats.bytes)}'
-            : '统计中…',
-        onTap: _openCacheManager,
-      ),
+      if (includePinned) _pinnedDownloadRow(),
       // 【v1.26.30】「下载任务」：后台在跑什么，一点就能看到，还能停。
       _row(
         icon: IosIcons.hourglass_bottom_rounded,
@@ -590,12 +606,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (mounted) setState(() {});
                 }),
       ),
-      _row(
-        icon: IosIcons.timer_outlined,
-        title: '定时关闭',
-        value: sleepTimerLabel(tts.sleepMinutes),
-        onTap: _pickSleep,
-      ),
+      if (includePinned) _pinnedSleepRow(),
       _row(
         icon: IosIcons.record_voice_over_rounded,
         title: '文字转语音',
@@ -641,12 +652,7 @@ class _SettingsPageState extends State<SettingsPage> {
           setState(() {});
         },
       ),
-      _row(
-        icon: IosIcons.dark_mode_outlined,
-        title: '深色模式',
-        value: const ['跟随系统', '浅色', '深色'][app.themeMode],
-        onTap: _pickTheme,
-      ),
+      if (includePinned) _pinnedThemeRow(),
       _switchRow(
         icon: IosIcons.contrast_rounded,
         title: '阅读背景跟随外观',
@@ -780,6 +786,50 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ]),
   ];
+
+  // ── 「常用」区（渐进披露，v1.36）：4 个高频行 ──────────────────────────
+  //
+  // 这 4 行各只有一份构造代码：_sections 里原来的位置和首屏「常用」区调用的是
+  // 下面同一个方法，值、开关与跳转都跟原来一致，不会两处走样。展开「更多设置」
+  // 时 _sections(includePinned: false) 跳过它们——它们已经在首屏了。
+
+  /// 常用：书源管理（显示「已启用 / 全部」）。
+  Widget _pinnedSourcesRow({required int enabled, required int total}) => _row(
+    icon: IosIcons.hub_outlined,
+    title: '书源管理',
+    value: '$enabled / $total 启用',
+    onTap: () => Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => SourcesPage()))
+        .then((_) {
+          if (mounted) setState(() {});
+        }),
+  );
+
+  /// 常用：外观 → 深色模式（值显示当前「跟随系统 / 浅色 / 深色」）。
+  Widget _pinnedThemeRow() => _row(
+    icon: IosIcons.dark_mode_outlined,
+    title: '深色模式',
+    value: const ['跟随系统', '浅色', '深色'][app.themeMode],
+    onTap: _pickTheme,
+  );
+
+  /// 常用：朗读 → 定时关闭（值显示当前分钟数，来源仍是 TtsService）。
+  Widget _pinnedSleepRow() => _row(
+    icon: IosIcons.timer_outlined,
+    title: '定时关闭',
+    value: sleepTimerLabel(tts.sleepMinutes),
+    onTap: _pickSleep,
+  );
+
+  /// 常用：本地 → 下载（缓存占用；扫描调度仍由 [_stats] 管，行内值随它刷新）。
+  Widget _pinnedDownloadRow() => _row(
+    icon: IosIcons.folder_open_rounded,
+    title: '下载',
+    value: _stats.ready
+        ? '${_stats.files} 项 · ${_fmt(_stats.bytes)}'
+        : '统计中…',
+    onTap: _openCacheManager,
+  );
 
   Future<void> _pickTheme() async {
     final picked = await showSheet<int>(
@@ -1144,21 +1194,6 @@ class _ImportSourceSheetState extends State<_ImportSourceSheet> {
       ),
     );
   }
-}
-
-/// 设置页的一个分组：标题 + 图标 + 该组的设置行。
-///
-/// 手机端按顺序铺成一张长列表；平板端这两样东西分别变成左窗格的分类项
-/// 和右窗格的详情内容，所以「分组的身份」必须独立成一个对象。
-class SettingsSection {
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-
-  /// 标题旁的小字标签（v1.26.35），如「实验性」。为 null 不显示。
-  final String? badge;
-
-  const SettingsSection(this.title, this.icon, this.children, {this.badge});
 }
 
 /// 平板**横屏**上的「左分类 + 右详情」双窗格设置页。
